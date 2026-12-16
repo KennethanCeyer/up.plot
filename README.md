@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  Native data visualization for <a href="https://uplang.dev">up</a> with publication-grade vector SVG, pure-up PNG rasterization, interactive HTML, and inline <a href="https://upterm.uplang.dev">upterm</a> rendering.
+  Native data visualization for <a href="https://uplang.dev">up</a> with 22 chart geometries, flat Light/Dark design-system themes, interactive HTML and <code>show()</code>, pure-up PNG rasterization, and inline <a href="https://upterm.uplang.dev">upterm</a> rendering.
 </p>
 
 <p align="center">
@@ -17,9 +17,9 @@
 ![up.plot demo](./docs/assets/demo_dark.svg#gh-dark-mode-only)
 ![up.plot demo](./docs/assets/demo_light.svg#gh-light-mode-only)
 
-`up.plot` renders charts directly from native `up` code with zero Cairo, Matplotlib, or browser dependencies. Build composable multi-layer figures from raw lists or [up.data](https://github.com/KennethanCeyer/up.data) columns, then export to vector SVG (1.38 ms for 1,000 points), pure-`up` compressed PNG, standalone HTML, or inline terminal graphics in `upterm` via the Kitty Graphics Protocol.
+`up.plot` renders vector SVG, pure-`up` PNG, interactive HTML, and live `upnote` / `upterm` embeds directly from native `up` code without Cairo, Matplotlib, or browser build dependencies. Its default Light and Dark themes follow a flat monochrome aesthetic with restrained editorial pigments, clean spacing, and tabular numeric typography.
 
-## Installation
+## Install
 
 Install `up.plot` with [upkg](https://upkg.uplang.dev):
 
@@ -31,12 +31,12 @@ Or declare it in `upkg.toml` and run `up pkg install`:
 
 ```toml
 [dependencies]
-"up.plot" = "0.1.0"
+"up.plot" = "0.2.0"
 ```
 
 ## Quick Start
 
-Compose an area chart with a dashed moving-average overlay and peak callout:
+Compose an animated area chart with a dashed moving-average overlay and peak callout, then export to SVG, PNG, interactive HTML, or terminal graphics:
 
 ```up
 import up.plot
@@ -50,17 +50,20 @@ func main() {
         .setTitle("Monthly Throughput")
         .setXLabel("Month")
         .setYLabel("Jobs (k)")
-        .addArea("Actual", xs, actual, "#38bdf8")
-        .addDashedLine("EMA", xs, smooth, "#f59e0b")
+        .setTheme(themeDark())
+        .setAnimated(true)
+        .addArea("Actual", xs, actual, "")
+        .addDashedLine("EMA", xs, smooth, "")
         .addAnnotation(6.0, 88.0, "88k peak")
 
     saveSvg("throughput.svg", fig)
     savePng("throughput.png", fig)
-    print(renderTerminal(fig, "auto"))
+    saveHtml("throughput.html", fig)
+    print(show(fig))
 }
 ```
 
-Run it with:
+Run it natively with:
 
 ```bash
 up run -O3 examples/quickstart.up
@@ -68,27 +71,35 @@ up run -O3 examples/quickstart.up
 
 ## Chart Gallery
 
-Every chart below was rendered natively by `up.plot` in both dark and light themes:
+Every chart below was generated natively by `up.plot` in both Dark and Light themes:
 
-| Area + EWMA Trend | Histogram + Gaussian KDE |
+| Dual-Axis Area and Moving Average | Request Latency Histogram and KDE |
 | :---: | :---: |
-| <img src="./docs/assets/chart_line_dark.svg#gh-dark-mode-only" width="400" alt="Area and EWMA chart" /><img src="./docs/assets/chart_line_light.svg#gh-light-mode-only" width="400" alt="Area and EWMA chart" /> | <img src="./docs/assets/chart_hist_dark.svg#gh-dark-mode-only" width="400" alt="Histogram and KDE chart" /><img src="./docs/assets/chart_hist_light.svg#gh-light-mode-only" width="400" alt="Histogram and KDE chart" /> |
+| <img src="./docs/assets/chart_line_dark.svg#gh-dark-mode-only" width="400" alt="Dual-axis area and moving average chart" /><img src="./docs/assets/chart_line_light.svg#gh-light-mode-only" width="400" alt="Dual-axis area and moving average chart" /> | <img src="./docs/assets/chart_hist_dark.svg#gh-dark-mode-only" width="400" alt="Histogram and KDE chart" /><img src="./docs/assets/chart_hist_light.svg#gh-light-mode-only" width="400" alt="Histogram and KDE chart" /> |
 
-| Correlation Heatmap (`up.data` + `up.plot`) | OHLC Candlestick Series |
+| Diverging Correlation Heatmap | Equity OHLC Candlestick and Volume |
 | :---: | :---: |
-| <img src="./docs/assets/chart_heatmap_dark.svg#gh-dark-mode-only" width="400" alt="Correlation heatmap" /><img src="./docs/assets/chart_heatmap_light.svg#gh-light-mode-only" width="400" alt="Correlation heatmap" /> | <img src="./docs/assets/chart_candle_dark.svg#gh-dark-mode-only" width="400" alt="Candlestick chart" /><img src="./docs/assets/chart_candle_light.svg#gh-light-mode-only" width="400" alt="Candlestick chart" /> |
+| <img src="./docs/assets/chart_heatmap_dark.svg#gh-dark-mode-only" width="400" alt="Correlation heatmap" /><img src="./docs/assets/chart_heatmap_light.svg#gh-light-mode-only" width="400" alt="Correlation heatmap" /> | <img src="./docs/assets/chart_candle_dark.svg#gh-dark-mode-only" width="400" alt="Stock OHLC and volume chart" /><img src="./docs/assets/chart_candle_light.svg#gh-light-mode-only" width="400" alt="Stock OHLC and volume chart" /> |
 
-Supported geometries: Line, Dashed Line, Area, Scatter, Grouped Bar, Horizontal Bar, Histogram, Gaussian KDE, Tukey Boxplot, Heatmap, Pie/Donut, Error Bar, and Candlestick, with linear/log10 Y scales and 4 built-in themes (`themeDark`, `themeLight`, `themeMonochromeDark`, `themeMonochromeLight`).
+| Polar Radar Profile | Regional Choropleth World Map |
+| :---: | :---: |
+| <img src="./docs/assets/chart_radar_dark.svg#gh-dark-mode-only" width="400" alt="Radar chart" /><img src="./docs/assets/chart_radar_light.svg#gh-light-mode-only" width="400" alt="Radar chart" /> | <img src="./docs/assets/chart_world_dark.svg#gh-dark-mode-only" width="400" alt="World region choropleth map" /><img src="./docs/assets/chart_world_light.svg#gh-light-mode-only" width="400" alt="World region choropleth map" /> |
+
+Supported geometries: Line, Dashed Line, Area, Scatter, Bubble, Grouped Bar, Stacked Bar, Horizontal Bar, Histogram, Gaussian KDE, Tukey Boxplot, Violin, Heatmap, Pie/Donut, Error Bar, Candlestick, Stock + Volume, Funnel, Range/Dumbbell, Radar, Treemap, Network Graph, Waterfall, and World Map, plus Dual-Axis Combos, Subplots, and `CustomMark` custom charts.
+
+## Peer Comparison and Benchmarks
+
+See [docs/COMPARISON.md](./docs/COMPARISON.md) for the feature matrix against Matplotlib, Plotly, and Rust `plotters` and the isolated Google Cloud `n2-standard-8` benchmark harness (`benchmarks/run_n2.sh`).
 
 ## Documentation
 
 | Resource | Link |
 | --- | --- |
 | Live Website | [plot.uplang.dev](https://plot.uplang.dev) |
-| Runnable Example | [examples/quickstart.up](./examples/quickstart.up) |
-| API Reference (100% Coverage) | [docs/REFERENCE.md](./docs/REFERENCE.md) |
-| Companion DataFrames | [up.data](https://github.com/KennethanCeyer/up.data) |
-| Interactive Notebooks | [upnote](https://github.com/KennethanCeyer/upnote) |
+| User Guide | [docs/GUIDE.md](./docs/GUIDE.md) |
+| Custom Themes and Custom Charts | [docs/CUSTOMIZATION.md](./docs/CUSTOMIZATION.md) |
+| Peer Comparison and Benchmarks | [docs/COMPARISON.md](./docs/COMPARISON.md) |
+| API Reference (100% Docstring Coverage) | [docs/REFERENCE.md](./docs/REFERENCE.md) |
 
 ## License
 

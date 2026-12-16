@@ -47,8 +47,14 @@ const MODULE_META = [
   {
     "id": "chart",
     "file": "chart.up",
-    "title": "Figure & Chart Layers",
-    "summary": "Chainable Figure builder supporting line, area, scatter, bar, horizontal bar, histogram, KDE, box, heatmap, pie, errorbar, and candlestick layers."
+    "title": "Figure, Subplots & Chart Layers",
+    "summary": "Chainable Figure builder supporting 22 chart geometries, dual axes, custom marks, animations, and multi-panel Subplots."
+  },
+  {
+    "id": "advanced",
+    "file": "advanced.up",
+    "title": "Advanced & Custom Renderers",
+    "summary": "Specialized vector SVG renderers for funnel, range, radar, treemap, network graph, waterfall, worldmap, stock+volume, and CustomMark primitives."
   },
   {
     "id": "svg",

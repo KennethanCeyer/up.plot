@@ -93,39 +93,47 @@ const ECOSYSTEM = [
 ]
 const HIGHLIGHTS = [
     {
-        "title": "11+ Chart Geometries",
-        "desc": "Line, Area, Scatter, Grouped & Horizontal Bar, Histogram, Gaussian KDE, Tukey Boxplot, Heatmap, Pie/Donut, ErrorBar, and Candlestick."
+        "title": "22 Chart Geometries",
+        "desc": "Line, Area, Scatter, Bubble, Bar, Stacked Bar, Horizontal Bar, Histogram, KDE, Box, Violin, Heatmap, Pie, ErrorBar, Stock + Volume, Funnel, Range, Radar, Treemap, Graph, Waterfall, and World Map."
     },
     {
-        "title": "Pure-up SVG & PNG",
-        "desc": "1.38 ms for 1,000-point vector SVG plus built-in RGBA rasterizer and native zlib PNG encoder with zero C dependencies."
+        "title": "Design-System Themes and Custom Marks",
+        "desc": "Flat monochrome and muted editorial Light/Dark themes, 4 colormaps, dual-axis combos, subplots, and normalized CustomMark primitives."
     },
     {
-        "title": "Inline upterm Display",
-        "desc": "Automatic Kitty Graphics Protocol detection for crisp inline terminal charts in upterm, plus Unicode Braille fallback everywhere."
+        "title": "Interactive HTML, show(), and upterm",
+        "desc": "Standalone interactive HTML with hover crosshair and zoom, upnote MIME embeds, and upterm OSC 7770 inline rendering."
     },
     {
-        "title": "Dual Themes & upnote Ready",
-        "desc": "Built-in Dark, Light, and Monochrome themes plus application/vnd.up.plot+json serialization for upnote."
+        "title": "Pure-up SVG and PNG",
+        "desc": "Vector SVG with optional pure-CSS entrance animations plus native RGBA rasterization and zlib PNG export with zero C dependencies."
     }
 ]
-const HERO_CODE = "import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle(\"Monthly Throughput\")\n        .addArea(\"Actual\", xs, actual, \"#38bdf8\")\n        .addDashedLine(\"EMA\", xs, smooth, \"#f59e0b\")\n        .addAnnotation(6.0, 88.0, \"88k peak\")\n    saveSvg(\"throughput.svg\", fig)\n    savePng(\"throughput.png\", fig)\n    print(renderTerminal(fig, \"auto\"))\n}"
+const HERO_CODE = "import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle(\"Monthly Throughput\")\n        .setTheme(themeDark())\n        .setAnimated(true)\n        .addArea(\"Actual\", xs, actual, \"\")\n        .addDashedLine(\"EMA\", xs, smooth, \"\")\n        .addAnnotation(6.0, 88.0, \"88k peak\")\n    saveSvg(\"throughput.svg\", fig)\n    saveHtml(\"throughput.html\", fig)\n    print(show(fig))\n}"
 const ASSETS = [
     {
-        "title": "Area + EWMA Trend",
+        "title": "Dual-Axis Area and Moving Average",
         "base": "chart_line"
     },
     {
-        "title": "Histogram + Gaussian KDE",
+        "title": "Histogram and Gaussian KDE",
         "base": "chart_hist"
     },
     {
-        "title": "Correlation Heatmap",
+        "title": "Diverging Correlation Heatmap",
         "base": "chart_heatmap"
     },
     {
-        "title": "OHLC Candlestick",
+        "title": "Equity OHLC and Volume",
         "base": "chart_candle"
+    },
+    {
+        "title": "Polar Radar Profile",
+        "base": "chart_radar"
+    },
+    {
+        "title": "Regional Choropleth World Map",
+        "base": "chart_world"
     }
 ]
 
@@ -233,7 +241,7 @@ export func App({ initialPath = "/" }) {
 
                         <section className="sec">
                             <h2>Capabilities</h2>
-                            <p className="sec-sub">Compiled natively with LLVM 18, verified with 0-byte memory leak checks and 100% docstring coverage.</p>
+                            <p className="sec-sub">Compiled natively with LLVM 18, verified with 0 byte memory leak checks and 100% docstring coverage.</p>
                             <div className="grid-2">
                                 {HIGHLIGHTS.map((h) => (
                                     <div className="card" key={h.title}>

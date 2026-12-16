@@ -1,7 +1,8 @@
-# up.plot: PNG raster export, interactive HTML export, upterm inline terminal rendering, and upnote MIME JSON
+# up.plot: PNG raster export, interactive HTML viewer, show(), upterm OSC 7770 rich protocol, and upnote MIME JSON
 
 import file
 import os
+import path
 import bytes
 import theme
 import scale
@@ -58,14 +59,14 @@ func renderPng(fig: Figure) -> Bytes {
             s = fig.series[si]
             col = hexToRgba(s.color)
             n = len(s.ys)
-            if s.kind == KIND_BAR || s.kind == KIND_HIST {
+            if s.kind == KIND_BAR || s.kind == KIND_STACKED_BAR || s.kind == KIND_HIST {
                 bw = max(2, (pw / max(1, n)) - 4)
                 for i in range(n) {
                     bx = ml + (i * pw) / max(1, n) + 2
                     by = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
                     canvas.fillRect(bx, by, bw, mt + ph - by, col)
                 }
-            } else if s.kind == KIND_SCATTER {
+            } else if s.kind == KIND_SCATTER || s.kind == KIND_BUBBLE {
                 for i in range(n) {
                     xv = float(i)
                     if i < len(s.xs) { xv = s.xs[i] }
@@ -109,13 +110,48 @@ func savePng(path: str, fig: Figure) {
     _ = file.writeBytes(path, renderPng(fig))
 }
 
-## Render a Figure as a standalone interactive HTML page with responsive SVG and metadata header.
+## Escape a string for JSON embedding.
+##
+## @param s Raw text.
+## @return JSON-escaped inner string.
+func plotJsonEscape(s: str) -> str {
+    return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+}
+
+## Serialize Figure series metadata and coordinates as compact JSON for interactive viewers.
+##
+## @param fig Figure instance.
+## @return JSON array string of series objects.
+func plotSeriesDataJson(fig: Figure) -> str {
+    sb = StrBuf()
+    sb.append("[")
+    for si in range(len(fig.series)) {
+        if si > 0 { sb.append(",") }
+        s = fig.series[si]
+        sb.append("{\"label\":\"" + plotJsonEscape(s.label) + "\",\"kind\":" + str(s.kind) + ",\"color\":\"" + plotJsonEscape(s.color) + "\",\"xs\":[")
+        for i in range(len(s.xs)) {
+            if i > 0 { sb.append(",") }
+            sb.append(formatFloat(s.xs[i], 4))
+        }
+        sb.append("],\"ys\":[")
+        for i in range(len(s.ys)) {
+            if i > 0 { sb.append(",") }
+            sb.append(formatFloat(s.ys[i], 4))
+        }
+        sb.append("]}")
+    }
+    sb.append("]")
+    return sb.str()
+}
+
+## Render a Figure as a standalone interactive HTML page with hover inspection, zoom/pan, and SVG download.
 ##
 ## @param fig Figure to export.
-## @return Standalone HTML document string.
+## @return Standalone interactive HTML document string.
 func renderHtml(fig: Figure) -> str {
     th = fig.theme
     svgMarkup = renderSvg(fig)
+    dataJson = plotSeriesDataJson(fig)
     t = svgEscape(fig.title)
     if len(t) == 0 { t = "up.plot figure" }
     return """<!doctype html>
@@ -125,21 +161,77 @@ func renderHtml(fig: Figure) -> str {
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>""" + t + """</title>
 <style>
-  body { margin: 0; padding: 24px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; box-sizing: border-box; }
-  .up-plot-wrap { max-width: 100%; overflow: auto; }
-  svg { max-width: 100%; height: auto; display: block; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; }
+  .up-shell { width: min(920px, 100%); display: flex; flex-direction: column; gap: 12px; }
+  .up-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .up-controls { display: flex; gap: 6px; }
+  .up-btn { background: """ + th.panelBg + """; color: """ + th.fg + """; border: 1px solid """ + th.border + """; border-radius: 6px; padding: 6px 10px; font-family: """ + th.monoFamily + """; font-size: 11px; cursor: pointer; }
+  .up-btn:hover { border-color: """ + th.fg + """; }
+  .up-stage { position: relative; overflow: hidden; border-radius: 10px; }
+  .up-stage svg { max-width: 100%; height: auto; display: block; transform-origin: center center; transition: transform 0.14s ease-out; }
+  .up-tip { position: absolute; pointer-events: none; background: """ + th.bg + """; color: """ + th.fg + """; border: 1px solid """ + th.border + """; border-radius: 6px; padding: 6px 8px; font-family: """ + th.monoFamily + """; font-size: 11px; display: none; }
 </style>
 </head>
 <body>
-<div class="up-plot-wrap">
-""" + svgMarkup + """
+<div class="up-shell">
+  <div class="up-toolbar">
+    <div style="font-family:""" + th.monoFamily + """;font-size:11px;color:""" + th.muted + """">up.plot interactive view</div>
+    <div class="up-controls">
+      <button class="up-btn" id="zIn">+</button>
+      <button class="up-btn" id="zOut">-</button>
+      <button class="up-btn" id="zReset">Reset</button>
+      <button class="up-btn" id="dlSvg">Download SVG</button>
+    </div>
+  </div>
+  <div class="up-stage" id="stage">
+    """ + svgMarkup + """
+    <div class="up-tip" id="tip"></div>
+  </div>
 </div>
+<script>
+(function(){
+  var data = """ + dataJson + """;
+  var stage = document.getElementById('stage');
+  var svg = stage.querySelector('svg');
+  var tip = document.getElementById('tip');
+  var scale = 1.0;
+  function applyScale(){ svg.style.transform = 'scale(' + scale.toFixed(2) + ')'; }
+  document.getElementById('zIn').onclick = function(){ scale = Math.min(2.5, scale + 0.15); applyScale(); };
+  document.getElementById('zOut').onclick = function(){ scale = Math.max(0.6, scale - 0.15); applyScale(); };
+  document.getElementById('zReset').onclick = function(){ scale = 1.0; applyScale(); };
+  document.getElementById('dlSvg').onclick = function(){
+    var blob = new Blob([svg.outerHTML], {type:'image/svg+xml'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'figure.svg';
+    a.click();
+  };
+  stage.onmousemove = function(ev){
+    if (!data.length || !data[0].ys.length) return;
+    var r = stage.getBoundingClientRect();
+    var frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width)));
+    var s0 = data[0];
+    var idx = Math.min(s0.ys.length - 1, Math.round(frac * (s0.ys.length - 1)));
+    var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
+    var lines = data.map(function(s){
+      var yv = idx < s.ys.length ? s.ys[idx] : '';
+      return (s.label || 'series') + ': ' + yv;
+    });
+    tip.textContent = 'x=' + xv + '  ' + lines.join(' | ');
+    tip.style.display = 'block';
+    tip.style.left = Math.min(r.width - 180, Math.max(8, ev.clientX - r.left + 12)) + 'px';
+    tip.style.top = Math.max(8, ev.clientY - r.top - 28) + 'px';
+  };
+  stage.onmouseleave = function(){ tip.style.display = 'none'; };
+})();
+</script>
 </body>
 </html>
 """
 }
 
-## Save a Figure as a standalone HTML file.
+## Save a Figure as a standalone interactive HTML file.
 ##
 ## @param path Output .html path.
 ## @param fig Figure to export.
@@ -147,17 +239,41 @@ func saveHtml(path: str, fig: Figure) {
     _ = file.writeAll(path, renderHtml(fig))
 }
 
-## Render a Figure for inline terminal display: Kitty Graphics Protocol for upterm/Kitty, or Unicode Braille fallback.
+## Serialize a Figure into the rich MIME envelope consumed by upnote and upterm notebooks.
+##
+## @param fig Figure instance.
+## @return JSON string representing an application/vnd.up.plot+json payload with SVG and interactive series data.
+func toUpnotePlotJson(fig: Figure) -> str {
+    svgMarkup = renderSvg(fig)
+    dataJson = plotSeriesDataJson(fig)
+    return "{\"mime\":\"application/vnd.up.plot+json\",\"interactive\":true,\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"series\":" + dataJson + ",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\"}"
+}
+
+## Encode a Figure as an upterm OSC 7770 rich-output protocol sequence for web-grade inline terminal rendering.
+##
+## @param fig Figure instance.
+## @return OSC 7770 terminal escape sequence carrying the interactive plot JSON envelope.
+func encodeUptermRichPlot(fig: Figure) -> str {
+    return "\u001b]7770;" + toUpnotePlotJson(fig) + "\u0007"
+}
+
+## Render a Figure for inline terminal display: upterm OSC 7770 rich view, Kitty Graphics PNG, or Unicode Braille fallback.
 ##
 ## @param fig Figure to render.
-## @param mode Terminal mode: "auto", "kitty" (upterm inline PNG), or "braille" (universal Unicode).
+## @param mode Terminal mode: "auto", "upterm", "kitty", or "braille".
 ## @return Terminal-ready string (escape sequence or Braille art).
 func renderTerminal(fig: Figure, mode: str) -> str {
+    if mode == "upterm" {
+        return encodeUptermRichPlot(fig)
+    }
     useKitty = mode == "kitty"
     if mode == "auto" {
         termProg = os.env("TERM_PROGRAM")
         termName = os.env("TERM")
-        if termProg == "upterm" || termProg == "WezTerm" || termName.contains("kitty") {
+        if termProg == "upterm" {
+            return encodeUptermRichPlot(fig)
+        }
+        if termProg == "WezTerm" || termName.contains("kitty") {
             useKitty = true
         }
     }
@@ -175,19 +291,21 @@ func renderTerminal(fig: Figure, mode: str) -> str {
     return sb.str()
 }
 
-## Escape a string for JSON embedding.
+## Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone HTML file).
 ##
-## @param s Raw text.
-## @return JSON-escaped inner string.
-func plotJsonEscape(s: str) -> str {
-    return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
-}
-
-## Serialize a Figure into the rich MIME envelope consumed by upnote and upterm notebooks.
-##
-## @param fig Figure instance.
-## @return JSON string representing an application/vnd.up.plot+json payload with embedded SVG.
-func toUpnotePlotJson(fig: Figure) -> str {
-    svgMarkup = renderSvg(fig)
-    return "{\"mime\":\"application/vnd.up.plot+json\",\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\"}"
+## @param fig Figure to display.
+## @return Descriptor of the emitted channel or saved interactive HTML path.
+func show(fig: Figure) -> str {
+    if os.env("UPNOTE_SESSION") == "1" {
+        payload = "UPNOTE_MIME:application/vnd.up.plot+json:" + toUpnotePlotJson(fig)
+        print(payload)
+        return "upnote"
+    }
+    if os.env("TERM_PROGRAM") == "upterm" {
+        print(encodeUptermRichPlot(fig))
+        return "upterm"
+    }
+    outPath = path.join(file.tempDir(), "up_plot_preview.html")
+    saveHtml(outPath, fig)
+    return outPath
 }

@@ -1,4 +1,4 @@
-# up.plot: Grammar-of-Graphics Figure and PlotSeries builder API
+# up.plot: Grammar-of-Graphics Figure, PlotSeries, Subplots, and CustomMark builder API
 
 import theme
 import scale
@@ -36,6 +36,54 @@ const KIND_CANDLE: int = 9
 ## Chart geometry kind: line/scatter with vertical error bars.
 const KIND_ERRORBAR: int = 10
 
+## Chart geometry kind: variable-radius bubble scatter.
+const KIND_BUBBLE: int = 11
+
+## Chart geometry kind: tapered stage conversion funnel.
+const KIND_FUNNEL: int = 12
+
+## Chart geometry kind: range / dumbbell interval bars.
+const KIND_RANGE: int = 13
+
+## Chart geometry kind: polar radar / spider polygon.
+const KIND_RADAR: int = 14
+
+## Chart geometry kind: hierarchical proportional treemap.
+const KIND_TREEMAP: int = 15
+
+## Chart geometry kind: node-link network graph.
+const KIND_GRAPH: int = 16
+
+## Chart geometry kind: cumulative delta waterfall chart.
+const KIND_WATERFALL: int = 17
+
+## Chart geometry kind: mirrored kernel-density violin plot.
+const KIND_VIOLIN: int = 18
+
+## Chart geometry kind: stylized world region choropleth map.
+const KIND_WORLDMAP: int = 19
+
+## Chart geometry kind: combined OHLC candlestick plus volume panel.
+const KIND_STOCK: int = 20
+
+## Chart geometry kind: stacked vertical bars.
+const KIND_STACKED_BAR: int = 21
+
+## Custom mark primitive kind: rectangle.
+const MARK_RECT: int = 0
+
+## Custom mark primitive kind: circle.
+const MARK_CIRCLE: int = 1
+
+## Custom mark primitive kind: line segment.
+const MARK_LINE: int = 2
+
+## Custom mark primitive kind: raw SVG path.
+const MARK_PATH: int = 3
+
+## Custom mark primitive kind: text label.
+const MARK_TEXT: int = 4
+
 ## Callout annotation placed at a data-space coordinate.
 class PlotAnnotation {
     x: float
@@ -54,6 +102,54 @@ class PlotAnnotation {
     }
 }
 
+## User-authored vector primitive for composing custom chart layers on a Figure.
+class CustomMark {
+    kind: int
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    radius: float
+    fill: str
+    stroke: str
+    strokeWidth: float
+    opacity: float
+    text: str
+    pathD: str
+    normalized: bool
+
+    ## Construct a CustomMark primitive.
+    ##
+    ## @param kind Primitive tag (MARK_RECT .. MARK_TEXT).
+    ## @param x1 Primary X coordinate (pixel or normalized [0, 1] inside plot area).
+    ## @param y1 Primary Y coordinate.
+    ## @param x2 Secondary X coordinate or width.
+    ## @param y2 Secondary Y coordinate or height.
+    ## @param radius Circle radius or corner radius.
+    ## @param fill Fill hex color or "none".
+    ## @param stroke Stroke hex color or "none".
+    ## @param strokeWidth Stroke width in pixels.
+    ## @param opacity Fill/stroke opacity in [0, 1].
+    ## @param text Label text for MARK_TEXT.
+    ## @param pathD SVG path "d" attribute for MARK_PATH.
+    ## @param normalized Interpret coordinates in normalized [0, 1] plot space when true.
+    func init(kind: int, x1: float, y1: float, x2: float, y2: float, radius: float, fill: str, stroke: str, strokeWidth: float, opacity: float, text: str, pathD: str, normalized: bool) {
+        this.kind = kind
+        this.x1 = x1
+        this.y1 = y1
+        this.x2 = x2
+        this.y2 = y2
+        this.radius = radius
+        this.fill = fill
+        this.stroke = stroke
+        this.strokeWidth = strokeWidth
+        this.opacity = opacity
+        this.text = text
+        this.pathD = pathD
+        this.normalized = normalized
+    }
+}
+
 ## Individual plotted data layer attached to a Figure.
 class PlotSeries {
     kind: int
@@ -63,6 +159,7 @@ class PlotSeries {
     extraA: List<float>
     extraB: List<float>
     extraC: List<float>
+    extraD: List<float>
     categories: List<str>
     rows: int
     cols: int
@@ -71,10 +168,11 @@ class PlotSeries {
     radius: float
     opacity: float
     dashed: bool
+    useRightAxis: bool
 
     ## Construct a PlotSeries layer.
     ##
-    ## @param kind Geometry tag (KIND_LINE .. KIND_ERRORBAR).
+    ## @param kind Geometry tag (KIND_LINE .. KIND_STACKED_BAR).
     ## @param label Legend label.
     ## @param xs X coordinates (or bin centers).
     ## @param ys Y values (or flattened matrix values).
@@ -87,18 +185,20 @@ class PlotSeries {
         this.extraA = List<float>()
         this.extraB = List<float>()
         this.extraC = List<float>()
+        this.extraD = List<float>()
         this.categories = List<str>()
         this.rows = 0
         this.cols = 0
         this.color = color
-        this.strokeWidth = 2.2
+        this.strokeWidth = 2.0
         this.radius = 4.0
         this.opacity = 1.0
         this.dashed = false
+        this.useRightAxis = false
     }
 }
 
-## Top-level visualization Figure supporting multiple chart layers, themes, legends, and exporters.
+## Top-level visualization Figure supporting 22 chart geometries, dual axes, animations, custom marks, and exporters.
 class Figure {
     width: int
     height: int
@@ -106,16 +206,21 @@ class Figure {
     subtitle: str
     xLabel: str
     yLabel: str
+    rightYLabel: str
     theme: PlotTheme
+    colormap: str
     showGrid: bool
     showLegend: bool
+    showCellLabels: bool
     logY: bool
+    animated: bool
     donutRatio: float
     categories: List<str>
     yCategories: List<str>
     series: List<PlotSeries>
     boxes: List<BoxSummary>
     annotations: List<PlotAnnotation>
+    customMarks: List<CustomMark>
 
     ## Create a new Figure with explicit dimensions and default dark theme.
     ##
@@ -128,16 +233,21 @@ class Figure {
         this.subtitle = ""
         this.xLabel = ""
         this.yLabel = ""
+        this.rightYLabel = ""
         this.theme = themeDark()
+        this.colormap = "slate"
         this.showGrid = true
         this.showLegend = true
+        this.showCellLabels = false
         this.logY = false
+        this.animated = false
         this.donutRatio = 0.0
         this.categories = List<str>()
         this.yCategories = List<str>()
         this.series = List<PlotSeries>()
         this.boxes = List<BoxSummary>()
         this.annotations = List<PlotAnnotation>()
+        this.customMarks = List<CustomMark>()
     }
 
     ## Set the primary chart title.
@@ -167,12 +277,21 @@ class Figure {
         return this
     }
 
-    ## Set the Y axis label.
+    ## Set the primary left Y axis label.
     ##
     ## @param lbl Y axis caption.
     ## @return This Figure for chaining.
     func setYLabel(lbl: str) -> Figure {
         this.yLabel = lbl
+        return this
+    }
+
+    ## Set the secondary right Y axis label for dual-axis combo charts.
+    ##
+    ## @param lbl Right Y axis caption.
+    ## @return This Figure for chaining.
+    func setRightYLabel(lbl: str) -> Figure {
+        this.rightYLabel = lbl
         return this
     }
 
@@ -182,6 +301,15 @@ class Figure {
     ## @return This Figure for chaining.
     func setTheme(th: PlotTheme) -> Figure {
         this.theme = th
+        return this
+    }
+
+    ## Select a named colormap ("slate", "ink", "sage", "diverging") for heatmaps and choropleths.
+    ##
+    ## @param name Colormap identifier.
+    ## @return This Figure for chaining.
+    func setColormap(name: str) -> Figure {
+        this.colormap = name
         return this
     }
 
@@ -203,6 +331,15 @@ class Figure {
         return this
     }
 
+    ## Toggle numeric value labels inside heatmap cells (disabled by default for clean density).
+    ##
+    ## @param on Display cell text labels when true.
+    ## @return This Figure for chaining.
+    func setCellLabels(on: bool) -> Figure {
+        this.showCellLabels = on
+        return this
+    }
+
     ## Enable or disable logarithmic base-10 scaling on the Y axis.
     ##
     ## @param on Use log10 Y scale when true.
@@ -212,7 +349,16 @@ class Figure {
         return this
     }
 
-    ## Set explicit category labels for categorical bar/heatmap X axes.
+    ## Enable pure-CSS entrance animations in exported SVG and interactive HTML.
+    ##
+    ## @param on Enable animations when true.
+    ## @return This Figure for chaining.
+    func setAnimated(on: bool) -> Figure {
+        this.animated = on
+        return this
+    }
+
+    ## Set explicit category labels for categorical bar, range, or heatmap axes.
     ##
     ## @param cats Category label list.
     ## @return This Figure for chaining.
@@ -243,6 +389,20 @@ class Figure {
         return this
     }
 
+    ## Add a polyline series plotted against the secondary right Y axis (combo chart).
+    ##
+    ## @param label Legend name.
+    ## @param xs X coordinates.
+    ## @param ys Right-axis Y coordinates.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func addRightLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+        s = PlotSeries(KIND_LINE, label, xs, ys, this.resolveColor(color))
+        s.useRightAxis = true
+        this.series.push(s)
+        return this
+    }
+
     ## Add a dashed polyline series (useful for baselines or moving averages).
     ##
     ## @param label Legend name.
@@ -266,7 +426,7 @@ class Figure {
     ## @return This Figure for chaining.
     func addArea(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
         s = PlotSeries(KIND_AREA, label, xs, ys, this.resolveColor(color))
-        s.opacity = 0.22
+        s.opacity = 0.14
         this.series.push(s)
         return this
     }
@@ -280,7 +440,23 @@ class Figure {
     ## @return This Figure for chaining.
     func addScatter(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
         s = PlotSeries(KIND_SCATTER, label, xs, ys, this.resolveColor(color))
-        s.radius = 4.2
+        s.radius = 4.0
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a variable-radius bubble scatter layer where sizes map to circle area.
+    ##
+    ## @param label Legend name.
+    ## @param xs X coordinates.
+    ## @param ys Y coordinates.
+    ## @param sizes Positive bubble magnitude values.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func addBubble(label: str, xs: List<float>, ys: List<float>, sizes: List<float>, color: str) -> Figure {
+        s = PlotSeries(KIND_BUBBLE, label, xs, ys, this.resolveColor(color))
+        s.extraA = sizes
+        s.opacity = 0.52
         this.series.push(s)
         return this
     }
@@ -297,6 +473,23 @@ class Figure {
         xs = listFill(len(vals), 0.0)
         for i in range(len(vals)) { xs[i] = float(i) }
         s = PlotSeries(KIND_BAR, label, xs, vals, this.resolveColor(color))
+        s.categories = cats
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a stacked vertical bar series over named categories.
+    ##
+    ## @param label Legend name.
+    ## @param cats Category names along the X axis.
+    ## @param vals Non-negative stacked bar segment heights.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func addStackedBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure {
+        if len(this.categories) == 0 { this.categories = cats }
+        xs = listFill(len(vals), 0.0)
+        for i in range(len(vals)) { xs[i] = float(i) }
+        s = PlotSeries(KIND_STACKED_BAR, label, xs, vals, this.resolveColor(color))
         s.categories = cats
         this.series.push(s)
         return this
@@ -331,7 +524,7 @@ class Figure {
         h = computeHistogram(vals, bins, density)
         s = PlotSeries(KIND_HIST, label, h.centers, h.counts, this.resolveColor(color))
         s.extraA = h.edges
-        s.opacity = 0.78
+        s.opacity = 0.72
         this.series.push(s)
         return this
     }
@@ -360,6 +553,22 @@ class Figure {
             s = PlotSeries(KIND_BOX, "Distribution", List<float>(), List<float>(), this.theme.seriesColor(0))
             this.series.push(s)
         }
+        return this
+    }
+
+    ## Add a mirrored kernel-density violin distribution group.
+    ##
+    ## @param label Group category name.
+    ## @param vals Raw sample values for this group.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func addViolin(label: str, vals: List<float>, color: str) -> Figure {
+        kd = computeKde(vals, 36)
+        s = PlotSeries(KIND_VIOLIN, label, kd[0], kd[1], this.resolveColor(color))
+        bx = computeBoxStats(label, vals)
+        s.extraA = [bx.q1, bx.median, bx.q3]
+        this.categories.push(label)
+        this.series.push(s)
         return this
     }
 
@@ -429,6 +638,130 @@ class Figure {
         return this
     }
 
+    ## Add a combined stock chart with OHLC candlesticks and volume bars underneath.
+    ##
+    ## @param label Ticker or legend label.
+    ## @param opens Opening prices.
+    ## @param highs High prices.
+    ## @param lows Low prices.
+    ## @param closes Closing prices.
+    ## @param volumes Trading volumes matching each bar.
+    ## @return This Figure for chaining.
+    func addStock(label: str, opens: List<float>, highs: List<float>, lows: List<float>, closes: List<float>, volumes: List<float>) -> Figure {
+        n = len(opens)
+        xs = listFill(n, 0.0)
+        for i in range(n) { xs[i] = float(i) }
+        s = PlotSeries(KIND_STOCK, label, xs, closes, this.theme.seriesColor(0))
+        s.extraA = opens
+        s.extraB = highs
+        s.extraC = lows
+        s.extraD = volumes
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a multi-stage conversion funnel chart.
+    ##
+    ## @param stages Stage labels ordered top to bottom.
+    ## @param values Non-negative stage counts or amounts.
+    ## @return This Figure for chaining.
+    func addFunnel(stages: List<str>, values: List<float>) -> Figure {
+        this.categories = stages
+        s = PlotSeries(KIND_FUNNEL, "Funnel", List<float>(), values, this.theme.seriesColor(0))
+        s.categories = stages
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a horizontal range (dumbbell) interval chart comparing low and high bounds per category.
+    ##
+    ## @param label Legend name.
+    ## @param cats Category names along the Y axis.
+    ## @param lows Lower endpoint values.
+    ## @param highs Upper endpoint values.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func addRange(label: str, cats: List<str>, lows: List<float>, highs: List<float>, color: str) -> Figure {
+        if len(this.categories) == 0 { this.categories = cats }
+        s = PlotSeries(KIND_RANGE, label, lows, highs, this.resolveColor(color))
+        s.categories = cats
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a polar radar / spider polygon layer over shared radial axes.
+    ##
+    ## @param label Legend name.
+    ## @param axes Ordered axis labels around the perimeter.
+    ## @param values Non-negative metric values for each axis.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func addRadar(label: str, axes: List<str>, values: List<float>, color: str) -> Figure {
+        if len(this.categories) == 0 { this.categories = axes }
+        s = PlotSeries(KIND_RADAR, label, List<float>(), values, this.resolveColor(color))
+        s.categories = axes
+        s.opacity = 0.22
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a hierarchical proportional treemap layout.
+    ##
+    ## @param labels Tile labels.
+    ## @param values Positive tile area weights.
+    ## @return This Figure for chaining.
+    func addTreemap(labels: List<str>, values: List<float>) -> Figure {
+        this.categories = labels
+        s = PlotSeries(KIND_TREEMAP, "Treemap", List<float>(), values, this.theme.seriesColor(0))
+        s.categories = labels
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a node-link network graph diagram.
+    ##
+    ## @param nodeLabels Node caption strings.
+    ## @param nodeXs Normalized node X positions in [0, 1].
+    ## @param nodeYs Normalized node Y positions in [0, 1].
+    ## @param edgeFrom Source node indices (as floats).
+    ## @param edgeTo Target node indices (as floats).
+    ## @return This Figure for chaining.
+    func addGraph(nodeLabels: List<str>, nodeXs: List<float>, nodeYs: List<float>, edgeFrom: List<float>, edgeTo: List<float>) -> Figure {
+        this.categories = nodeLabels
+        s = PlotSeries(KIND_GRAPH, "Graph", nodeXs, nodeYs, this.theme.seriesColor(0))
+        s.categories = nodeLabels
+        s.extraA = edgeFrom
+        s.extraB = edgeTo
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a cumulative financial waterfall chart showing positive and negative step deltas.
+    ##
+    ## @param labels Step category labels.
+    ## @param deltas Step increments (positive or negative).
+    ## @return This Figure for chaining.
+    func addWaterfall(labels: List<str>, deltas: List<float>) -> Figure {
+        this.categories = labels
+        s = PlotSeries(KIND_WATERFALL, "Waterfall", List<float>(), deltas, this.theme.seriesColor(0))
+        s.categories = labels
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a clean vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
+    ##
+    ## @param regionCodes Region codes ("NA", "SA", "EU", "AF", "AS", "OC").
+    ## @param values Numeric metric values per region.
+    ## @return This Figure for chaining.
+    func addWorldMap(regionCodes: List<str>, values: List<float>) -> Figure {
+        this.categories = regionCodes
+        s = PlotSeries(KIND_WORLDMAP, "World Map", List<float>(), values, this.theme.seriesColor(0))
+        s.categories = regionCodes
+        this.series.push(s)
+        return this
+    }
+
     ## Attach a text annotation callout at data coordinates (x, y).
     ##
     ## @param x Data-space X coordinate.
@@ -437,6 +770,125 @@ class Figure {
     ## @return This Figure for chaining.
     func addAnnotation(x: float, y: float, text: str) -> Figure {
         this.annotations.push(PlotAnnotation(x, y, text))
+        return this
+    }
+
+    ## Append a custom rectangle primitive in normalized [0, 1] plot coordinates.
+    ##
+    ## @param x Left X fraction in [0, 1].
+    ## @param y Top Y fraction in [0, 1].
+    ## @param w Width fraction in [0, 1].
+    ## @param h Height fraction in [0, 1].
+    ## @param fill Fill hex color or "none".
+    ## @param stroke Stroke hex color or "none".
+    ## @return This Figure for chaining.
+    func addCustomRect(x: float, y: float, w: float, h: float, fill: str, stroke: str) -> Figure {
+        this.customMarks.push(CustomMark(MARK_RECT, x, y, w, h, 4.0, fill, stroke, 1.2, 0.85, "", "", true))
+        return this
+    }
+
+    ## Append a custom circle primitive in normalized [0, 1] plot coordinates.
+    ##
+    ## @param cx Center X fraction in [0, 1].
+    ## @param cy Center Y fraction in [0, 1].
+    ## @param r Pixel radius.
+    ## @param fill Fill hex color.
+    ## @param stroke Stroke hex color or "none".
+    ## @return This Figure for chaining.
+    func addCustomCircle(cx: float, cy: float, r: float, fill: str, stroke: str) -> Figure {
+        this.customMarks.push(CustomMark(MARK_CIRCLE, cx, cy, 0.0, 0.0, r, fill, stroke, 1.5, 0.9, "", "", true))
+        return this
+    }
+
+    ## Append a custom line segment in normalized [0, 1] plot coordinates.
+    ##
+    ## @param x1 Start X fraction in [0, 1].
+    ## @param y1 Start Y fraction in [0, 1].
+    ## @param x2 End X fraction in [0, 1].
+    ## @param y2 End Y fraction in [0, 1].
+    ## @param stroke Stroke hex color.
+    ## @param strokeWidth Line thickness in pixels.
+    ## @return This Figure for chaining.
+    func addCustomLine(x1: float, y1: float, x2: float, y2: float, stroke: str, strokeWidth: float) -> Figure {
+        this.customMarks.push(CustomMark(MARK_LINE, x1, y1, x2, y2, 0.0, "none", stroke, strokeWidth, 1.0, "", "", true))
+        return this
+    }
+
+    ## Append a custom SVG path primitive in raw canvas coordinates.
+    ##
+    ## @param pathD SVG path "d" command string.
+    ## @param fill Fill hex color or "none".
+    ## @param stroke Stroke hex color or "none".
+    ## @param strokeWidth Stroke width in pixels.
+    ## @return This Figure for chaining.
+    func addCustomPath(pathD: str, fill: str, stroke: str, strokeWidth: float) -> Figure {
+        this.customMarks.push(CustomMark(MARK_PATH, 0.0, 0.0, 0.0, 0.0, 0.0, fill, stroke, strokeWidth, 0.9, "", pathD, false))
+        return this
+    }
+
+    ## Append a custom text label in normalized [0, 1] plot coordinates.
+    ##
+    ## @param x X fraction in [0, 1].
+    ## @param y Y fraction in [0, 1].
+    ## @param text Label string.
+    ## @param color Text hex color.
+    ## @return This Figure for chaining.
+    func addCustomText(x: float, y: float, text: str, color: str) -> Figure {
+        this.customMarks.push(CustomMark(MARK_TEXT, x, y, 0.0, 0.0, 12.0, color, "none", 0.0, 1.0, text, "", true))
+        return this
+    }
+}
+
+## Multi-panel grid container composing independent Figures into one synchronized SVG canvas.
+class Subplots {
+    rows: int
+    cols: int
+    width: int
+    height: int
+    title: str
+    theme: PlotTheme
+    panels: List<Figure>
+
+    ## Initialize a multi-panel Subplots grid.
+    ##
+    ## @param rows Number of grid rows (>= 1).
+    ## @param cols Number of grid columns (>= 1).
+    ## @param width Total canvas width in pixels.
+    ## @param height Total canvas height in pixels.
+    func init(rows: int, cols: int, width: int, height: int) {
+        this.rows = max(1, rows)
+        this.cols = max(1, cols)
+        this.width = width
+        this.height = height
+        this.title = ""
+        this.theme = themeDark()
+        this.panels = List<Figure>()
+    }
+
+    ## Set the shared header title across all subplot panels.
+    ##
+    ## @param t Title string.
+    ## @return This Subplots instance for chaining.
+    func setTitle(t: str) -> Subplots {
+        this.title = t
+        return this
+    }
+
+    ## Apply a shared PlotTheme to the subplot canvas.
+    ##
+    ## @param th Theme configuration.
+    ## @return This Subplots instance for chaining.
+    func setTheme(th: PlotTheme) -> Subplots {
+        this.theme = th
+        return this
+    }
+
+    ## Append a Figure panel in row-major order.
+    ##
+    ## @param fig Panel Figure instance.
+    ## @return This Subplots instance for chaining.
+    func addPanel(fig: Figure) -> Subplots {
+        this.panels.push(fig)
         return this
     }
 }
@@ -455,4 +907,15 @@ func figure() -> Figure {
 ## @return Fresh Figure instance.
 func figureSize(width: int, height: int) -> Figure {
     return Figure(width, height)
+}
+
+## Create a multi-panel Subplots layout grid.
+##
+## @param rows Number of rows.
+## @param cols Number of columns.
+## @param width Total width in pixels.
+## @param height Total height in pixels.
+## @return Fresh Subplots container.
+func subplots(rows: int, cols: int, width: int, height: int) -> Subplots {
+    return Subplots(rows, cols, width, height)
 }

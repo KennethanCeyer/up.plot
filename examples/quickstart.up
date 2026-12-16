@@ -1,6 +1,6 @@
-# up.plot quickstart: multi-layer area + EWMA trend exported to SVG, PNG, HTML, and terminal Braille
+# up.plot quickstart: dual-axis area and moving average chart with design-system theme
 
-import mod
+import up.plot
 
 func main() {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
@@ -9,15 +9,16 @@ func main() {
 
     fig = figure()
         .setTitle("Monthly Throughput")
-        .setSubtitle("Native SVG + PNG rendered with up.plot")
         .setXLabel("Month")
         .setYLabel("Jobs (k)")
-        .addArea("Actual", xs, actual, "#38bdf8")
-        .addDashedLine("EMA", xs, smooth, "#f59e0b")
+        .setTheme(themeDark())
+        .setAnimated(true)
+        .addArea("Actual", xs, actual, "")
+        .addDashedLine("EMA", xs, smooth, "")
         .addAnnotation(6.0, 88.0, "88k peak")
 
-    svgText = renderSvg(fig)
-    pngBytes = renderPng(fig)
-    print("SVG bytes:", len(svgText), "PNG bytes:", pngBytes.len())
-    print(renderTerminal(fig, "braille"))
+    saveSvg("throughput.svg", fig)
+    savePng("throughput.png", fig)
+    saveHtml("throughput.html", fig)
+    print(renderTerminal(fig, "auto"))
 }

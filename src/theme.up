@@ -1,4 +1,4 @@
-# up.plot: Dual Light/Dark themes, palettes, and color utilities
+# up.plot: Flat monochrome and editorial Light/Dark themes, palettes, and color utilities
 
 ## RGBA color record with 0..255 channel values.
 class Rgba {
@@ -34,7 +34,7 @@ func plotHexNibble(b: int) -> int {
 
 ## Parse a "#RRGGBB" hex string into an opaque Rgba color.
 ##
-## @param hex Hex color string such as "#ffffff" or "#2563eb".
+## @param hex Hex color string such as "#ffffff" or "#101216".
 ## @return Parsed Rgba color.
 func hexToRgba(hex: str) -> Rgba {
     s = hex.trim()
@@ -74,7 +74,42 @@ func lerpHexColor(c0: str, c1: str, t: float) -> str {
     return sb.str()
 }
 
-## Visual theme specification controlling background, typography, axes, gridlines, and series palette.
+## Sample a sequential or diverging colormap at normalized position t in [0, 1].
+##
+## @param mapName Colormap name: "slate", "ink", "sage", or "diverging".
+## @param t Normalized scalar in [0, 1].
+## @param isDark True when rendering on a dark canvas.
+## @return Hex color string.
+func colormapColor(mapName: str, t: float, isDark: bool) -> str {
+    u = t
+    if u < 0.0 { u = 0.0 }
+    if u > 1.0 { u = 1.0 }
+    if mapName == "diverging" {
+        mid = "#18181b"
+        lo = "#5b7fa6"
+        hi = "#b86b5e"
+        if !isDark {
+            mid = "#f4f4f5"
+            lo = "#3b6088"
+            hi = "#a14e42"
+        }
+        if u < 0.5 { return lerpHexColor(lo, mid, u * 2.0) }
+        return lerpHexColor(mid, hi, (u - 0.5) * 2.0)
+    }
+    if mapName == "sage" {
+        if isDark { return lerpHexColor("#141816", "#6aa88d", u) }
+        return lerpHexColor("#f2f6f4", "#2f6e54", u)
+    }
+    if mapName == "ink" {
+        if isDark { return lerpHexColor("#161618", "#f4f4f5", u) }
+        return lerpHexColor("#f4f4f5", "#101216", u)
+    }
+    # Default "slate": refined monochrome-slate sequential ramp
+    if isDark { return lerpHexColor("#14161a", "#93aec9", u) }
+    return lerpHexColor("#f3f5f8", "#2d4c6e", u)
+}
+
+## Visual theme specification controlling background, typography, axes, gridlines, semantic tones, and series palette.
 class PlotTheme {
     name: str
     bg: str
@@ -84,13 +119,15 @@ class PlotTheme {
     grid: str
     axis: str
     border: str
+    positive: str
+    negative: str
     palette: List<str>
     fontFamily: str
     monoFamily: str
 
     ## Initialize a PlotTheme.
     ##
-    ## @param name Theme identifier ("dark", "light", "mono-dark", "mono-light").
+    ## @param name Theme identifier ("dark", "light", "mono-dark", "mono-light", or custom).
     ## @param bg Outer canvas background hex color.
     ## @param panelBg Inner plot area background hex color.
     ## @param fg Primary title and label foreground hex color.
@@ -98,10 +135,12 @@ class PlotTheme {
     ## @param grid Gridline stroke hex color.
     ## @param axis Axis line stroke hex color.
     ## @param border Frame border hex color.
+    ## @param positive Muted positive semantic color (for gains, up candles, positive deltas).
+    ## @param negative Muted negative semantic color (for losses, down candles, negative deltas).
     ## @param palette Ordered list of series stroke/fill hex colors.
     ## @param fontFamily Primary sans-serif font stack.
     ## @param monoFamily Monospace font stack for numeric ticks and legends.
-    func init(name: str, bg: str, panelBg: str, fg: str, muted: str, grid: str, axis: str, border: str, palette: List<str>, fontFamily: str, monoFamily: str) {
+    func init(name: str, bg: str, panelBg: str, fg: str, muted: str, grid: str, axis: str, border: str, positive: str, negative: str, palette: List<str>, fontFamily: str, monoFamily: str) {
         this.name = name
         this.bg = bg
         this.panelBg = panelBg
@@ -110,6 +149,8 @@ class PlotTheme {
         this.grid = grid
         this.axis = axis
         this.border = border
+        this.positive = positive
+        this.negative = negative
         this.palette = palette
         this.fontFamily = fontFamily
         this.monoFamily = monoFamily
@@ -124,47 +165,58 @@ class PlotTheme {
         if n == 0 { return this.fg }
         return this.palette[i % n]
     }
+
+    ## Check whether this theme targets a dark canvas.
+    ##
+    ## @return True for dark themes.
+    func isDark() -> bool {
+        return this.name.contains("dark")
+    }
 }
 
-## Return the default dark theme with Okabe-Ito colorblind-safe accents on crisp obsidian canvas.
+## Return the default dark theme aligned with the uplang.dev flat minimalist design system.
 ##
-## @return Dark PlotTheme.
+## @return Dark PlotTheme with high-contrast monochrome primary and muted architectural accents.
 func themeDark() -> PlotTheme {
     return PlotTheme(
         "dark",
-        "#0a0a0a",
-        "#111111",
-        "#f5f5f5",
-        "#8c8c8c",
-        "#222222",
-        "#444444",
-        "#262626",
-        ["#ffffff", "#38bdf8", "#f59e0b", "#34d399", "#f472b6", "#a78bfa", "#fb7185", "#94a3b8"],
-        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "#000000",
+        "#0c0c0e",
+        "#ffffff",
+        "#8e8e93",
+        "#1f1f23",
+        "#38383d",
+        "#26262a",
+        "#5da689",
+        "#c9756b",
+        ["#ffffff", "#8da6c4", "#5da689", "#c8a361", "#9d86c2", "#c9756b", "#a1a1aa", "#6c86a3"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
 
-## Return the default light theme with high-contrast colorblind-safe accents on pure white canvas.
+## Return the default light theme aligned with the uplang.dev flat minimalist design system.
 ##
-## @return Light PlotTheme.
+## @return Light PlotTheme with crisp ink primary and understated editorial accents.
 func themeLight() -> PlotTheme {
     return PlotTheme(
         "light",
         "#ffffff",
         "#fafafa",
-        "#111111",
-        "#666666",
-        "#e5e5e5",
-        "#a3a3a3",
-        "#e0e0e0",
-        ["#111111", "#0284c7", "#d97706", "#059669", "#db2777", "#7c3aed", "#e11d48", "#475569"],
-        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "#101216",
+        "#6e6e73",
+        "#ececef",
+        "#b4b4bc",
+        "#e4e4e7",
+        "#3b8266",
+        "#b05248",
+        ["#101216", "#46688f", "#3b8266", "#9f7836", "#745b9c", "#b05248", "#64748b", "#3f3f46"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
 
-## Return a flat monochrome dark theme aligned with the uplang.dev design system.
+## Return a flat monochrome dark theme using pure grayscale luminance steps.
 ##
 ## @return Monochrome dark PlotTheme.
 func themeMonochromeDark() -> PlotTheme {
@@ -174,16 +226,18 @@ func themeMonochromeDark() -> PlotTheme {
         "#0a0a0a",
         "#ffffff",
         "#8c8c8c",
-        "#1f1f1f",
-        "#404040",
+        "#1d1d1f",
+        "#3a3a3d",
         "#262626",
-        ["#ffffff", "#a3a3a3", "#737373", "#d4d4d4", "#525252", "#e5e5e5"],
-        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "#e4e4e7",
+        "#71717a",
+        ["#ffffff", "#a1a1aa", "#71717a", "#d4d4d8", "#52525b", "#e4e4e7"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
 
-## Return a flat monochrome light theme aligned with the uplang.dev design system.
+## Return a flat monochrome light theme using pure grayscale ink steps.
 ##
 ## @return Monochrome light PlotTheme.
 func themeMonochromeLight() -> PlotTheme {
@@ -191,13 +245,41 @@ func themeMonochromeLight() -> PlotTheme {
         "mono-light",
         "#ffffff",
         "#fafafa",
-        "#000000",
-        "#666666",
-        "#e5e5e5",
-        "#a3a3a3",
-        "#d4d4d4",
-        ["#000000", "#525252", "#8c8c8c", "#262626", "#a3a3a3", "#404040"],
-        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "#101216",
+        "#6e6e73",
+        "#ececef",
+        "#a1a1aa",
+        "#e4e4e7",
+        "#101216",
+        "#71717a",
+        ["#101216", "#52525b", "#8c8c8c", "#27272a", "#a1a1aa", "#3f3f46"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Construct a custom PlotTheme by overriding the canvas, ink, and series palette of a base theme.
+##
+## @param base Base theme to inherit typography and spacing from.
+## @param name Custom theme name.
+## @param bg Outer background hex color.
+## @param fg Primary foreground hex color.
+## @param palette Ordered list of custom series colors.
+## @return Customized PlotTheme.
+func themeCustom(base: PlotTheme, name: str, bg: str, fg: str, palette: List<str>) -> PlotTheme {
+    return PlotTheme(
+        name,
+        bg,
+        base.panelBg,
+        fg,
+        base.muted,
+        base.grid,
+        base.axis,
+        base.border,
+        base.positive,
+        base.negative,
+        palette,
+        base.fontFamily,
+        base.monoFamily
     )
 }

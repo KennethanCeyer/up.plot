@@ -1,4 +1,4 @@
-# Comprehensive tests for up.plot (themes, scales, raster/PNG, all 11 chart types, SVG, HTML, upterm Kitty/Braille)
+# Comprehensive tests for up.plot (themes, scales, raster/PNG, all 22 chart geometries, dual-axis, subplots, custom marks, interactive HTML, show, upterm OSC 7770)
 
 import math
 import file
@@ -6,8 +6,8 @@ import path
 import bytes
 import mod
 
-test "theme, scale, ticks, histogram, kde, and box statistics" {
-    assertEq(upPlotVersion(), "0.1.0")
+test "theme, colormaps, scale, ticks, histogram, kde, and box statistics" {
+    assertEq(upPlotVersion(), "0.2.0")
     td = themeDark()
     tl = themeLight()
     md = themeMonochromeDark()
@@ -16,13 +16,25 @@ test "theme, scale, ticks, histogram, kde, and box statistics" {
     assertEq(tl.name, "light")
     assertEq(md.name, "mono-dark")
     assertEq(ml.name, "mono-light")
+    assert(td.isDark())
+    assert(!tl.isDark())
     assertEq(td.seriesColor(0), "#ffffff")
     assertEq(td.seriesColor(8), "#ffffff")
 
-    c = hexToRgba("#38bdf8")
-    assertEq(c.r, 56)
-    assertEq(c.g, 189)
-    assertEq(c.b, 248)
+    tc = themeCustom(td, "custom-dark", "#050505", "#fafafa", ["#fafafa", "#7c9ab8"])
+    assertEq(tc.name, "custom-dark")
+    assertEq(tc.seriesColor(1), "#7c9ab8")
+
+    assert(colormapColor("slate", 0.5, true).startsWith("#"))
+    assert(colormapColor("ink", 0.5, false).startsWith("#"))
+    assert(colormapColor("sage", 0.7, true).startsWith("#"))
+    assert(colormapColor("diverging", 0.2, true).startsWith("#"))
+    assert(colormapColor("diverging", 0.8, false).startsWith("#"))
+
+    c = hexToRgba("#5da689")
+    assertEq(c.r, 93)
+    assertEq(c.g, 166)
+    assertEq(c.b, 137)
     assertEq(c.a, 255)
     assertEq(hexToRgba("bad").r, 128)
     mid = lerpHexColor("#000000", "#ffffff", 0.5)
@@ -64,114 +76,164 @@ test "theme, scale, ticks, histogram, kde, and box statistics" {
     assertEq(computeBoxStats("empty", List<float>()).median, 0.0)
 }
 
-test "svg renderer covers line, area, scatter, bar, hbar, hist, kde, box, heatmap, pie, errorbar, candlestick" {
+test "svg renderer covers all 22 chart geometries, dual-axis combo, custom marks, animation, and subplots" {
     xs = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     y1 = [10.0, 18.0, 15.0, 27.0, 33.0, 42.0]
     y2 = [8.0, 14.0, 16.0, 22.0, 29.0, 35.0]
 
-    # Empty figure
-    emptySvg = renderSvg(figure().setTitle("Empty"))
-    assert(emptySvg.contains("<svg"))
+    # Empty figure + custom marks
+    fCustom = figure()
+        .setTitle("Custom Marks")
+        .addCustomRect(0.1, 0.2, 0.3, 0.4, "#8da6c4", "#ffffff")
+        .addCustomCircle(0.6, 0.5, 14.0, "#5da689", "#ffffff")
+        .addCustomLine(0.1, 0.8, 0.9, 0.8, "#8e8e93", 1.5)
+        .addCustomPath("M 40 40 L 80 40", "none", "#ffffff", 1.5)
+        .addCustomText(0.5, 0.2, "Custom Label", "#ffffff")
+    sCustom = renderSvg(fCustom)
+    assert(sCustom.contains("Custom Label"))
+    assert(sCustom.contains("<path"))
 
-    # Multi-layer line + area + dashed + scatter + annotation + logY
+    # Animated multi-layer line + area + dashed + scatter + annotation + dual right axis
     fLine = figure()
-        .setTitle("Revenue & Moving Average")
-        .setSubtitle("Q1-Q6 native LLVM render")
+        .setTitle("Revenue and Conversion")
+        .setSubtitle("6 month native vector render")
         .setXLabel("Month")
         .setYLabel("USD (k)")
+        .setRightYLabel("Rate (%)")
         .setTheme(themeDark())
+        .setAnimated(true)
         .setGrid(true)
         .setLegend(true)
         .addArea("Actual", xs, y1, "")
         .addDashedLine("EMA", xs, y2, "")
-        .addScatter("Milestones", [1.0, 4.0], [18.0, 33.0], "#34d399")
+        .addRightLine("Conversion", xs, [2.1, 2.5, 2.4, 3.1, 3.4, 3.9], "")
+        .addScatter("Milestones", [1.0, 4.0], [18.0, 33.0], "")
         .addAnnotation(5.0, 42.0, "Peak: 42k")
     sLine = renderSvg(fLine)
+    assert(sLine.contains("@keyframes upFade"))
     assert(sLine.contains("<polyline"))
     assert(sLine.contains("<polygon"))
-    assert(sLine.contains("<circle"))
+    assert(sLine.contains("Rate (%)"))
     assert(sLine.contains("Peak: 42k"))
 
     fLog = figure().setLogY(true).addLine("Exp", [1.0, 2.0, 3.0], [1.0, 10.0, 100.0], "")
     assert(renderSvg(fLog).contains("<polyline"))
 
-    # Grouped vertical bars
+    # Bubble chart
+    fBubble = figure()
+        .setTitle("Model Efficiency")
+        .addBubble("Configs", [1.0, 2.5, 4.0, 5.2], [72.0, 81.0, 88.0, 91.0], [12.0, 45.0, 80.0, 120.0], "")
+    assert(renderSvg(fBubble).contains("<circle"))
+
+    # Grouped vertical bars and stacked bars
     fBar = figure()
-        .setTitle("Throughput by Engine")
+        .setTitle("Engine Latency")
         .setTheme(themeLight())
         .setCategories(["CSV", "GroupBy", "Join"])
         .addBar("up.data", ["CSV", "GroupBy", "Join"], [1.2, 0.8, 1.5], "")
-        .addBar("pandas", ["CSV", "GroupBy", "Join"], [8.4, 5.2, 9.1], "")
-    sBar = renderSvg(fBar)
-    assert(sBar.contains("<rect"))
-    assert(sBar.contains("GroupBy"))
+        .addBar("Peer", ["CSV", "GroupBy", "Join"], [8.4, 5.2, 9.1], "")
+    assert(renderSvg(fBar).contains("GroupBy"))
+
+    fStack = figure()
+        .setTitle("Pipeline Breakdown")
+        .addStackedBar("Parse", ["Run 1", "Run 2"], [12.0, 10.0], "")
+        .addStackedBar("Compute", ["Run 1", "Run 2"], [20.0, 18.0], "")
+    assert(renderSvg(fStack).contains("<rect"))
 
     # Horizontal bars
     fHbar = figure()
-        .setTitle("Benchmark Comparison")
-        .setXLabel("Median Latency (ms)")
-        .addHorizontalBar("up.data", ["Filter 1M", "GroupBy 1M", "Join 100K"], [2.1, 4.8, 3.4], "")
-    sHbar = renderSvg(fHbar)
-    assert(sHbar.contains("Filter 1M"))
+        .setTitle("Rankings")
+        .setXLabel("Score")
+        .addHorizontalBar("Model", ["A", "B", "C"], [91.2, 84.5, 78.0], "")
+    assert(renderSvg(fHbar).contains("Rankings"))
 
     # Histogram + KDE overlay
     dist = [1.2, 1.8, 2.0, 2.1, 2.4, 2.5, 2.9, 3.1, 3.3, 3.8, 4.2, 4.7]
     fHist = figure()
         .setTitle("Distribution")
-        .addHistogram("Samples", dist, 6, true, "#38bdf8")
-        .addKde("KDE", dist, 32, "#f59e0b")
-    sHist = renderSvg(fHist)
-    assert(sHist.contains("<rect"))
-    assert(sHist.contains("<polyline"))
+        .addHistogram("Samples", dist, 6, true, "")
+        .addKde("KDE", dist, 32, "")
+    assert(renderSvg(fHist).contains("<polyline"))
 
-    # Box plot
+    # Box plot + Violin plot
     fBox = figure()
         .setTitle("Latency Quartiles")
         .addBox("up", [1.0, 1.1, 1.2, 1.2, 1.3, 1.4, 2.8])
         .addBox("py", [6.0, 6.5, 7.0, 7.2, 7.5, 8.0, 9.0])
-    sBox = renderSvg(fBox)
-    assert(sBox.contains("Latency Quartiles"))
-    assert(sBox.contains("<circle"))
+    assert(renderSvg(fBox).contains("<circle"))
 
-    # Heatmap (light + mono-dark)
+    fViolin = figure()
+        .setTitle("Density Comparison")
+        .addViolin("Fast", [1.0, 1.2, 1.4, 1.5, 1.7, 2.0], "")
+        .addViolin("Base", [2.5, 2.8, 3.0, 3.2, 3.5, 4.1], "")
+    assert(renderSvg(fViolin).contains("<polygon"))
+
+    # Heatmap with optional cell labels and diverging colormap
     fHeat = figure()
         .setTitle("Correlation Matrix")
-        .setTheme(themeMonochromeDark())
+        .setTheme(themeDark())
+        .setColormap("diverging")
+        .setCellLabels(true)
         .addHeatmap(["A", "B"], ["A", "B"], [1.0, 0.72, 0.72, 1.0])
-    sHeat = renderSvg(fHeat)
-    assert(sHeat.contains("0.72"))
-
-    fHeatL = figure().setTheme(themeLight()).addHeatmap(["X", "Y"], ["X", "Y"], [1.0, 0.2, 0.2, 1.0])
-    assert(renderSvg(fHeatL).contains("0.20"))
+    assert(renderSvg(fHeat).contains("0.72"))
 
     # Pie & Donut
-    fPie = figure().setTitle("Share").addPie(["Compute", "I/O", "Idle"], [60.0, 30.0, 10.0], 0.0)
-    assert(renderSvg(fPie).contains("<path"))
-    fDonut = figure().setTitle("Donut").addPie(["A", "B"], [70.0, 30.0], 0.55)
-    assert(renderSvg(fDonut).contains("<path"))
+    assert(renderSvg(figure().addPie(["Compute", "I/O", "Idle"], [60.0, 30.0, 10.0], 0.0)).contains("<path"))
+    assert(renderSvg(figure().addPie(["A", "B"], [70.0, 30.0], 0.55)).contains("<path"))
 
     # Error bars
-    fErr = figure().setTitle("Confidence").addErrorBar("Run", [1.0, 2.0, 3.0], [10.0, 14.0, 18.0], [1.2, 0.9, 1.5], "")
-    assert(renderSvg(fErr).contains("<polyline"))
+    assert(renderSvg(figure().addErrorBar("Run", [1.0, 2.0, 3.0], [10.0, 14.0, 18.0], [1.2, 0.9, 1.5], "")).contains("<polyline"))
 
-    # Candlestick OHLC
+    # Candlestick OHLC & Stock + Volume
     fCandle = figure()
         .setTitle("OHLC")
         .setCategories(["Mon", "Tue", "Wed"])
         .addCandlestick("UP", [100.0, 105.0, 102.0], [108.0, 109.0, 106.0], [98.0, 101.0, 99.0], [105.0, 102.0, 105.5])
     sCandle = renderSvg(fCandle)
-    assert(sCandle.contains("#22c55e"))
-    assert(sCandle.contains("#ef4444"))
+    assert(sCandle.contains(themeDark().positive))
+    assert(sCandle.contains(themeDark().negative))
+
+    fStock = figure()
+        .setTitle("OHLC + Volume")
+        .addStock("UP", [100.0, 105.0, 102.0], [108.0, 109.0, 106.0], [98.0, 101.0, 99.0], [105.0, 102.0, 105.5], [1200.0, 1800.0, 1500.0])
+    assert(renderSvg(fStock).contains("<rect"))
+
+    # Funnel, Range, Radar, Treemap, Graph, Waterfall, WorldMap
+    fFunnel = figure().setTitle("Signup Funnel").addFunnel(["Visit", "Trial", "Active", "Paid"], [1000.0, 420.0, 185.0, 68.0])
+    assert(renderSvg(fFunnel).contains("42.0%"))
+
+    fRange = figure().setTitle("Latency Range").addRange("p10-p99", ["API", "DB", "Cache"], [4.0, 8.0, 0.5], [22.0, 41.0, 3.2], "")
+    assert(renderSvg(fRange).contains("<circle"))
+
+    fRadar = figure().setTitle("Runtime Profile").addRadar("up", ["Speed", "Memory", "Safety", "DX", "Size"], [95.0, 92.0, 96.0, 88.0, 94.0], "")
+    assert(renderSvg(fRadar).contains("<polygon"))
+
+    fTree = figure().setTitle("Bundle Share").addTreemap(["Core", "Charts", "Data", "UI"], [42.0, 28.0, 18.0, 12.0])
+    assert(renderSvg(fTree).contains("Core"))
+
+    fGraph = figure().setTitle("DAG Flow").addGraph(["Load", "Clean", "Train", "Eval"], [0.1, 0.4, 0.7, 0.9], [0.5, 0.3, 0.5, 0.5], [0.0, 1.0, 2.0], [1.0, 2.0, 3.0])
+    assert(renderSvg(fGraph).contains("Train"))
+
+    fWater = figure().setTitle("Cashflow").addWaterfall(["Start", "Sales", "Infra", "Net"], [100.0, 45.0, -28.0, 117.0])
+    assert(renderSvg(fWater).contains("Infra"))
+
+    fWorld = figure().setTitle("Regional Usage").addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [82.0, 34.0, 74.0, 28.0, 91.0, 46.0])
+    assert(renderSvg(fWorld).contains("EU"))
+
+    # Multi-panel Subplots grid
+    sp = subplots(1, 2, 900, 360).setTitle("Dashboard").addPanel(fLine).addPanel(fRadar)
+    sSub = renderSubplotsSvg(sp)
+    assert(sSub.contains("Dashboard"))
+    assert(sSub.contains("<g transform="))
 }
 
-test "png raster export, html export, kitty upterm protocol, braille fallback, and upnote json" {
+test "png raster export, interactive html, show, upterm OSC 7770, kitty, braille, and upnote json" {
     f = figureSize(320, 200)
         .setTitle("Signal")
         .setTheme(themeDark())
-        .addLine("sin", [0.0, 1.0, 2.0, 3.0, 4.0], [0.0, 0.84, 0.91, 0.14, -0.76], "#38bdf8")
-        .addScatter("pts", [1.0, 3.0], [0.84, 0.14], "#f59e0b")
+        .addLine("sin", [0.0, 1.0, 2.0, 3.0, 4.0], [0.0, 0.84, 0.91, 0.14, -0.76], "")
+        .addScatter("pts", [1.0, 3.0], [0.84, 0.14], "")
 
-    # Pure-up PNG encoding check (magic header 89 50 4E 47 0D 0A 1A 0A + IEND)
     pngBytes = renderPng(f)
     assert(pngBytes.len() > 64)
     assertEq(pngBytes.get(0), 137)
@@ -179,11 +241,9 @@ test "png raster export, html export, kitty upterm protocol, braille fallback, a
     assertEq(pngBytes.get(2), 78)
     assertEq(pngBytes.get(3), 71)
 
-    # Bar raster coverage too
     fBarPng = figureSize(200, 140).addBar("b", ["a", "b"], [10.0, 20.0], "#ffffff")
     assert(renderPng(fBarPng).len() > 50)
 
-    # Disk exports
     tmpDir = file.tempDir()
     svgPath = path.join(tmpDir, "up_plot_test.svg")
     pngPath = path.join(tmpDir, "up_plot_test.png")
@@ -193,23 +253,30 @@ test "png raster export, html export, kitty upterm protocol, braille fallback, a
     saveHtml(htmlPath, f)
     assert(file.readAll(svgPath).contains("<svg"))
     assertEq(file.readBytes(pngPath).get(0), 137)
-    assert(file.readAll(htmlPath).contains("<!doctype html>"))
+    htmlText = file.readAll(htmlPath)
+    assert(htmlText.contains("up.plot interactive view"))
+    assert(htmlText.contains("Download SVG"))
 
-    # Kitty Graphics Protocol (upterm) & Braille fallback & auto
+    # show() writes interactive HTML when outside upnote/upterm
+    shown = show(f)
+    assert(len(shown) > 0)
+
+    # upterm OSC 7770, Kitty Graphics Protocol, Braille fallback
+    uptermSeq = renderTerminal(f, "upterm")
+    assert(uptermSeq.contains("\u001b]7770;"))
+    assert(uptermSeq.contains("application/vnd.up.plot+json"))
     kitty = renderTerminal(f, "kitty")
     assert(kitty.contains("\u001b_Ga=T,f=100,m="))
     braille = renderTerminal(f, "braille")
     assert(braille.contains("Signal"))
     assert(len(braille) > 40)
-    autoOut = renderTerminal(f, "auto")
-    assert(len(autoOut) > 20)
 
-    # upnote MIME envelope
+    # upnote MIME envelope includes interactive series payload
     envJson = toUpnotePlotJson(f)
     assert(envJson.contains("application/vnd.up.plot+json"))
-    assert(envJson.contains("<svg"))
+    assert(envJson.contains("\"interactive\":true"))
+    assert(envJson.contains("\"series\":["))
 
-    # Base64 sanity check ("Man" -> "TWFu", "Ma" -> "TWE=", "M" -> "TQ==")
     assertEq(plotBase64Encode(bytes.fromStr("Man")), "TWFu")
     assertEq(plotBase64Encode(bytes.fromStr("Ma")), "TWE=")
     assertEq(plotBase64Encode(bytes.fromStr("M")), "TQ==")

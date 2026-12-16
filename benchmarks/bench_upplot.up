@@ -1,0 +1,80 @@
+# Reproducible native benchmark for up.plot (-O3) against Matplotlib, Plotly, and Rust plotters
+
+import math
+import time
+import mod
+
+func main() {
+    # Prepare 1,000 point line/area data
+    nLine = 1000
+    xs = listFill(nLine, 0.0)
+    ys = listFill(nLine, 0.0)
+    for i in range(nLine) {
+        x = float(i) * 0.05
+        xs[i] = x
+        ys[i] = math.sin(x) * 40.0 + 50.0 + float(i % 7) * 0.3
+    }
+
+    t0 = time.nowMs()
+    fLine = figure().setTitle("Signal").addArea("Wave", xs, ys, "")
+    sLine = renderSvg(fLine)
+    t1 = time.nowMs()
+    lineSvgMs = float(t1 - t0)
+
+    # 5,000 point scatter SVG
+    nScat = 5000
+    sx = listFill(nScat, 0.0)
+    sy = listFill(nScat, 0.0)
+    for i in range(nScat) {
+        sx[i] = float((i * 37) % 1000) * 0.1
+        sy[i] = float((i * 73) % 1000) * 0.1
+    }
+    t2 = time.nowMs()
+    fScat = figure().setTitle("Scatter 5k").addScatter("Points", sx, sy, "")
+    sScat = renderSvg(fScat)
+    t3 = time.nowMs()
+    scatterSvgMs = float(t3 - t2)
+
+    # 10x10 heatmap SVG
+    labels = ["C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
+    hm = listFill(100, 0.0)
+    for i in range(100) { hm[i] = math.sin(float(i) * 0.21) }
+    t4 = time.nowMs()
+    fHeat = figure().setTitle("Matrix").setColormap("diverging").addHeatmap(labels, labels, hm)
+    sHeat = renderSvg(fHeat)
+    t5 = time.nowMs()
+    heatmapSvgMs = float(t5 - t4)
+
+    # 200 bar OHLC candlestick SVG
+    nCandle = 200
+    op = listFill(nCandle, 0.0)
+    hi = listFill(nCandle, 0.0)
+    lo = listFill(nCandle, 0.0)
+    cl = listFill(nCandle, 0.0)
+    for i in range(nCandle) {
+        base = 100.0 + float(i % 25) * 0.8
+        op[i] = base
+        cl[i] = base + float((i % 5) - 2) * 0.9
+        hi[i] = max(op[i], cl[i]) + 1.4
+        lo[i] = min(op[i], cl[i]) - 1.4
+    }
+    t6 = time.nowMs()
+    fCandle = figure().setTitle("OHLC 200").addCandlestick("UP", op, hi, lo, cl)
+    sCandle = renderSvg(fCandle)
+    t7 = time.nowMs()
+    candleSvgMs = float(t7 - t6)
+
+    # Pure-up PNG raster export (1,000 point line)
+    t8 = time.nowMs()
+    pngBytes = renderPng(fLine)
+    t9 = time.nowMs()
+    pngMs = float(t9 - t8)
+
+    valid = len(sLine) > 1000 && len(sScat) > 5000 && len(sHeat) > 1000 && len(sCandle) > 1000 && pngBytes.len() > 500
+    print("UPPLOT_JSON={\"line_svg_ms\":" + formatFloat(lineSvgMs, 2) +
+        ",\"scatter_svg_ms\":" + formatFloat(scatterSvgMs, 2) +
+        ",\"heatmap_svg_ms\":" + formatFloat(heatmapSvgMs, 2) +
+        ",\"candle_svg_ms\":" + formatFloat(candleSvgMs, 2) +
+        ",\"png_ms\":" + formatFloat(pngMs, 2) +
+        ",\"valid\":" + str(valid) + "}")
+}

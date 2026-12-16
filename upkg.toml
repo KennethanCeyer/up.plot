@@ -1,6 +1,6 @@
 [package]
 name = "up.plot"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2026"
 description = "Official native data visualization library for up with SVG, PNG, interactive HTML, and upterm inline terminal rendering"
 license = "Apache-2.0"

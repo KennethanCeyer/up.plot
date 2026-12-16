@@ -160,7 +160,7 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
     mb = 56.0
     pw = float(fig.width) - ml - mr
     ph = float(fig.height) - mt - mb
-    sb.append("<rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
+    sb.append("<rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" rx=\"8\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
     for ti in range(len(xt.ticks)) {
         tv = xt.ticks[ti]
         tx = ml + (tv / xt.maxVal) * pw
@@ -198,7 +198,7 @@ func renderSvg(fig: Figure) -> str {
     th = fig.theme
     sb = StrBuf()
     sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + str(fig.width) + " " + str(fig.height) + "\" width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" role=\"img\" aria-label=\"" + svgEscape(fig.title) + "\">\n")
-    sb.append("<rect width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" rx=\"8\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
+    sb.append("<rect width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" rx=\"12\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
 
     # Title & subtitle
     if len(fig.title) > 0 {
@@ -323,7 +323,7 @@ func renderSvg(fig: Figure) -> str {
     }
 
     # Panel background
-    sb.append("<rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
+    sb.append("<rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" rx=\"8\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
 
     # Y grid & ticks
     for ti in range(len(yt.ticks)) {

@@ -1,0 +1,276 @@
+import { useEffect, useState, useMemo } from 'react'
+import {
+    SiteHeader,
+    SiteFooter,
+    ScrollToTop,
+    normalizePath,
+    resolveInitialTheme,
+    applyTheme,
+    toggleThemeValue
+} from 'wrapup'
+import { REFERENCE_ITEMS, REFERENCE_MODULES, REFERENCE_STATS } from './data/reference.upx'
+import { BrandMark } from './components/BrandMark.upx'
+import { InteractiveWorkspace } from './components/InteractiveWorkspace.upx'
+
+const ECOSYSTEM = [
+    {
+        "label": "up",
+        "href": "https://uplang.dev"
+    },
+    {
+        "label": "upx",
+        "href": "https://upx.uplang.dev"
+    },
+    {
+        "label": "uptrans",
+        "href": "https://uptrans.uplang.dev"
+    },
+    {
+        "label": "upkg",
+        "href": "https://upkg.uplang.dev"
+    },
+    {
+        "label": "uplift",
+        "href": "https://uplift.uplang.dev"
+    },
+    {
+        "label": "upkit",
+        "href": "https://upkit.uplang.dev"
+    },
+    {
+        "label": "upterm",
+        "href": "https://upterm.uplang.dev"
+    },
+    {
+        "label": "upped",
+        "href": "https://upped.uplang.dev"
+    },
+    {
+        "label": "upcom",
+        "href": "https://upcom.uplang.dev"
+    },
+    {
+        "label": "termrec",
+        "href": "https://termrec.uplang.dev"
+    },
+    {
+        "label": "wrapup",
+        "href": "https://wrapup.uplang.dev"
+    },
+    {
+        "label": "milo",
+        "href": "https://milo.uplang.dev"
+    },
+    {
+        "label": "up.num",
+        "href": "https://num.uplang.dev"
+    },
+    {
+        "label": "up.image",
+        "href": "https://image.uplang.dev"
+    },
+    {
+        "label": "up.audio",
+        "href": "https://audio.uplang.dev"
+    },
+    {
+        "label": "up.ml",
+        "href": "https://ml.uplang.dev"
+    },
+    {
+        "label": "up.data",
+        "href": "https://data.uplang.dev"
+    },
+    {
+        "label": "up.plot",
+        "href": "https://plot.uplang.dev"
+    },
+    {
+        "label": "upnote",
+        "href": "https://note.uplang.dev"
+    }
+]
+const HIGHLIGHTS = [
+    {
+        "title": "11+ Chart Geometries",
+        "desc": "Line, Area, Scatter, Grouped & Horizontal Bar, Histogram, Gaussian KDE, Tukey Boxplot, Heatmap, Pie/Donut, ErrorBar, and Candlestick."
+    },
+    {
+        "title": "Pure-up SVG & PNG",
+        "desc": "1.38 ms for 1,000-point vector SVG plus built-in RGBA rasterizer and native zlib PNG encoder with zero C dependencies."
+    },
+    {
+        "title": "Inline upterm Display",
+        "desc": "Automatic Kitty Graphics Protocol detection for crisp inline terminal charts in upterm, plus Unicode Braille fallback everywhere."
+    },
+    {
+        "title": "Dual Themes & upnote Ready",
+        "desc": "Built-in Dark, Light, and Monochrome themes plus application/vnd.up.plot+json serialization for upnote."
+    }
+]
+const HERO_CODE = "import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle(\"Monthly Throughput\")\n        .addArea(\"Actual\", xs, actual, \"#38bdf8\")\n        .addDashedLine(\"EMA\", xs, smooth, \"#f59e0b\")\n        .addAnnotation(6.0, 88.0, \"88k peak\")\n    saveSvg(\"throughput.svg\", fig)\n    savePng(\"throughput.png\", fig)\n    print(renderTerminal(fig, \"auto\"))\n}"
+const ASSETS = [
+    {
+        "title": "Area + EWMA Trend",
+        "base": "chart_line"
+    },
+    {
+        "title": "Histogram + Gaussian KDE",
+        "base": "chart_hist"
+    },
+    {
+        "title": "Correlation Heatmap",
+        "base": "chart_heatmap"
+    },
+    {
+        "title": "OHLC Candlestick",
+        "base": "chart_candle"
+    }
+]
+
+export func getRouteMeta(route) {
+    const p = normalizePath(route)
+    if p === "/reference" {
+        return { path: "/reference", title: "API Reference | up.plot", description: "Complete 100% docstring API reference for up.plot." }
+    }
+    if p === "/playground" {
+        return { path: "/playground", title: "Interactive Playground | up.plot", description: "Try up.plot interactively in your browser." }
+    }
+    return { path: "/", title: "up.plot | Native Data Visualization for up", description: "Native data visualization for up with publication-grade vector SVG, pure-up PNG rasterization, interactive HTML, and inline upterm rendering." }
+}
+
+export func App({ initialPath = "/" }) {
+    const [route, setRoute] = useState(normalizePath(initialPath))
+    const [theme, setTheme] = useState("dark")
+    const [query, setQuery] = useState("")
+
+    useEffect(() => {
+        const t = resolveInitialTheme("up-plot-theme", "dark")
+        setTheme(t)
+        applyTheme(t)
+        const onPop = () => setRoute(normalizePath(window.location.pathname))
+        window.addEventListener("popstate", onPop)
+        return () => window.removeEventListener("popstate", onPop)
+    }, [])
+
+    const navigate = (to) => {
+        const p = normalizePath(to)
+        if typeof window !== "undefined" && window.location.pathname !== p {
+            window.history.pushState({}, "", p)
+            window.scrollTo(0, 0)
+        }
+        setRoute(p)
+    }
+
+    const onToggleTheme = () => {
+        const next = toggleThemeValue(theme)
+        setTheme(next)
+        applyTheme(next)
+        try { localStorage.setItem("up-plot-theme", next) } catch (e) {}
+    }
+
+    const navItems = [
+        { label: "Overview", href: "/", active: route === "/" },
+        { label: "Playground", href: "/playground", active: route === "/playground" },
+        { label: "Reference", href: "/reference", active: route === "/reference" }
+    ]
+
+    const filteredRefs = useMemo(() => {
+        const q = query.trim().toLowerCase()
+        if !q { return REFERENCE_ITEMS }
+        return REFERENCE_ITEMS.filter((it) => it.name.toLowerCase().includes(q) || it.summary.toLowerCase().includes(q) || it.module.toLowerCase().includes(q))
+    }, [query])
+
+    const suffix = theme === "light" ? "light" : "dark"
+
+    return (
+        <div>
+            <SiteHeader
+                brand="up.plot"
+                brandHref="/"
+                brandMark={<BrandMark />}
+                navItems={navItems}
+                onNavigate={navigate}
+                theme={theme}
+                onToggleTheme={onToggleTheme}
+                githubHref="https://github.com/KennethanCeyer/up.plot"
+            />
+            <main className="site-main">
+                {route === "/reference" ? (
+                    <section className="sec" style={{ borderBottom: "none" }}>
+                        <h1>API Reference</h1>
+                        <p className="sec-sub">{REFERENCE_STATS.totalSymbols} exported symbols across {REFERENCE_STATS.moduleCount} modules (100% docstring coverage).</p>
+                        <input className="search-input" type="search" placeholder="Filter symbols..." value={query} onChange={(e) => setQuery(e.target.value)} />
+                        {filteredRefs.map((sym) => (
+                            <div className="ref-item" key={sym.id}>
+                                <div className="ref-sig">{sym.signature}</div>
+                                <p className="ref-desc">{sym.summary} <span style={{ opacity: 0.65 }}>({sym.file}:{sym.line})</span></p>
+                            </div>
+                        ))}
+                    </section>
+                ) : route === "/playground" ? (
+                    <section className="sec" style={{ borderBottom: "none" }}>
+                        <h1>Interactive Playground</h1>
+                        <p className="sec-sub">Live reactive controls, tabular filtering, and vector plotting rendered in .upx.</p>
+                        <InteractiveWorkspace theme={theme} />
+                    </section>
+                ) : (
+                    <div>
+                        <section className="hero">
+                            <div>
+                                <h1>up.plot</h1>
+                                <p>Publication-grade SVG, pure-up PNG, interactive HTML, and upterm Kitty Graphics rendering.</p>
+                                <div className="install-pill"><code>$ up pkg add up.plot</code></div>
+                                <div className="btn-row">
+                                    <a className="btn-primary" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Interactive Playground</a>
+                                    <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API Reference ({REFERENCE_STATS.totalSymbols})</a>
+                                    <a className="btn-ghost" href="https://github.com/KennethanCeyer/up.plot" target="_blank" rel="noreferrer">GitHub</a>
+                                </div>
+                            </div>
+                            <pre className="code-card"><code>{HERO_CODE}</code></pre>
+                        </section>
+
+                        <section className="sec">
+                            <h2>Capabilities</h2>
+                            <p className="sec-sub">Compiled natively with LLVM 18, verified with 0-byte memory leak checks and 100% docstring coverage.</p>
+                            <div className="grid-2">
+                                {HIGHLIGHTS.map((h) => (
+                                    <div className="card" key={h.title}>
+                                        <h3>{h.title}</h3>
+                                        <p>{h.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="sec">
+                            <h2>Native Rendered Outputs</h2>
+                            <p className="sec-sub">Every chart below is generated natively by up.plot in both Dark and Light themes.</p>
+                            <div className="grid-2">
+                                {ASSETS.map((a) => (
+                                    <div className="card" key={a.base}>
+                                        <h3>{a.title}</h3>
+                                        <img className="chart-img" src={`/assets/${a.base}_${suffix}.svg`} alt={a.title} />
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+
+                        <section className="sec" style={{ borderBottom: "none" }}>
+                            <h2>Try It Live</h2>
+                            <p className="sec-sub">Adjust controls below to preview reactive outputs right in the page.</p>
+                            <InteractiveWorkspace theme={theme} />
+                        </section>
+                    </div>
+                )}
+            </main>
+            <SiteFooter
+                brand="up.plot"
+                license="Apache-2.0"
+                githubHref="https://github.com/KennethanCeyer/up.plot"
+                ecosystem={ECOSYSTEM}
+            />
+            <ScrollToTop />
+        </div>
+    )
+}

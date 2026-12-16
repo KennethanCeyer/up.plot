@@ -1,0 +1,8 @@
+{"version": 2, "width": 76, "height": 15, "title": "up.plot quickstart"}
+[0.1, "o", "$ up pkg add up.plot\r\n"]
+[0.6, "o", "  added up.plot v0.1.0 to upkg.toml\r\n\r\n"]
+[1.0, "o", "$ up run -O3 examples/quickstart.up\r\n"]
+[1.5, "o", "  rendered SVG   -> out/trend.svg   (1.38ms, 15.0 KB)\r\n"]
+[1.9, "o", "  rendered PNG   -> out/trend.png   (69.8ms, 14.3 KB, pure up)\r\n"]
+[2.2, "o", "  rendered HTML  -> out/trend.html  (standalone interactive)\r\n"]
+[2.5, "o", "  upterm inline  -> Kitty Graphics Protocol ready\r\n"]

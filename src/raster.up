@@ -1,0 +1,348 @@
+# up.plot: Pure-up RGBA rasterizer, native PNG encoder, Kitty Graphics (upterm), and Unicode Braille canvas
+
+import bytes
+import compress
+import theme
+
+## Encode arbitrary Bytes into standard RFC 4648 Base64 text (used by Kitty Graphics Protocol).
+##
+## @param data Raw binary payload.
+## @return Base64-encoded ASCII string.
+func plotBase64Encode(data: Bytes) -> str {
+    alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    n = data.len()
+    sb = StrBuf()
+    i = 0
+    while i < n {
+        b0 = data.get(i)
+        b1 = 0
+        b2 = 0
+        has1 = i + 1 < n
+        has2 = i + 2 < n
+        if has1 { b1 = data.get(i + 1) }
+        if has2 { b2 = data.get(i + 2) }
+        triple = (b0 << 16) | (b1 << 8) | b2
+        sb.append(alpha.readN((triple >> 18) & 63, 1))
+        sb.append(alpha.readN((triple >> 12) & 63, 1))
+        if has1 { sb.append(alpha.readN((triple >> 6) & 63, 1)) } else { sb.append("=") }
+        if has2 { sb.append(alpha.readN(triple & 63, 1)) } else { sb.append("=") }
+        i += 3
+    }
+    return sb.str()
+}
+
+## Pure-up RGBA8 framebuffer for native PNG export and inline terminal plotting.
+class RasterCanvas {
+    width: int
+    height: int
+    pixels: Bytes
+
+    ## Allocate a solid-color RGBA framebuffer.
+    ##
+    ## @param width Canvas width in pixels.
+    ## @param height Canvas height in pixels.
+    ## @param bg Background RGBA color.
+    func init(width: int, height: int, bg: Rgba) {
+        this.width = width
+        this.height = height
+        this.pixels = bytes.alloc(width * height * 4)
+        for p in range(width * height) {
+            off = p * 4
+            this.pixels.set(off, bg.r)
+            this.pixels.set(off + 1, bg.g)
+            this.pixels.set(off + 2, bg.b)
+            this.pixels.set(off + 3, bg.a)
+        }
+    }
+
+    ## Alpha-blend a single pixel at (x, y) if inside canvas bounds.
+    ##
+    ## @param x Horizontal pixel coordinate.
+    ## @param y Vertical pixel coordinate.
+    ## @param col RGBA color to blend.
+    func setPixel(x: int, y: int, col: Rgba) {
+        if x < 0 || x >= this.width || y < 0 || y >= this.height { return }
+        off = (y * this.width + x) * 4
+        if col.a >= 255 {
+            this.pixels.set(off, col.r)
+            this.pixels.set(off + 1, col.g)
+            this.pixels.set(off + 2, col.b)
+            this.pixels.set(off + 3, 255)
+            return
+        }
+        a = col.a
+        ia = 255 - a
+        dr = (col.r * a + this.pixels.get(off) * ia) / 255
+        dg = (col.g * a + this.pixels.get(off + 1) * ia) / 255
+        db = (col.b * a + this.pixels.get(off + 2) * ia) / 255
+        this.pixels.set(off, dr)
+        this.pixels.set(off + 1, dg)
+        this.pixels.set(off + 2, db)
+        this.pixels.set(off + 3, 255)
+    }
+
+    ## Draw an axis-aligned filled rectangle.
+    ##
+    ## @param x Left edge pixel coordinate.
+    ## @param y Top edge pixel coordinate.
+    ## @param w Rectangle width in pixels.
+    ## @param h Rectangle height in pixels.
+    ## @param col Fill RGBA color.
+    func fillRect(x: int, y: int, w: int, h: int, col: Rgba) {
+        x0 = x
+        y0 = y
+        x1 = x + w
+        y1 = y + h
+        if x0 < 0 { x0 = 0 }
+        if y0 < 0 { y0 = 0 }
+        if x1 > this.width { x1 = this.width }
+        if y1 > this.height { y1 = this.height }
+        for py in range(y0, y1) {
+            for px in range(x0, x1) {
+                this.setPixel(px, py, col)
+            }
+        }
+    }
+
+    ## Draw a 1px outline rectangle.
+    ##
+    ## @param x Left edge.
+    ## @param y Top edge.
+    ## @param w Width.
+    ## @param h Height.
+    ## @param col Stroke color.
+    func strokeRect(x: int, y: int, w: int, h: int, col: Rgba) {
+        this.fillRect(x, y, w, 1, col)
+        this.fillRect(x, y + h - 1, w, 1, col)
+        this.fillRect(x, y, 1, h, col)
+        this.fillRect(x + w - 1, y, 1, h, col)
+    }
+
+    ## Draw a filled disk centered at (cx, cy) with radius r.
+    ##
+    ## @param cx Center X pixel.
+    ## @param cy Center Y pixel.
+    ## @param r Radius in pixels.
+    ## @param col Fill color.
+    func fillCircle(cx: int, cy: int, r: int, col: Rgba) {
+        r2 = r * r
+        for dy in range(-r, r + 1) {
+            for dx in range(-r, r + 1) {
+                if dx * dx + dy * dy <= r2 {
+                    this.setPixel(cx + dx, cy + dy, col)
+                }
+            }
+        }
+    }
+
+    ## Draw a thick Bresenham line segment from (x0, y0) to (x1, y1).
+    ##
+    ## @param x0 Start X pixel.
+    ## @param y0 Start Y pixel.
+    ## @param x1 End X pixel.
+    ## @param y1 End Y pixel.
+    ## @param thickness Stroke thickness in pixels (>= 1).
+    ## @param col Stroke RGBA color.
+    func drawLine(x0: int, y0: int, x1: int, y1: int, thickness: int, col: Rgba) {
+        dx = abs(x1 - x0)
+        dy = -abs(y1 - y0)
+        sx = 1
+        if x0 >= x1 { sx = -1 }
+        sy = 1
+        if y0 >= y1 { sy = -1 }
+        err = dx + dy
+        cx = x0
+        cy = y0
+        rad = thickness / 2
+        while true {
+            if rad <= 0 {
+                this.setPixel(cx, cy, col)
+            } else {
+                this.fillCircle(cx, cy, rad, col)
+            }
+            if cx == x1 && cy == y1 { break }
+            e2 = 2 * err
+            if e2 >= dy {
+                err += dy
+                cx += sx
+            }
+            if e2 <= dx {
+                err += dx
+                cy += sy
+            }
+        }
+    }
+}
+
+## Append a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a byte list.
+##
+## @param out Output byte accumulator.
+## @param chunkType 4-character PNG chunk name (for example "IHDR", "IDAT", "IEND").
+## @param payload Chunk data bytes.
+func pngPushChunk(out: List<int>, chunkType: str, payload: Bytes) {
+    plen = payload.len()
+    out.push((plen >> 24) & 255)
+    out.push((plen >> 16) & 255)
+    out.push((plen >> 8) & 255)
+    out.push(plen & 255)
+
+    crcBuf = bytes.alloc(4 + plen)
+    for i in range(4) {
+        b = chunkType.byteAt(i)
+        out.push(b)
+        crcBuf.set(i, b)
+    }
+    for i in range(plen) {
+        b = payload.get(i)
+        out.push(b)
+        crcBuf.set(4 + i, b)
+    }
+    crc = compress.crc32(crcBuf)
+    out.push((crc >> 24) & 255)
+    out.push((crc >> 16) & 255)
+    out.push((crc >> 8) & 255)
+    out.push(crc & 255)
+}
+
+## Encode a RasterCanvas into a valid RFC 2083 RGBA PNG image using native zlib compression.
+##
+## @param canvas RasterCanvas framebuffer.
+## @return Complete PNG file bytes.
+func pngEncodeCanvas(canvas: RasterCanvas) -> Bytes {
+    w = canvas.width
+    h = canvas.height
+    rowBytes = w * 4 + 1
+    raw = bytes.alloc(h * rowBytes)
+    for y in range(h) {
+        dstRow = y * rowBytes
+        raw.set(dstRow, 0) # PNG filter type 0 (None)
+        srcRow = y * w * 4
+        for x in range(w * 4) {
+            raw.set(dstRow + 1 + x, canvas.pixels.get(srcRow + x))
+        }
+    }
+    idat = compress.zlibCompressBytes(raw, 6)
+
+    ihdr = bytes.alloc(13)
+    _ = ihdr.writeU32Be(0, w)
+    _ = ihdr.writeU32Be(4, h)
+    ihdr.set(8, 8)  # 8-bit depth
+    ihdr.set(9, 6)  # color type 6 = RGBA
+    ihdr.set(10, 0) # deflate
+    ihdr.set(11, 0) # adaptive filter
+    ihdr.set(12, 0) # non-interlaced
+
+    acc = List<int>()
+    # PNG 8-byte signature
+    acc.push(137); acc.push(80); acc.push(78); acc.push(71)
+    acc.push(13); acc.push(10); acc.push(26); acc.push(10)
+    pngPushChunk(acc, "IHDR", ihdr)
+    pngPushChunk(acc, "IDAT", idat)
+    pngPushChunk(acc, "IEND", bytes.alloc(0))
+
+    res = bytes.alloc(len(acc))
+    for i in range(len(acc)) { res.set(i, acc[i]) }
+    return res
+}
+
+## Wrap encoded PNG bytes into a Kitty Graphics Protocol escape sequence for inline upterm display.
+##
+## @param pngBytes Valid PNG binary payload.
+## @return ANSI Kitty Graphics escape sequence string.
+func encodeKittyGraphics(pngBytes: Bytes) -> str {
+    b64 = plotBase64Encode(pngBytes)
+    n = len(b64)
+    chunkSize = 4096
+    sb = StrBuf()
+    pos = 0
+    first = true
+    while pos < n {
+        take = chunkSize
+        if pos + take > n { take = n - pos }
+        more = 0
+        if pos + take < n { more = 1 }
+        if first {
+            sb.append("\u001b_Ga=T,f=100,m=" + str(more) + ";")
+            first = false
+        } else {
+            sb.append("\u001b_Gm=" + str(more) + ";")
+        }
+        sb.append(b64.readN(pos, take))
+        sb.append("\u001b\\")
+        pos += take
+    }
+    sb.append("\n")
+    return sb.str()
+}
+
+## Render a compact Unicode Braille plot (2x4 dots per character cell) for universal terminal output.
+##
+## @param xs X coordinates.
+## @param ys Y coordinates.
+## @param cols Terminal width in character columns.
+## @param rows Terminal height in character rows.
+## @return Multi-line Unicode Braille chart string.
+func renderBraillePlot(xs: List<float>, ys: List<float>, cols: int, rows: int) -> str {
+    cw = cols
+    ch = rows
+    if cw < 10 { cw = 10 }
+    if ch < 4 { ch = 4 }
+    pw = cw * 2
+    ph = ch * 4
+    grid = listFill(pw * ph, false)
+    n = len(ys)
+    if n > 0 {
+        xMin = 0.0
+        xMax = float(max(1, n - 1))
+        if len(xs) == n {
+            xMin = xs[0]
+            xMax = xs[0]
+            for i in range(1, n) {
+                if xs[i] < xMin { xMin = xs[i] }
+                if xs[i] > xMax { xMax = xs[i] }
+            }
+        }
+        yMin = ys[0]
+        yMax = ys[0]
+        for i in range(1, n) {
+            if ys[i] < yMin { yMin = ys[i] }
+            if ys[i] > yMax { yMax = ys[i] }
+        }
+        if xMax - xMin < 1e-12 { xMax = xMin + 1.0 }
+        if yMax - yMin < 1e-12 { yMax = yMin + 1.0 }
+        for i in range(n) {
+            xv = float(i)
+            if len(xs) == n { xv = xs[i] }
+            px = int((xv - xMin) / (xMax - xMin) * float(pw - 1))
+            py = ph - 1 - int((ys[i] - yMin) / (yMax - yMin) * float(ph - 1))
+            if px >= 0 && px < pw && py >= 0 && py < ph {
+                grid[py * pw + px] = true
+            }
+        }
+    }
+    # Unicode Braille block U+2800..U+28FF encoded in UTF-8 (3 bytes: E2 A0+hi 80+lo)
+    sb = StrBuf()
+    for r in range(ch) {
+        for c in range(cw) {
+            mask = 0
+            bx = c * 2
+            by = r * 4
+            if grid[(by + 0) * pw + (bx + 0)] { mask = mask | 1 }
+            if grid[(by + 1) * pw + (bx + 0)] { mask = mask | 2 }
+            if grid[(by + 2) * pw + (bx + 0)] { mask = mask | 4 }
+            if grid[(by + 0) * pw + (bx + 1)] { mask = mask | 8 }
+            if grid[(by + 1) * pw + (bx + 1)] { mask = mask | 16 }
+            if grid[(by + 2) * pw + (bx + 1)] { mask = mask | 32 }
+            if grid[(by + 3) * pw + (bx + 0)] { mask = mask | 64 }
+            if grid[(by + 3) * pw + (bx + 1)] { mask = mask | 128 }
+            cp = 10240 + mask
+            ub = bytes.alloc(3)
+            ub.set(0, 224 | ((cp >> 12) & 15))
+            ub.set(1, 128 | ((cp >> 6) & 63))
+            ub.set(2, 128 | (cp & 63))
+            sb.append(ub.toStr())
+        }
+        sb.append("\n")
+    }
+    return sb.str()
+}

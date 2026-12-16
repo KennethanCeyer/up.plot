@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 420" width="780" height="420" role="img" aria-label="Request Latency Distribution &amp; Gaussian KDE">
+<rect width="780" height="420" rx="8" fill="#ffffff" stroke="#e0e0e0" stroke-width="1" />
+<text x="28" y="34" fill="#111111" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700">Request Latency Distribution &amp; Gaussian KDE</text>
+<text x="28" y="53" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Equal-width density histogram with Silverman-bandwidth KDE</text>
+<rect x="72.0" y="78.0" width="680.0" height="284.0" fill="#fafafa" stroke="#e0e0e0" stroke-width="1" />
+<line x1="72.0" y1="362.0" x2="752.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="62.0" y="366.0" text-anchor="end" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
+<line x1="72.0" y1="267.3" x2="752.0" y2="267.3" stroke="#e5e5e5" stroke-width="1" />
+<text x="62.0" y="271.3" text-anchor="end" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.1</text>
+<line x1="72.0" y1="172.7" x2="752.0" y2="172.7" stroke="#e5e5e5" stroke-width="1" />
+<text x="62.0" y="176.7" text-anchor="end" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.2</text>
+<line x1="72.0" y1="78.0" x2="752.0" y2="78.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="62.0" y="82.0" text-anchor="end" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.3</text>
+<line x1="72.0" y1="78.0" x2="72.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="72.0" y="382.0" text-anchor="middle" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">5</text>
+<line x1="208.0" y1="78.0" x2="208.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="208.0" y="382.0" text-anchor="middle" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
+<line x1="344.0" y1="78.0" x2="344.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="344.0" y="382.0" text-anchor="middle" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">15</text>
+<line x1="480.0" y1="78.0" x2="480.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="480.0" y="382.0" text-anchor="middle" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">20</text>
+<line x1="616.0" y1="78.0" x2="616.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="616.0" y="382.0" text-anchor="middle" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">25</text>
+<line x1="752.0" y1="78.0" x2="752.0" y2="362.0" stroke="#e5e5e5" stroke-width="1" />
+<text x="752.0" y="382.0" text-anchor="middle" fill="#666666" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">30</text>
+<rect x="266.1" y="298.4" width="38.5" height="63.6" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="306.6" y="266.5" width="38.5" height="95.5" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="347.0" y="171.1" width="38.5" height="190.9" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="387.5" y="266.5" width="38.5" height="95.5" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="428.0" y="266.5" width="38.5" height="95.5" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="468.4" y="330.2" width="38.5" height="31.8" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="508.9" y="330.2" width="38.5" height="31.8" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<rect x="549.3" y="330.2" width="38.5" height="31.8" rx="1" fill="#38bdf8" fill-opacity="0.78" />
+<polyline fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="170.4,360.1 181.4,358.9 192.3,357.1 203.2,354.5 214.1,351.1 225.0,346.6 235.9,341.0 246.9,334.1 257.8,325.9 268.7,316.4 279.6,305.9 290.5,294.6 301.4,282.9 312.3,271.5 323.3,260.9 334.2,251.8 345.1,244.9 356.0,240.5 366.9,238.9 377.8,240.2 388.8,244.0 399.7,249.9 410.6,257.4 421.5,265.9 432.4,274.7 443.3,283.5 454.2,291.8 465.2,299.4 476.1,306.2 487.0,312.1 497.9,317.2 508.8,321.5 519.7,325.2 530.7,328.4 541.6,331.3 552.5,334.0 563.4,336.5 574.3,339.1 585.2,341.8 596.1,344.5 607.1,347.2 618.0,349.9 628.9,352.4 639.8,354.7 650.7,356.7 661.6,358.3 672.6,359.5 683.5,360.4" />
+<text x="412.0" y="406.0" text-anchor="middle" fill="#666666" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Latency (ms)</text>
+<text x="18" y="220.0" text-anchor="middle" transform="rotate(-90 18 220.0)" fill="#666666" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Density</text>
+<rect x="706.4" y="22.0" width="10" height="10" rx="2" fill="#f59e0b" />
+<text x="720.4" y="30.0" fill="#111111" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">KDE</text>
+<rect x="607.6" y="22.0" width="10" height="10" rx="2" fill="#38bdf8" />
+<text x="621.6" y="30.0" fill="#111111" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Histogram</text>
+</svg>

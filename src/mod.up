@@ -1,0 +1,15 @@
+# up.plot: Unified package entry point re-exporting themes, scales, rasterizer, charts, SVG, and exporters
+
+import theme
+import scale
+import raster
+import chart
+import svg
+import export
+
+## Return the current semantic version string of the up.plot package.
+##
+## @return Package version string (for example "0.1.0").
+func upPlotVersion() -> str {
+    return "0.1.0"
+}

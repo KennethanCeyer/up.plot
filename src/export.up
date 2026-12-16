@@ -1,0 +1,193 @@
+# up.plot: PNG raster export, interactive HTML export, upterm inline terminal rendering, and upnote MIME JSON
+
+import file
+import os
+import bytes
+import theme
+import scale
+import raster
+import chart
+import svg
+
+## Rasterize a Cartesian Figure onto an RGBA RasterCanvas and encode it as a pure-up PNG.
+##
+## @param fig Configured Figure instance.
+## @return Valid PNG image bytes.
+func renderPng(fig: Figure) -> Bytes {
+    th = fig.theme
+    canvas = RasterCanvas(fig.width, fig.height, hexToRgba(th.bg))
+    ml = 56
+    mr = 24
+    mt = 40
+    mb = 40
+    pw = fig.width - ml - mr
+    ph = fig.height - mt - mb
+    if pw < 16 { pw = 16 }
+    if ph < 16 { ph = 16 }
+    canvas.fillRect(ml, mt, pw, ph, hexToRgba(th.panelBg))
+    canvas.strokeRect(ml, mt, pw, ph, hexToRgba(th.border))
+
+    if len(fig.series) > 0 {
+        xMin = 0.0
+        xMax = 1.0
+        yMin = 0.0
+        yMax = 1.0
+        hasX = false
+        hasY = false
+        for si in range(len(fig.series)) {
+            s = fig.series[si]
+            for i in range(len(s.xs)) {
+                if !hasX { xMin = s.xs[i]; xMax = s.xs[i]; hasX = true }
+                if s.xs[i] < xMin { xMin = s.xs[i] }
+                if s.xs[i] > xMax { xMax = s.xs[i] }
+            }
+            for i in range(len(s.ys)) {
+                if !hasY { yMin = s.ys[i]; yMax = s.ys[i]; hasY = true }
+                if s.ys[i] < yMin { yMin = s.ys[i] }
+                if s.ys[i] > yMax { yMax = s.ys[i] }
+            }
+        }
+        if xMax - xMin < 1e-12 { xMax = xMin + 1.0 }
+        if yMax - yMin < 1e-12 { yMax = yMin + 1.0 }
+        gridCol = hexToRgba(th.grid)
+        for g in range(1, 4) {
+            gy = mt + (ph * g) / 4
+            canvas.drawLine(ml, gy, ml + pw, gy, 1, gridCol)
+        }
+        for si in range(len(fig.series)) {
+            s = fig.series[si]
+            col = hexToRgba(s.color)
+            n = len(s.ys)
+            if s.kind == KIND_BAR || s.kind == KIND_HIST {
+                bw = max(2, (pw / max(1, n)) - 4)
+                for i in range(n) {
+                    bx = ml + (i * pw) / max(1, n) + 2
+                    by = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
+                    canvas.fillRect(bx, by, bw, mt + ph - by, col)
+                }
+            } else if s.kind == KIND_SCATTER {
+                for i in range(n) {
+                    xv = float(i)
+                    if i < len(s.xs) { xv = s.xs[i] }
+                    px = ml + int(((xv - xMin) / (xMax - xMin)) * float(pw))
+                    py = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
+                    canvas.fillCircle(px, py, 3, col)
+                }
+            } else {
+                prevX = 0
+                prevY = 0
+                for i in range(n) {
+                    xv = float(i)
+                    if i < len(s.xs) { xv = s.xs[i] }
+                    px = ml + int(((xv - xMin) / (xMax - xMin)) * float(pw))
+                    py = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
+                    if i > 0 {
+                        canvas.drawLine(prevX, prevY, px, py, 2, col)
+                    }
+                    prevX = px
+                    prevY = py
+                }
+            }
+        }
+    }
+    return pngEncodeCanvas(canvas)
+}
+
+## Save a Figure as a vector SVG file.
+##
+## @param path Output .svg path.
+## @param fig Figure to export.
+func saveSvg(path: str, fig: Figure) {
+    _ = file.writeAll(path, renderSvg(fig))
+}
+
+## Save a Figure as a raster PNG file using the built-in pure-up PNG encoder.
+##
+## @param path Output .png path.
+## @param fig Figure to export.
+func savePng(path: str, fig: Figure) {
+    _ = file.writeBytes(path, renderPng(fig))
+}
+
+## Render a Figure as a standalone interactive HTML page with responsive SVG and metadata header.
+##
+## @param fig Figure to export.
+## @return Standalone HTML document string.
+func renderHtml(fig: Figure) -> str {
+    th = fig.theme
+    svgMarkup = renderSvg(fig)
+    t = svgEscape(fig.title)
+    if len(t) == 0 { t = "up.plot figure" }
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>""" + t + """</title>
+<style>
+  body { margin: 0; padding: 24px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; box-sizing: border-box; }
+  .up-plot-wrap { max-width: 100%; overflow: auto; }
+  svg { max-width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<div class="up-plot-wrap">
+""" + svgMarkup + """
+</div>
+</body>
+</html>
+"""
+}
+
+## Save a Figure as a standalone HTML file.
+##
+## @param path Output .html path.
+## @param fig Figure to export.
+func saveHtml(path: str, fig: Figure) {
+    _ = file.writeAll(path, renderHtml(fig))
+}
+
+## Render a Figure for inline terminal display: Kitty Graphics Protocol for upterm/Kitty, or Unicode Braille fallback.
+##
+## @param fig Figure to render.
+## @param mode Terminal mode: "auto", "kitty" (upterm inline PNG), or "braille" (universal Unicode).
+## @return Terminal-ready string (escape sequence or Braille art).
+func renderTerminal(fig: Figure, mode: str) -> str {
+    useKitty = mode == "kitty"
+    if mode == "auto" {
+        termProg = os.env("TERM_PROGRAM")
+        termName = os.env("TERM")
+        if termProg == "upterm" || termProg == "WezTerm" || termName.contains("kitty") {
+            useKitty = true
+        }
+    }
+    if useKitty {
+        return encodeKittyGraphics(renderPng(fig))
+    }
+    sb = StrBuf()
+    if len(fig.title) > 0 {
+        sb.append(fig.title + "\n")
+    }
+    if len(fig.series) > 0 {
+        s = fig.series[0]
+        sb.append(renderBraillePlot(s.xs, s.ys, 56, 14))
+    }
+    return sb.str()
+}
+
+## Escape a string for JSON embedding.
+##
+## @param s Raw text.
+## @return JSON-escaped inner string.
+func plotJsonEscape(s: str) -> str {
+    return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+}
+
+## Serialize a Figure into the rich MIME envelope consumed by upnote and upterm notebooks.
+##
+## @param fig Figure instance.
+## @return JSON string representing an application/vnd.up.plot+json payload with embedded SVG.
+func toUpnotePlotJson(fig: Figure) -> str {
+    svgMarkup = renderSvg(fig)
+    return "{\"mime\":\"application/vnd.up.plot+json\",\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\"}"
+}

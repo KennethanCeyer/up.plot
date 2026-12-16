@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>up.plot | Native Data Visualization for up</title>
+  <meta name="description" content="Native data visualization for up with publication-grade vector SVG, pure-up PNG rasterization, interactive HTML, and inline upterm rendering." />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="canonical" href="https://plot.uplang.dev/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="up.plot" />
+  <meta property="og:title" content="up.plot | Native Data Visualization for up" />
+  <meta property="og:description" content="Native data visualization for up with publication-grade vector SVG, pure-up PNG rasterization, interactive HTML, and inline upterm rendering." />
+  <meta property="og:url" content="https://plot.uplang.dev/" />
+  <meta property="og:image" content="https://plot.uplang.dev/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="up.plot | Native Data Visualization for up" />
+  <meta name="twitter:description" content="Native data visualization for up with publication-grade vector SVG, pure-up PNG rasterization, interactive HTML, and inline upterm rendering." />
+  <meta name="twitter:image" content="https://plot.uplang.dev/og-image.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.6.0/fonts/remixicon.css" rel="stylesheet" />
+  <!--SEO_EXTRA-->
+  <script>
+    (function(){
+      try {
+        var saved = localStorage.getItem("up-plot-theme");
+        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", (saved === "light" || saved === "dark") ? saved : (dark ? "dark" : "light"));
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="root"><!--SSR_OUTLET--></div>
+</body>
+</html>

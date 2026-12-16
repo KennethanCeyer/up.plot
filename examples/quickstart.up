@@ -1,0 +1,23 @@
+# up.plot quickstart: multi-layer area + EWMA trend exported to SVG, PNG, HTML, and terminal Braille
+
+import mod
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    actual = [42.0, 48.0, 55.0, 61.0, 74.0, 88.0]
+    smooth = [42.0, 44.4, 48.6, 53.6, 61.7, 72.2]
+
+    fig = figure()
+        .setTitle("Monthly Throughput")
+        .setSubtitle("Native SVG + PNG rendered with up.plot")
+        .setXLabel("Month")
+        .setYLabel("Jobs (k)")
+        .addArea("Actual", xs, actual, "#38bdf8")
+        .addDashedLine("EMA", xs, smooth, "#f59e0b")
+        .addAnnotation(6.0, 88.0, "88k peak")
+
+    svgText = renderSvg(fig)
+    pngBytes = renderPng(fig)
+    print("SVG bytes:", len(svgText), "PNG bytes:", pngBytes.len())
+    print(renderTerminal(fig, "braille"))
+}

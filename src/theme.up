@@ -1,0 +1,203 @@
+# up.plot: Dual Light/Dark themes, palettes, and color utilities
+
+## RGBA color record with 0..255 channel values.
+class Rgba {
+    r: int
+    g: int
+    b: int
+    a: int
+
+    ## Create an RGBA color.
+    ##
+    ## @param r Red channel (0..255).
+    ## @param g Green channel (0..255).
+    ## @param b Blue channel (0..255).
+    ## @param a Alpha channel (0..255).
+    func init(r: int, g: int, b: int, a: int) {
+        this.r = r
+        this.g = g
+        this.b = b
+        this.a = a
+    }
+}
+
+## Convert a single ASCII hex digit byte into its 0..15 integer value.
+##
+## @param b ASCII byte code.
+## @return Integer value in [0, 15].
+func plotHexNibble(b: int) -> int {
+    if b >= 48 && b <= 57 { return b - 48 }
+    if b >= 65 && b <= 70 { return b - 55 }
+    if b >= 97 && b <= 102 { return b - 87 }
+    return 0
+}
+
+## Parse a "#RRGGBB" hex string into an opaque Rgba color.
+##
+## @param hex Hex color string such as "#ffffff" or "#2563eb".
+## @return Parsed Rgba color.
+func hexToRgba(hex: str) -> Rgba {
+    s = hex.trim()
+    off = 0
+    if len(s) > 0 && s.byteAt(0) == 35 { off = 1 }
+    if len(s) - off < 6 { return Rgba(128, 128, 128, 255) }
+    r = plotHexNibble(s.byteAt(off)) * 16 + plotHexNibble(s.byteAt(off + 1))
+    g = plotHexNibble(s.byteAt(off + 2)) * 16 + plotHexNibble(s.byteAt(off + 3))
+    b = plotHexNibble(s.byteAt(off + 4)) * 16 + plotHexNibble(s.byteAt(off + 5))
+    return Rgba(r, g, b, 255)
+}
+
+## Linearly interpolate between two RGB colors at t in [0, 1] and return a "#RRGGBB" hex string.
+##
+## @param c0 Start hex color.
+## @param c1 End hex color.
+## @param t Interpolation fraction clamped to [0, 1].
+## @return Interpolated "#RRGGBB" string.
+func lerpHexColor(c0: str, c1: str, t: float) -> str {
+    u = t
+    if u < 0.0 { u = 0.0 }
+    if u > 1.0 { u = 1.0 }
+    a = hexToRgba(c0)
+    b = hexToRgba(c1)
+    r = int(float(a.r) + (float(b.r) - float(a.r)) * u)
+    g = int(float(a.g) + (float(b.g) - float(a.g)) * u)
+    bl = int(float(a.b) + (float(b.b) - float(a.b)) * u)
+    digits = "0123456789abcdef"
+    sb = StrBuf()
+    sb.append("#")
+    sb.append(digits.readN((r / 16) % 16, 1))
+    sb.append(digits.readN(r % 16, 1))
+    sb.append(digits.readN((g / 16) % 16, 1))
+    sb.append(digits.readN(g % 16, 1))
+    sb.append(digits.readN((bl / 16) % 16, 1))
+    sb.append(digits.readN(bl % 16, 1))
+    return sb.str()
+}
+
+## Visual theme specification controlling background, typography, axes, gridlines, and series palette.
+class PlotTheme {
+    name: str
+    bg: str
+    panelBg: str
+    fg: str
+    muted: str
+    grid: str
+    axis: str
+    border: str
+    palette: List<str>
+    fontFamily: str
+    monoFamily: str
+
+    ## Initialize a PlotTheme.
+    ##
+    ## @param name Theme identifier ("dark", "light", "mono-dark", "mono-light").
+    ## @param bg Outer canvas background hex color.
+    ## @param panelBg Inner plot area background hex color.
+    ## @param fg Primary title and label foreground hex color.
+    ## @param muted Secondary tick and subtitle foreground hex color.
+    ## @param grid Gridline stroke hex color.
+    ## @param axis Axis line stroke hex color.
+    ## @param border Frame border hex color.
+    ## @param palette Ordered list of series stroke/fill hex colors.
+    ## @param fontFamily Primary sans-serif font stack.
+    ## @param monoFamily Monospace font stack for numeric ticks and legends.
+    func init(name: str, bg: str, panelBg: str, fg: str, muted: str, grid: str, axis: str, border: str, palette: List<str>, fontFamily: str, monoFamily: str) {
+        this.name = name
+        this.bg = bg
+        this.panelBg = panelBg
+        this.fg = fg
+        this.muted = muted
+        this.grid = grid
+        this.axis = axis
+        this.border = border
+        this.palette = palette
+        this.fontFamily = fontFamily
+        this.monoFamily = monoFamily
+    }
+
+    ## Pick the series color at index i (wraps cleanly around the palette).
+    ##
+    ## @param i Zero-based series index.
+    ## @return Hex color string.
+    func seriesColor(i: int) -> str {
+        n = len(this.palette)
+        if n == 0 { return this.fg }
+        return this.palette[i % n]
+    }
+}
+
+## Return the default dark theme with Okabe-Ito colorblind-safe accents on crisp obsidian canvas.
+##
+## @return Dark PlotTheme.
+func themeDark() -> PlotTheme {
+    return PlotTheme(
+        "dark",
+        "#0a0a0a",
+        "#111111",
+        "#f5f5f5",
+        "#8c8c8c",
+        "#222222",
+        "#444444",
+        "#262626",
+        ["#ffffff", "#38bdf8", "#f59e0b", "#34d399", "#f472b6", "#a78bfa", "#fb7185", "#94a3b8"],
+        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Return the default light theme with high-contrast colorblind-safe accents on pure white canvas.
+##
+## @return Light PlotTheme.
+func themeLight() -> PlotTheme {
+    return PlotTheme(
+        "light",
+        "#ffffff",
+        "#fafafa",
+        "#111111",
+        "#666666",
+        "#e5e5e5",
+        "#a3a3a3",
+        "#e0e0e0",
+        ["#111111", "#0284c7", "#d97706", "#059669", "#db2777", "#7c3aed", "#e11d48", "#475569"],
+        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Return a flat monochrome dark theme aligned with the uplang.dev design system.
+##
+## @return Monochrome dark PlotTheme.
+func themeMonochromeDark() -> PlotTheme {
+    return PlotTheme(
+        "mono-dark",
+        "#000000",
+        "#0a0a0a",
+        "#ffffff",
+        "#8c8c8c",
+        "#1f1f1f",
+        "#404040",
+        "#262626",
+        ["#ffffff", "#a3a3a3", "#737373", "#d4d4d4", "#525252", "#e5e5e5"],
+        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Return a flat monochrome light theme aligned with the uplang.dev design system.
+##
+## @return Monochrome light PlotTheme.
+func themeMonochromeLight() -> PlotTheme {
+    return PlotTheme(
+        "mono-light",
+        "#ffffff",
+        "#fafafa",
+        "#000000",
+        "#666666",
+        "#e5e5e5",
+        "#a3a3a3",
+        "#d4d4d4",
+        ["#000000", "#525252", "#8c8c8c", "#262626", "#a3a3a3", "#404040"],
+        "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}

@@ -1,0 +1,325 @@
+# up.plot: Axis scaling, nice ticks, histograms, KDE, and box-plot statistics
+
+import math
+
+## Nice axis tick bounds and tick mark locations.
+class AxisTicks {
+    minVal: float
+    maxVal: float
+    step: float
+    ticks: List<float>
+
+    ## Construct an AxisTicks result.
+    ##
+    ## @param minVal Lower axis bound.
+    ## @param maxVal Upper axis bound.
+    ## @param step Step between consecutive ticks.
+    ## @param ticks Ordered tick positions.
+    func init(minVal: float, maxVal: float, step: float, ticks: List<float>) {
+        this.minVal = minVal
+        this.maxVal = maxVal
+        this.step = step
+        this.ticks = ticks
+    }
+}
+
+## Histogram bin edges and frequencies.
+class HistogramBins {
+    edges: List<float>
+    centers: List<float>
+    counts: List<float>
+
+    ## Construct a HistogramBins container.
+    ##
+    ## @param edges Bin boundary coordinates (length = bins + 1).
+    ## @param centers Bin center coordinates (length = bins).
+    ## @param counts Bin counts or densities (length = bins).
+    func init(edges: List<float>, centers: List<float>, counts: List<float>) {
+        this.edges = edges
+        this.centers = centers
+        this.counts = counts
+    }
+}
+
+## Five-number summary plus whiskers for a box plot.
+class BoxSummary {
+    label: str
+    whiskerLo: float
+    q1: float
+    median: float
+    q3: float
+    whiskerHi: float
+    outliers: List<float>
+
+    ## Create a BoxSummary record.
+    ##
+    ## @param label Category label for this box.
+    ## @param whiskerLo Lower whisker bound.
+    ## @param q1 First quartile (25th percentile).
+    ## @param median Median (50th percentile).
+    ## @param q3 Third quartile (75th percentile).
+    ## @param whiskerHi Upper whisker bound.
+    ## @param outliers Outlier points beyond 1.5 * IQR.
+    func init(label: str, whiskerLo: float, q1: float, median: float, q3: float, whiskerHi: float, outliers: List<float>) {
+        this.label = label
+        this.whiskerLo = whiskerLo
+        this.q1 = q1
+        this.median = median
+        this.q3 = q3
+        this.whiskerHi = whiskerHi
+        this.outliers = outliers
+    }
+}
+
+## Format a numeric axis tick cleanly without trailing decimal zeros.
+##
+## @param v Numeric tick value.
+## @return Compact tick string.
+func plotFormatTick(v: float) -> str {
+    av = abs(v)
+    if av < 1e-12 { return "0" }
+    if av >= 1000000.0 {
+        return formatFloat(v / 1000000.0, 1) + "M"
+    }
+    if av >= 10000.0 {
+        return formatFloat(v / 1000.0, 1) + "k"
+    }
+    s = formatFloat(v, 3)
+    if s.contains(".") {
+        end = len(s)
+        while end > 0 && s.byteAt(end - 1) == 48 { end -= 1 }
+        if end > 0 && s.byteAt(end - 1) == 46 { end -= 1 }
+        if end == 0 { return "0" }
+        s = s.slice(0, end)
+    }
+    if s == "-0" { return "0" }
+    return s
+}
+
+## Round a positive number to a human-friendly 1-2-5 nice step value (Heckbert algorithm).
+##
+## @param span Positive span or step estimate.
+## @param roundNearest Round to nearest nice number when true, ceiling when false.
+## @return Nice step value.
+func plotNiceNum(span: float, roundNearest: bool) -> float {
+    if span <= 0.0 { return 1.0 }
+    exp = math.floor(math.log10(span))
+    p10 = math.pow(10.0, exp)
+    frac = span / p10
+    nice = 1.0
+    if roundNearest {
+        if frac < 1.5 { nice = 1.0 }
+        else if frac < 3.0 { nice = 2.0 }
+        else if frac < 7.0 { nice = 5.0 }
+        else { nice = 10.0 }
+    } else {
+        if frac <= 1.0 { nice = 1.0 }
+        else if frac <= 2.0 { nice = 2.0 }
+        else if frac <= 5.0 { nice = 5.0 }
+        else { nice = 10.0 }
+    }
+    return nice * p10
+}
+
+## Compute publication-quality axis bounds and evenly spaced nice ticks for [lo, hi].
+##
+## @param lo Minimum data value.
+## @param hi Maximum data value.
+## @param maxTicks Desired maximum tick count (>= 2).
+## @return AxisTicks record.
+func computeNiceTicks(lo: float, hi: float, maxTicks: int) -> AxisTicks {
+    a = lo
+    b = hi
+    if a > b { tmp = a; a = b; b = tmp }
+    if b - a < 1e-12 {
+        pad = abs(a) * 0.1
+        if pad < 1.0 { pad = 1.0 }
+        a -= pad
+        b += pad
+    }
+    mt = maxTicks
+    if mt < 2 { mt = 2 }
+    rng = plotNiceNum(b - a, false)
+    step = plotNiceNum(rng / float(mt - 1), true)
+    gMin = math.floor(a / step) * step
+    gMax = math.ceil(b / step) * step
+    ticks = List<float>()
+    t = gMin
+    guard = 0
+    while t <= gMax + step * 0.25 && guard < 32 {
+        if abs(t) < step * 1e-9 { t = 0.0 }
+        ticks.push(t)
+        t += step
+        guard += 1
+    }
+    return AxisTicks(gMin, gMax, step, ticks)
+}
+
+## Sort a float64 list ascending (returns a sorted copy).
+##
+## @param vals Input float64 list.
+## @return Sorted ascending copy.
+func plotSortFloats(vals: List<float>) -> List<float> {
+    n = len(vals)
+    out = listFill(n, 0.0)
+    for i in range(n) { out[i] = vals[i] }
+    if n <= 1 { return out }
+    buf = listFill(n, 0.0)
+    w = 1
+    while w < n {
+        l = 0
+        while l < n {
+            m = l + w
+            if m > n { m = n }
+            r = l + w * 2
+            if r > n { r = n }
+            i = l
+            j = m
+            k = l
+            while i < m && j < r {
+                if out[i] <= out[j] {
+                    buf[k] = out[i]; i += 1
+                } else {
+                    buf[k] = out[j]; j += 1
+                }
+                k += 1
+            }
+            while i < m { buf[k] = out[i]; i += 1; k += 1 }
+            while j < r { buf[k] = out[j]; j += 1; k += 1 }
+            l += w * 2
+        }
+        for p in range(n) { out[p] = buf[p] }
+        w *= 2
+    }
+    return out
+}
+
+## Compute an equal-width histogram over raw float64 samples.
+##
+## @param vals Input numeric observations.
+## @param bins Number of bins (>= 1).
+## @param density Normalize to probability density when true, raw counts when false.
+## @return HistogramBins record.
+func computeHistogram(vals: List<float>, bins: int, density: bool) -> HistogramBins {
+    nb = bins
+    if nb < 1 { nb = 1 }
+    n = len(vals)
+    if n == 0 {
+        return HistogramBins([0.0, 1.0], [0.5], [0.0])
+    }
+    lo = vals[0]
+    hi = vals[0]
+    for i in range(1, n) {
+        if vals[i] < lo { lo = vals[i] }
+        if vals[i] > hi { hi = vals[i] }
+    }
+    if hi - lo < 1e-12 {
+        lo -= 0.5
+        hi += 0.5
+    }
+    width = (hi - lo) / float(nb)
+    edges = listFill(nb + 1, 0.0)
+    centers = listFill(nb, 0.0)
+    counts = listFill(nb, 0.0)
+    for b in range(nb + 1) { edges[b] = lo + width * float(b) }
+    for b in range(nb) { centers[b] = lo + width * (float(b) + 0.5) }
+    for i in range(n) {
+        idx = int(math.floor((vals[i] - lo) / width))
+        if idx < 0 { idx = 0 }
+        if idx >= nb { idx = nb - 1 }
+        counts[idx] = counts[idx] + 1.0
+    }
+    if density {
+        norm = float(n) * width
+        for b in range(nb) { counts[b] = counts[b] / norm }
+    }
+    return HistogramBins(edges, centers, counts)
+}
+
+## Evaluate a Gaussian kernel density estimate (Silverman bandwidth) on a grid of points.
+##
+## @param vals Input numeric observations.
+## @param points Number of evaluation grid points (>= 8).
+## @return Pair of lists: [xs, ys] returned as a 2-element list.
+func computeKde(vals: List<float>, points: int) -> List<List<float>> {
+    n = len(vals)
+    pts = points
+    if pts < 8 { pts = 8 }
+    if n == 0 { return [listFill(pts, 0.0), listFill(pts, 0.0)] }
+    mean = 0.0
+    lo = vals[0]
+    hi = vals[0]
+    for i in range(n) {
+        v = vals[i]
+        mean += v
+        if v < lo { lo = v }
+        if v > hi { hi = v }
+    }
+    mean /= float(n)
+    sq = 0.0
+    for i in range(n) {
+        d = vals[i] - mean
+        sq += d * d
+    }
+    sd = math.sqrt(sq / float(max(1, n - 1)))
+    if sd < 1e-9 { sd = 1.0 }
+    bw = 1.06 * sd * math.pow(float(n), -0.2)
+    x0 = lo - bw * 2.0
+    x1 = hi + bw * 2.0
+    xs = listFill(pts, 0.0)
+    ys = listFill(pts, 0.0)
+    invSqrt2Pi = 0.3989422804014327
+    for k in range(pts) {
+        x = x0 + (x1 - x0) * float(k) / float(pts - 1)
+        xs[k] = x
+        acc = 0.0
+        for i in range(n) {
+            u = (x - vals[i]) / bw
+            acc += math.exp(-0.5 * u * u)
+        }
+        ys[k] = acc * invSqrt2Pi / (float(n) * bw)
+    }
+    return [xs, ys]
+}
+
+## Compute Tukey box-plot statistics (quartiles, 1.5*IQR whiskers, and outliers).
+##
+## @param label Category label for the distribution.
+## @param vals Raw numeric observations.
+## @return BoxSummary record.
+func computeBoxStats(label: str, vals: List<float>) -> BoxSummary {
+    s = plotSortFloats(vals)
+    n = len(s)
+    if n == 0 {
+        return BoxSummary(label, 0.0, 0.0, 0.0, 0.0, 0.0, List<float>())
+    }
+    p25 = 0.25 * float(n - 1)
+    p50 = 0.50 * float(n - 1)
+    p75 = 0.75 * float(n - 1)
+    i25 = int(math.floor(p25))
+    i50 = int(math.floor(p50))
+    i75 = int(math.floor(p75))
+    j25 = min(n - 1, i25 + 1)
+    j50 = min(n - 1, i50 + 1)
+    j75 = min(n - 1, i75 + 1)
+    q1 = s[i25] * (1.0 - (p25 - float(i25))) + s[j25] * (p25 - float(i25))
+    med = s[i50] * (1.0 - (p50 - float(i50))) + s[j50] * (p50 - float(i50))
+    q3 = s[i75] * (1.0 - (p75 - float(i75))) + s[j75] * (p75 - float(i75))
+    iqr = q3 - q1
+    loFence = q1 - 1.5 * iqr
+    hiFence = q3 + 1.5 * iqr
+    wLo = s[n - 1]
+    wHi = s[0]
+    outs = List<float>()
+    for i in range(n) {
+        v = s[i]
+        if v < loFence || v > hiFence {
+            outs.push(v)
+        } else {
+            if v < wLo { wLo = v }
+            if v > wHi { wHi = v }
+        }
+    }
+    if wLo > wHi { wLo = q1; wHi = q3 }
+    return BoxSummary(label, wLo, q1, med, q3, wHi, outs)
+}

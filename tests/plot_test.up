@@ -1,0 +1,218 @@
+# Comprehensive tests for up.plot (themes, scales, raster/PNG, all 11 chart types, SVG, HTML, upterm Kitty/Braille)
+
+import math
+import file
+import bytes
+import mod
+
+test "theme, scale, ticks, histogram, kde, and box statistics" {
+    assertEq(upPlotVersion(), "0.1.0")
+    td = themeDark()
+    tl = themeLight()
+    md = themeMonochromeDark()
+    ml = themeMonochromeLight()
+    assertEq(td.name, "dark")
+    assertEq(tl.name, "light")
+    assertEq(md.name, "mono-dark")
+    assertEq(ml.name, "mono-light")
+    assertEq(td.seriesColor(0), "#ffffff")
+    assertEq(td.seriesColor(8), "#ffffff")
+
+    c = hexToRgba("#38bdf8")
+    assertEq(c.r, 56)
+    assertEq(c.g, 189)
+    assertEq(c.b, 248)
+    assertEq(c.a, 255)
+    assertEq(hexToRgba("bad").r, 128)
+    mid = lerpHexColor("#000000", "#ffffff", 0.5)
+    assert(mid.startsWith("#"))
+    assertEq(len(mid), 7)
+
+    assertEq(plotFormatTick(0.0), "0")
+    assertEq(plotFormatTick(2500000.0), "2.5M")
+    assertEq(plotFormatTick(42000.0), "42.0k")
+    assertEq(plotFormatTick(3.5), "3.5")
+
+    t1 = computeNiceTicks(0.0, 97.0, 5)
+    assert(t1.minVal <= 0.0)
+    assert(t1.maxVal >= 97.0)
+    assert(len(t1.ticks) >= 3)
+    tFlat = computeNiceTicks(5.0, 5.0, 4)
+    assert(tFlat.maxVal > tFlat.minVal)
+    tRev = computeNiceTicks(10.0, 2.0, 4)
+    assert(tRev.minVal <= 2.0)
+
+    samples = [1.0, 2.0, 2.5, 3.0, 3.2, 3.5, 4.0, 4.1, 4.8, 5.0, 12.0]
+    hb = computeHistogram(samples, 5, false)
+    assertEq(len(hb.counts), 5)
+    hbd = computeHistogram(samples, 5, true)
+    assert(hbd.counts[0] >= 0.0)
+    assertEq(len(computeHistogram(List<float>(), 4, false).counts), 1)
+
+    kd = computeKde(samples, 24)
+    assertEq(len(kd[0]), 24)
+    assertEq(len(kd[1]), 24)
+    assert(kd[1][4] > 0.0)
+    assertEq(len(computeKde(List<float>(), 8)[0]), 8)
+
+    bx = computeBoxStats("latency", samples)
+    assertEq(bx.label, "latency")
+    assert(bx.median >= bx.q1 && bx.q3 >= bx.median)
+    assertEq(len(bx.outliers), 1)
+    assert(abs(bx.outliers[0] - 12.0) < 1e-9)
+    assertEq(computeBoxStats("empty", List<float>()).median, 0.0)
+}
+
+test "svg renderer covers line, area, scatter, bar, hbar, hist, kde, box, heatmap, pie, errorbar, candlestick" {
+    xs = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+    y1 = [10.0, 18.0, 15.0, 27.0, 33.0, 42.0]
+    y2 = [8.0, 14.0, 16.0, 22.0, 29.0, 35.0]
+
+    # Empty figure
+    emptySvg = renderSvg(figure().setTitle("Empty"))
+    assert(emptySvg.contains("<svg"))
+
+    # Multi-layer line + area + dashed + scatter + annotation + logY
+    fLine = figure()
+        .setTitle("Revenue & Moving Average")
+        .setSubtitle("Q1-Q6 native LLVM render")
+        .setXLabel("Month")
+        .setYLabel("USD (k)")
+        .setTheme(themeDark())
+        .setGrid(true)
+        .setLegend(true)
+        .addArea("Actual", xs, y1, "")
+        .addDashedLine("EMA", xs, y2, "")
+        .addScatter("Milestones", [1.0, 4.0], [18.0, 33.0], "#34d399")
+        .addAnnotation(5.0, 42.0, "Peak: 42k")
+    sLine = renderSvg(fLine)
+    assert(sLine.contains("<polyline"))
+    assert(sLine.contains("<polygon"))
+    assert(sLine.contains("<circle"))
+    assert(sLine.contains("Peak: 42k"))
+
+    fLog = figure().setLogY(true).addLine("Exp", [1.0, 2.0, 3.0], [1.0, 10.0, 100.0], "")
+    assert(renderSvg(fLog).contains("<polyline"))
+
+    # Grouped vertical bars
+    fBar = figure()
+        .setTitle("Throughput by Engine")
+        .setTheme(themeLight())
+        .setCategories(["CSV", "GroupBy", "Join"])
+        .addBar("up.data", ["CSV", "GroupBy", "Join"], [1.2, 0.8, 1.5], "")
+        .addBar("pandas", ["CSV", "GroupBy", "Join"], [8.4, 5.2, 9.1], "")
+    sBar = renderSvg(fBar)
+    assert(sBar.contains("<rect"))
+    assert(sBar.contains("GroupBy"))
+
+    # Horizontal bars
+    fHbar = figure()
+        .setTitle("Benchmark Comparison")
+        .setXLabel("Median Latency (ms)")
+        .addHorizontalBar("up.data", ["Filter 1M", "GroupBy 1M", "Join 100K"], [2.1, 4.8, 3.4], "")
+    sHbar = renderSvg(fHbar)
+    assert(sHbar.contains("Filter 1M"))
+
+    # Histogram + KDE overlay
+    dist = [1.2, 1.8, 2.0, 2.1, 2.4, 2.5, 2.9, 3.1, 3.3, 3.8, 4.2, 4.7]
+    fHist = figure()
+        .setTitle("Distribution")
+        .addHistogram("Samples", dist, 6, true, "#38bdf8")
+        .addKde("KDE", dist, 32, "#f59e0b")
+    sHist = renderSvg(fHist)
+    assert(sHist.contains("<rect"))
+    assert(sHist.contains("<polyline"))
+
+    # Box plot
+    fBox = figure()
+        .setTitle("Latency Quartiles")
+        .addBox("up", [1.0, 1.1, 1.2, 1.2, 1.3, 1.4, 2.8])
+        .addBox("py", [6.0, 6.5, 7.0, 7.2, 7.5, 8.0, 9.0])
+    sBox = renderSvg(fBox)
+    assert(sBox.contains("Latency Quartiles"))
+    assert(sBox.contains("<circle"))
+
+    # Heatmap (light + mono-dark)
+    fHeat = figure()
+        .setTitle("Correlation Matrix")
+        .setTheme(themeMonochromeDark())
+        .addHeatmap(["A", "B"], ["A", "B"], [1.0, 0.72, 0.72, 1.0])
+    sHeat = renderSvg(fHeat)
+    assert(sHeat.contains("0.72"))
+
+    fHeatL = figure().setTheme(themeLight()).addHeatmap(["X", "Y"], ["X", "Y"], [1.0, 0.2, 0.2, 1.0])
+    assert(renderSvg(fHeatL).contains("0.20"))
+
+    # Pie & Donut
+    fPie = figure().setTitle("Share").addPie(["Compute", "I/O", "Idle"], [60.0, 30.0, 10.0], 0.0)
+    assert(renderSvg(fPie).contains("<path"))
+    fDonut = figure().setTitle("Donut").addPie(["A", "B"], [70.0, 30.0], 0.55)
+    assert(renderSvg(fDonut).contains("<path"))
+
+    # Error bars
+    fErr = figure().setTitle("Confidence").addErrorBar("Run", [1.0, 2.0, 3.0], [10.0, 14.0, 18.0], [1.2, 0.9, 1.5], "")
+    assert(renderSvg(fErr).contains("<polyline"))
+
+    # Candlestick OHLC
+    fCandle = figure()
+        .setTitle("OHLC")
+        .setCategories(["Mon", "Tue", "Wed"])
+        .addCandlestick("UP", [100.0, 105.0, 102.0], [108.0, 109.0, 106.0], [98.0, 101.0, 99.0], [105.0, 102.0, 105.5])
+    sCandle = renderSvg(fCandle)
+    assert(sCandle.contains("#22c55e"))
+    assert(sCandle.contains("#ef4444"))
+}
+
+test "png raster export, html export, kitty upterm protocol, braille fallback, and upnote json" {
+    f = figureSize(320, 200)
+        .setTitle("Signal")
+        .setTheme(themeDark())
+        .addLine("sin", [0.0, 1.0, 2.0, 3.0, 4.0], [0.0, 0.84, 0.91, 0.14, -0.76], "#38bdf8")
+        .addScatter("pts", [1.0, 3.0], [0.84, 0.14], "#f59e0b")
+
+    # Pure-up PNG encoding check (magic header 89 50 4E 47 0D 0A 1A 0A + IEND)
+    pngBytes = renderPng(f)
+    assert(pngBytes.len() > 64)
+    assertEq(pngBytes.get(0), 137)
+    assertEq(pngBytes.get(1), 80)
+    assertEq(pngBytes.get(2), 78)
+    assertEq(pngBytes.get(3), 71)
+
+    # Bar raster coverage too
+    fBarPng = figureSize(200, 140).addBar("b", ["a", "b"], [10.0, 20.0], "#ffffff")
+    assert(renderPng(fBarPng).len() > 50)
+
+    # Disk exports
+    svgPath = "/tmp/up_plot_test.svg"
+    pngPath = "/tmp/up_plot_test.png"
+    htmlPath = "/tmp/up_plot_test.html"
+    saveSvg(svgPath, f)
+    savePng(pngPath, f)
+    saveHtml(htmlPath, f)
+    assert(file.readAll(svgPath).contains("<svg"))
+    assertEq(file.readBytes(pngPath).get(0), 137)
+    assert(file.readAll(htmlPath).contains("<!doctype html>"))
+
+    # Kitty Graphics Protocol (upterm) & Braille fallback & auto
+    kitty = renderTerminal(f, "kitty")
+    assert(kitty.contains("\u001b_Ga=T,f=100,m="))
+    braille = renderTerminal(f, "braille")
+    assert(braille.contains("Signal"))
+    assert(len(braille) > 40)
+    autoOut = renderTerminal(f, "auto")
+    assert(len(autoOut) > 20)
+
+    # upnote MIME envelope
+    envJson = toUpnotePlotJson(f)
+    assert(envJson.contains("application/vnd.up.plot+json"))
+    assert(envJson.contains("<svg"))
+
+    # Base64 sanity check ("Man" -> "TWFu", "Ma" -> "TWE=", "M" -> "TQ==")
+    assertEq(plotBase64Encode(bytes.fromStr("Man")), "TWFu")
+    assertEq(plotBase64Encode(bytes.fromStr("Ma")), "TWE=")
+    assertEq(plotBase64Encode(bytes.fromStr("M")), "TQ==")
+
+    _ = file.remove(svgPath)
+    _ = file.remove(pngPath)
+    _ = file.remove(htmlPath)
+}

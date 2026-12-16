@@ -263,7 +263,7 @@ Parameters:
 class BoxSummary
 ```
 
-Five-number summary plus whiskers for a box plot.
+5 number summary (min, Q1, median, Q3, max) plus whiskers for a box plot.
 
 Fields:
 - `label: str`

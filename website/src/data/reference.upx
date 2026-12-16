@@ -536,7 +536,7 @@ export const REFERENCE_ITEMS = [
         "kind": "class",
         "name": "BoxSummary",
         "signature": "class BoxSummary",
-        "summary": "Five-number summary plus whiskers for a box plot.",
+        "summary": "5 number summary (min, Q1, median, Q3, max) plus whiskers for a box plot.",
         "params": [],
         "returns": "",
         "example": "",

@@ -2,6 +2,7 @@
 
 import math
 import file
+import path
 import bytes
 import mod
 
@@ -183,9 +184,10 @@ test "png raster export, html export, kitty upterm protocol, braille fallback, a
     assert(renderPng(fBarPng).len() > 50)
 
     # Disk exports
-    svgPath = "/tmp/up_plot_test.svg"
-    pngPath = "/tmp/up_plot_test.png"
-    htmlPath = "/tmp/up_plot_test.html"
+    tmpDir = file.tempDir()
+    svgPath = path.join(tmpDir, "up_plot_test.svg")
+    pngPath = path.join(tmpDir, "up_plot_test.png")
+    htmlPath = path.join(tmpDir, "up_plot_test.html")
     saveSvg(svgPath, f)
     savePng(pngPath, f)
     saveHtml(htmlPath, f)

@@ -1,0 +1,137 @@
+import { highlightCode } from 'wrapup'
+import { BenchmarkChart } from '../components/BenchmarkChart.upx'
+import { BENCH_ENV, BENCH_META, BENCH_SUITES } from '../data/benchmarks.upx'
+
+const REPRO_CMD = `# Run on isolated ephemeral GCP n2-standard-8 (Intel Ice Lake)
+gh workflow run bench-n2-gcp.yml -R KennethanCeyer/up --ref main \\
+  -f ref=main \\
+  -f suite=repo \\
+  -f target_repo=up.plot \\
+  -f target_ref=main \\
+  -f bench_profile=data-plot
+
+# Or run locally with Python + Rust + up installed
+bash benchmarks/run_n2.sh`
+
+func fmtCell(val, unit) {
+    if unit === "MB" { return val.toFixed(1) + " MB" }
+    if val < 10 { return val.toFixed(2) + " ms" }
+    if val < 100 { return val.toFixed(1) + " ms" }
+    return Math.round(val).toLocaleString() + " ms"
+}
+
+func findRow(rows, prefix) {
+    for (let i = 0; i < rows.length; i = i + 1) {
+        if rows[i].lang.indexOf(prefix) === 0 { return rows[i].value }
+    }
+    return 0
+}
+
+export func BenchmarksPage({ theme }) {
+    const suffix = theme === "light" ? "light" : "dark"
+
+    return (
+        <section className="sec" style={{ borderBottom: "none" }}>
+            <div className="bench-page-head">
+                <div>
+                    <div className="bench-eyebrow">GCP {BENCH_ENV.machineType} · {BENCH_ENV.cpuPlatform} · Run #{BENCH_ENV.runId}</div>
+                    <h1 style={{ margin: "6px 0 10px" }}>{BENCH_META.headline}</h1>
+                    <p className="sec-sub" style={{ marginBottom: 0 }}>
+                        Head-to-head fair audit comparing <strong>up.plot (-O3)</strong> against <strong>Rust plotters (--release)</strong>, <strong>Matplotlib 3.11</strong>, <strong>Seaborn 0.13</strong>, and <strong>Plotly 7.2 + Kaleido</strong>. All runs execute on an isolated ephemeral GCP {BENCH_ENV.machineType} VM with OS page caches dropped, 1 warmup + median of {BENCH_ENV.repeats} runs, and verified SVG/PNG outputs.
+                    </p>
+                </div>
+                <div className="btn-row" style={{ marginTop: 0 }}>
+                    <a href={BENCH_ENV.runUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                        View GCP CI Run
+                    </a>
+                    <a href={BENCH_META.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+                        Benchmark Harness
+                    </a>
+                </div>
+            </div>
+
+            <div className="guide-block" style={{ marginTop: 28 }}>
+                <h2>Interactive Workload Explorer</h2>
+                <p className="sec-sub">Switch between all 9 measured rendering, cold-start, and memory workloads.</p>
+                <BenchmarkChart />
+            </div>
+
+            <div className="guide-block">
+                <h2>Rendered Comparison Charts</h2>
+                <p className="sec-sub">Generated directly from <code>benchmarks/results.json</code> in wrapup v0.2.4 Light and Dark tokens.</p>
+                <div className="grid-2">
+                    <div className="card">
+                        <h3>Vector SVG Rendering (100k Line, 25k Scatter, Heatmap, 2x2 Dashboard)</h3>
+                        <img className="chart-img" src={`/assets/bench_svg_${suffix}.svg`} alt="up.plot vs peers vector SVG benchmark" />
+                    </div>
+                    <div className="card">
+                        <h3>PNG Raster Export, Cold Start & Peak Process RSS</h3>
+                        <img className="chart-img" src={`/assets/bench_png_rss_${suffix}.svg`} alt="up.plot vs peers PNG, cold start and RSS benchmark" />
+                    </div>
+                </div>
+            </div>
+
+            <div className="guide-block">
+                <h2>Full Measured Results Matrix (Median of {BENCH_ENV.repeats} Runs, Lower is Better)</h2>
+                <p className="sec-sub">Every workload verified for valid SVG markup / PNG magic + 820x460 IHDR dimensions across all 5 engines (all_valid = true).</p>
+                <div style={{ overflowX: "auto" }}>
+                    <table className="nb-tbl">
+                        <thead>
+                            <tr>
+                                <th>Workload</th>
+                                <th style={{ textAlign: "right" }}>up.plot (-O3)</th>
+                                <th style={{ textAlign: "right" }}>Rust plotters</th>
+                                <th style={{ textAlign: "right" }}>Matplotlib</th>
+                                <th style={{ textAlign: "right" }}>Seaborn</th>
+                                <th style={{ textAlign: "right" }}>Plotly + Kaleido</th>
+                                <th style={{ textAlign: "right" }}>vs Matplotlib</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {BENCH_SUITES.map((s) => {
+                                const u = findRow(s.rows, "up.plot")
+                                const r = findRow(s.rows, "Rust")
+                                const m = findRow(s.rows, "Matplotlib")
+                                const sb = findRow(s.rows, "Seaborn")
+                                const pl = findRow(s.rows, "Plotly")
+                                const speedup = u > 0 ? (m / u) : 0
+                                return (
+                                    <tr key={s.id}>
+                                        <td><strong>{s.label}</strong></td>
+                                        <td style={{ textAlign: "right", fontWeight: 700 }}>{fmtCell(u, s.unit)}</td>
+                                        <td style={{ textAlign: "right" }}>{fmtCell(r, s.unit)}</td>
+                                        <td style={{ textAlign: "right" }}>{fmtCell(m, s.unit)}</td>
+                                        <td style={{ textAlign: "right" }}>{fmtCell(sb, s.unit)}</td>
+                                        <td style={{ textAlign: "right" }}>{fmtCell(pl, s.unit)}</td>
+                                        <td style={{ textAlign: "right", fontWeight: 600 }}>
+                                            {speedup >= 10 ? Math.round(speedup) + "x faster" : speedup.toFixed(1) + "x faster"}
+                                        </td>
+                                    </tr>
+                                )
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div className="guide-block">
+                <h2>Recorded Hardware &amp; Software Environment ($BENCH_ENV_JSON)</h2>
+                <table className="nb-tbl">
+                    <tbody>
+                        <tr><th>Machine Type</th><td>GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone})</td></tr>
+                        <tr><th>CPU / Memory</th><td>{BENCH_ENV.cpu} ({BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</td></tr>
+                        <tr><th>OS / Kernel</th><td>{BENCH_ENV.os} · Linux {BENCH_ENV.kernel}</td></tr>
+                        <tr><th>up Compiler</th><td>{BENCH_ENV.versions.up} (commit <code>{BENCH_ENV.upCommit}</code>)</td></tr>
+                        <tr><th>Peer Toolchains</th><td>{BENCH_ENV.versions.rust} · {BENCH_ENV.versions.python} · {BENCH_ENV.versions.matplotlib} · {BENCH_ENV.versions.seaborn} · {BENCH_ENV.versions.plotly}</td></tr>
+                        <tr><th>Run Metadata</th><td>UTC {BENCH_ENV.timestampUtc} · Workflow Run <code>#{BENCH_ENV.runId}</code> · Target <code>up.plot@{BENCH_ENV.targetCommit}</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div className="guide-block" style={{ marginBottom: 0 }}>
+                <h2>Reproduce on Ephemeral GCP n2-standard-8</h2>
+                <pre className="code-card"><code>{highlightCode(REPRO_CMD, "bash")}</code></pre>
+            </div>
+        </section>
+    )
+}

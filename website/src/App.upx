@@ -12,6 +12,7 @@ import {
 import { REFERENCE_ITEMS, REFERENCE_MODULES, REFERENCE_STATS } from './data/reference.upx'
 import { BrandMark } from './components/BrandMark.upx'
 import { InteractiveWorkspace } from './components/InteractiveWorkspace.upx'
+import { BenchmarksPage } from './pages/BenchmarksPage.upx'
 
 const ECOSYSTEM = [
     { "label": "up", "href": "https://uplang.dev" },
@@ -144,6 +145,9 @@ export func getRouteMeta(route) {
     if p === "/guide" {
         return { path: "/guide", title: "Themes & Custom Charts Guide | up.plot", description: "Design-system color tokens, colormaps, interactive embeds, and step-by-step CustomMark chart recipes." }
     }
+    if p === "/benchmarks" {
+        return { path: "/benchmarks", title: "GCP n2-standard-8 Benchmarks | up.plot", description: "Fair head-to-head plotting benchmarks comparing up.plot (-O3) against Rust plotters, Matplotlib, Seaborn, and Plotly + Kaleido on GCP n2-standard-8." }
+    }
     return { path: "/", title: "up.plot | Native Data Visualization for up", description: "Native data visualization for up with 24 chart geometries, wrapup design-system themes, interactive embeds, and pure-up PNG." }
 }
 
@@ -180,6 +184,7 @@ export func App({ initialPath = "/" }) {
     const navItems = [
         { label: "Overview", href: "/", active: route === "/" },
         { label: "Playground", href: "/playground", active: route === "/playground" },
+        { label: "Benchmarks", href: "/benchmarks", active: route === "/benchmarks" },
         { label: "Guide", href: "/guide", active: route === "/guide" },
         { label: "Reference", href: "/reference", active: route === "/reference" }
     ]
@@ -223,6 +228,8 @@ export func App({ initialPath = "/" }) {
                         <p className="sec-sub">Switch chart geometries, design-system palettes, smooth splines, hover readouts, and replay entrance animations live.</p>
                         <InteractiveWorkspace theme={theme} />
                     </section>
+                ) : route === "/benchmarks" ? (
+                    <BenchmarksPage theme={theme} />
                 ) : route === "/guide" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
                         <h1>Themes, Palettes & Custom Chart Authoring Guide</h1>
@@ -288,6 +295,7 @@ export func App({ initialPath = "/" }) {
                                 <div className="install-pill"><code>$ up pkg add up.plot</code></div>
                                 <div className="btn-row">
                                     <a className="btn-primary" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Interactive Studio</a>
+                                    <a className="btn-ghost" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks") }}>n2-standard-8 Benchmarks</a>
                                     <a className="btn-ghost" href="/guide" onClick={(e) => { e.preventDefault(); navigate("/guide") }}>Custom Charts Guide</a>
                                     <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API Reference ({REFERENCE_STATS.totalSymbols})</a>
                                 </div>

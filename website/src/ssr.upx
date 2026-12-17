@@ -5,6 +5,7 @@ export func getPrerenderRoutes() {
     return [
         getRouteMeta("/"),
         getRouteMeta("/playground"),
+        getRouteMeta("/benchmarks"),
         getRouteMeta("/guide"),
         getRouteMeta("/reference")
     ]

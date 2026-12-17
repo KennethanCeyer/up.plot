@@ -1,0 +1,680 @@
+{
+  "schemaVersion": 2,
+  "package": "up.plot",
+  "environment": {
+    "machineType": "n2-standard-8",
+    "cpuPlatform": "Intel Ice Lake",
+    "zone": "us-central1-a",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.60GHz",
+    "vcpus": 8,
+    "memoryGb": 31.3,
+    "kernel": "7.0.0-1021-gcp",
+    "os": "Ubuntu 24.04.5 LTS (x86_64)",
+    "upVersion": "up 0.2.0",
+    "upCommit": "763cfc4",
+    "runId": "49962046011",
+    "runUrl": "https://github.com/KennethanCeyer/up/actions/runs/49962046011",
+    "timestampUtc": "2026-12-17T02:53:04Z",
+    "methodology": "Isolated ephemeral GCP n2-standard-8 (Intel Ice Lake) VM, OS page caches dropped before timing, auto-deleted upon completion.",
+    "versions": {
+      "up": "up 0.2.0",
+      "python": "3.12.3",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "plotters": "0.3.7",
+      "numpy": "2.5.5",
+      "matplotlib": "3.11.2",
+      "seaborn": "0.13.2",
+      "plotly": "7.2.0",
+      "kaleido": "installed"
+    },
+    "repeats": 5,
+    "warmup": 1
+  },
+  "workloads": [
+    {
+      "id": "line_100k_svg",
+      "title": "100k-Point Line (SVG)",
+      "unit": "ms",
+      "canvas": "820x460"
+    },
+    {
+      "id": "scatter_25k_svg",
+      "title": "25k-Point Scatter (SVG)",
+      "unit": "ms",
+      "canvas": "820x460"
+    },
+    {
+      "id": "bar_multi_svg",
+      "title": "Multi-Series Bar 12x4 (SVG)",
+      "unit": "ms",
+      "canvas": "820x460"
+    },
+    {
+      "id": "heatmap_svg",
+      "title": "20x20 Matrix Heatmap (SVG)",
+      "unit": "ms",
+      "canvas": "820x460"
+    },
+    {
+      "id": "subplots_dashboard_svg",
+      "title": "2x2 Dashboard Subplots (SVG)",
+      "unit": "ms",
+      "canvas": "960x640"
+    },
+    {
+      "id": "line_10k_png",
+      "title": "10k-Point Line (PNG)",
+      "unit": "ms",
+      "canvas": "820x460"
+    },
+    {
+      "id": "scatter_10k_png",
+      "title": "10k-Point Scatter (PNG)",
+      "unit": "ms",
+      "canvas": "820x460"
+    }
+  ],
+  "engines": {
+    "up.plot": {
+      "label": "up.plot (-O3)",
+      "workloads": {
+        "line_100k_svg": {
+          "median_ms": 12.486,
+          "min_ms": 12.311,
+          "max_ms": 13.364,
+          "bytes": 1399681,
+          "valid": true,
+          "runs_ms": [
+            13.364,
+            12.619,
+            12.311,
+            12.467,
+            12.486
+          ]
+        },
+        "scatter_25k_svg": {
+          "median_ms": 2.461,
+          "min_ms": 2.377,
+          "max_ms": 2.684,
+          "bytes": 1001792,
+          "valid": true,
+          "runs_ms": [
+            2.575,
+            2.684,
+            2.419,
+            2.461,
+            2.377
+          ]
+        },
+        "bar_multi_svg": {
+          "median_ms": 0.291,
+          "min_ms": 0.282,
+          "max_ms": 0.307,
+          "bytes": 14445,
+          "valid": true,
+          "runs_ms": [
+            0.302,
+            0.282,
+            0.287,
+            0.307,
+            0.291
+          ]
+        },
+        "heatmap_svg": {
+          "median_ms": 1.701,
+          "min_ms": 1.673,
+          "max_ms": 1.731,
+          "bytes": 84260,
+          "valid": true,
+          "runs_ms": [
+            1.713,
+            1.731,
+            1.673,
+            1.674,
+            1.701
+          ]
+        },
+        "subplots_dashboard_svg": {
+          "median_ms": 7.572,
+          "min_ms": 7.466,
+          "max_ms": 7.698,
+          "bytes": 521061,
+          "valid": true,
+          "runs_ms": [
+            7.466,
+            7.698,
+            7.581,
+            7.572,
+            7.487
+          ]
+        },
+        "line_10k_png": {
+          "median_ms": 13.068,
+          "min_ms": 12.906,
+          "max_ms": 13.135,
+          "bytes": 50754,
+          "valid": true,
+          "runs_ms": [
+            13.135,
+            13.079,
+            12.906,
+            13.012,
+            13.068
+          ]
+        },
+        "scatter_10k_png": {
+          "median_ms": 25.236,
+          "min_ms": 24.961,
+          "max_ms": 26.699,
+          "bytes": 105665,
+          "valid": true,
+          "runs_ms": [
+            26.699,
+            26.495,
+            25.236,
+            25.143,
+            24.961
+          ]
+        }
+      },
+      "cold_start": {
+        "median_ms": 1.583,
+        "min_ms": 1.506,
+        "max_ms": 1.69,
+        "bytes": 18331,
+        "valid": true,
+        "runs_ms": [
+          1.602,
+          1.69,
+          1.583,
+          1.581,
+          1.506
+        ]
+      },
+      "peak_rss_mb": 11.84,
+      "suite_wall_ms": 395.048,
+      "valid": true
+    },
+    "rust_plotters": {
+      "label": "Rust plotters (--release)",
+      "workloads": {
+        "line_100k_svg": {
+          "median_ms": 8.772,
+          "min_ms": 8.75,
+          "max_ms": 8.792,
+          "bytes": 805352,
+          "valid": true,
+          "runs_ms": [
+            8.792,
+            8.75,
+            8.774,
+            8.756,
+            8.772
+          ]
+        },
+        "scatter_25k_svg": {
+          "median_ms": 11.068,
+          "min_ms": 10.95,
+          "max_ms": 11.576,
+          "bytes": 2320877,
+          "valid": true,
+          "runs_ms": [
+            11.491,
+            11.068,
+            11.576,
+            11.04,
+            10.95
+          ]
+        },
+        "bar_multi_svg": {
+          "median_ms": 0.146,
+          "min_ms": 0.142,
+          "max_ms": 0.157,
+          "bytes": 24229,
+          "valid": true,
+          "runs_ms": [
+            0.157,
+            0.144,
+            0.142,
+            0.154,
+            0.146
+          ]
+        },
+        "heatmap_svg": {
+          "median_ms": 0.268,
+          "min_ms": 0.263,
+          "max_ms": 0.276,
+          "bytes": 46708,
+          "valid": true,
+          "runs_ms": [
+            0.276,
+            0.27,
+            0.268,
+            0.263,
+            0.264
+          ]
+        },
+        "subplots_dashboard_svg": {
+          "median_ms": 1.566,
+          "min_ms": 1.556,
+          "max_ms": 1.592,
+          "bytes": 290761,
+          "valid": true,
+          "runs_ms": [
+            1.579,
+            1.592,
+            1.556,
+            1.566,
+            1.556
+          ]
+        },
+        "line_10k_png": {
+          "median_ms": 2.597,
+          "min_ms": 2.409,
+          "max_ms": 2.624,
+          "bytes": 118673,
+          "valid": true,
+          "runs_ms": [
+            2.624,
+            2.409,
+            2.597,
+            2.449,
+            2.614
+          ]
+        },
+        "scatter_10k_png": {
+          "median_ms": 7.676,
+          "min_ms": 7.617,
+          "max_ms": 8.097,
+          "bytes": 294460,
+          "valid": true,
+          "runs_ms": [
+            7.676,
+            8.097,
+            7.825,
+            7.648,
+            7.617
+          ]
+        }
+      },
+      "cold_start": {
+        "median_ms": 11.389,
+        "min_ms": 11.057,
+        "max_ms": 11.598,
+        "bytes": 34034,
+        "valid": true,
+        "runs_ms": [
+          11.057,
+          11.598,
+          11.389,
+          11.455,
+          11.273
+        ]
+      },
+      "peak_rss_mb": 13.59,
+      "suite_wall_ms": 236.819,
+      "valid": true
+    },
+    "matplotlib": {
+      "label": "Matplotlib (Agg/SVG)",
+      "workloads": {
+        "line_100k_svg": {
+          "median_ms": 42.277,
+          "min_ms": 42.218,
+          "max_ms": 44.76,
+          "bytes": 27598,
+          "valid": true,
+          "runs_ms": [
+            44.76,
+            42.274,
+            42.277,
+            42.218,
+            43.473
+          ]
+        },
+        "scatter_25k_svg": {
+          "median_ms": 254.433,
+          "min_ms": 253.47,
+          "max_ms": 256.791,
+          "bytes": 2254837,
+          "valid": true,
+          "runs_ms": [
+            254.433,
+            253.47,
+            256.791,
+            254.428,
+            256.472
+          ]
+        },
+        "bar_multi_svg": {
+          "median_ms": 85.925,
+          "min_ms": 85.179,
+          "max_ms": 132.81,
+          "bytes": 36845,
+          "valid": true,
+          "runs_ms": [
+            86.294,
+            85.925,
+            85.179,
+            132.81,
+            85.295
+          ]
+        },
+        "heatmap_svg": {
+          "median_ms": 80.739,
+          "min_ms": 79.798,
+          "max_ms": 83.044,
+          "bytes": 27925,
+          "valid": true,
+          "runs_ms": [
+            81.121,
+            79.798,
+            83.044,
+            79.854,
+            80.739
+          ]
+        },
+        "subplots_dashboard_svg": {
+          "median_ms": 168.393,
+          "min_ms": 166.001,
+          "max_ms": 242.852,
+          "bytes": 233433,
+          "valid": true,
+          "runs_ms": [
+            166.001,
+            242.852,
+            168.425,
+            168.393,
+            167.034
+          ]
+        },
+        "line_10k_png": {
+          "median_ms": 57.481,
+          "min_ms": 57.375,
+          "max_ms": 59.682,
+          "bytes": 53709,
+          "valid": true,
+          "runs_ms": [
+            57.375,
+            59.682,
+            58.571,
+            57.481,
+            57.375
+          ]
+        },
+        "scatter_10k_png": {
+          "median_ms": 60.864,
+          "min_ms": 60.183,
+          "max_ms": 63.116,
+          "bytes": 35295,
+          "valid": true,
+          "runs_ms": [
+            61.655,
+            60.367,
+            60.183,
+            63.116,
+            60.864
+          ]
+        }
+      },
+      "cold_start": {
+        "median_ms": 635.569,
+        "min_ms": 626.365,
+        "max_ms": 646.895,
+        "bytes": 27662,
+        "valid": true,
+        "runs_ms": [
+          626.365,
+          628.192,
+          646.895,
+          644.508,
+          635.569
+        ]
+      },
+      "peak_rss_mb": 107.49,
+      "suite_wall_ms": 5361.612,
+      "valid": true
+    },
+    "seaborn": {
+      "label": "Seaborn (Matplotlib)",
+      "workloads": {
+        "line_100k_svg": {
+          "median_ms": 90.735,
+          "min_ms": 86.349,
+          "max_ms": 136.935,
+          "bytes": 27905,
+          "valid": true,
+          "runs_ms": [
+            90.735,
+            136.935,
+            90.21,
+            90.823,
+            86.349
+          ]
+        },
+        "scatter_25k_svg": {
+          "median_ms": 275.564,
+          "min_ms": 274.083,
+          "max_ms": 277.277,
+          "bytes": 2255144,
+          "valid": true,
+          "runs_ms": [
+            274.083,
+            274.781,
+            275.564,
+            275.84,
+            277.277
+          ]
+        },
+        "bar_multi_svg": {
+          "median_ms": 136.161,
+          "min_ms": 135.352,
+          "max_ms": 139.36,
+          "bytes": 37844,
+          "valid": true,
+          "runs_ms": [
+            139.36,
+            135.352,
+            136.074,
+            136.161,
+            137.058
+          ]
+        },
+        "heatmap_svg": {
+          "median_ms": 210.024,
+          "min_ms": 206.442,
+          "max_ms": 211.083,
+          "bytes": 101733,
+          "valid": true,
+          "runs_ms": [
+            210.41,
+            211.083,
+            210.024,
+            207.324,
+            206.442
+          ]
+        },
+        "subplots_dashboard_svg": {
+          "median_ms": 353.64,
+          "min_ms": 348.782,
+          "max_ms": 487.954,
+          "bytes": 255542,
+          "valid": true,
+          "runs_ms": [
+            487.954,
+            353.64,
+            348.782,
+            354.811,
+            352.582
+          ]
+        },
+        "line_10k_png": {
+          "median_ms": 74.701,
+          "min_ms": 72.98,
+          "max_ms": 76.65,
+          "bytes": 58604,
+          "valid": true,
+          "runs_ms": [
+            74.773,
+            74.478,
+            74.701,
+            76.65,
+            72.98
+          ]
+        },
+        "scatter_10k_png": {
+          "median_ms": 77.32,
+          "min_ms": 74.528,
+          "max_ms": 77.897,
+          "bytes": 45617,
+          "valid": true,
+          "runs_ms": [
+            77.897,
+            77.287,
+            77.32,
+            77.786,
+            74.528
+          ]
+        }
+      },
+      "cold_start": {
+        "median_ms": 983.966,
+        "min_ms": 967.444,
+        "max_ms": 1049.796,
+        "bytes": 28105,
+        "valid": true,
+        "runs_ms": [
+          967.444,
+          983.966,
+          974.942,
+          1049.796,
+          1005.821
+        ]
+      },
+      "peak_rss_mb": 219.32,
+      "suite_wall_ms": 8775.314,
+      "valid": true
+    },
+    "plotly_kaleido": {
+      "label": "Plotly + Kaleido",
+      "workloads": {
+        "line_100k_svg": {
+          "median_ms": 1835.562,
+          "min_ms": 1814.54,
+          "max_ms": 1848.535,
+          "bytes": 16575,
+          "valid": true,
+          "runs_ms": [
+            1848.499,
+            1814.54,
+            1835.562,
+            1848.535,
+            1835.027
+          ]
+        },
+        "scatter_25k_svg": {
+          "median_ms": 2808.752,
+          "min_ms": 2804.134,
+          "max_ms": 2834.506,
+          "bytes": 4440339,
+          "valid": true,
+          "runs_ms": [
+            2834.506,
+            2804.134,
+            2808.182,
+            2813.515,
+            2808.752
+          ]
+        },
+        "bar_multi_svg": {
+          "median_ms": 1653.112,
+          "min_ms": 1635.355,
+          "max_ms": 1675.785,
+          "bytes": 22767,
+          "valid": true,
+          "runs_ms": [
+            1653.112,
+            1675.785,
+            1654.064,
+            1646.747,
+            1635.355
+          ]
+        },
+        "heatmap_svg": {
+          "median_ms": 1683.555,
+          "min_ms": 1660.091,
+          "max_ms": 1755.932,
+          "bytes": 10611,
+          "valid": true,
+          "runs_ms": [
+            1755.932,
+            1675.244,
+            1683.555,
+            1660.091,
+            1688.251
+          ]
+        },
+        "subplots_dashboard_svg": {
+          "median_ms": 1829.206,
+          "min_ms": 1819.436,
+          "max_ms": 1848.325,
+          "bytes": 415082,
+          "valid": true,
+          "runs_ms": [
+            1838.438,
+            1819.436,
+            1826.838,
+            1829.206,
+            1848.325
+          ]
+        },
+        "line_10k_png": {
+          "median_ms": 1687.595,
+          "min_ms": 1679.398,
+          "max_ms": 1710.431,
+          "bytes": 67644,
+          "valid": true,
+          "runs_ms": [
+            1679.398,
+            1710.431,
+            1684.812,
+            1687.595,
+            1701.87
+          ]
+        },
+        "scatter_10k_png": {
+          "median_ms": 2178.946,
+          "min_ms": 2143.352,
+          "max_ms": 2187.303,
+          "bytes": 174105,
+          "valid": true,
+          "runs_ms": [
+            2187.303,
+            2169.71,
+            2185.606,
+            2178.946,
+            2143.352
+          ]
+        }
+      },
+      "cold_start": {
+        "median_ms": 2001.386,
+        "min_ms": 1976.442,
+        "max_ms": 2023.528,
+        "bytes": 10096,
+        "valid": true,
+        "runs_ms": [
+          2001.386,
+          1976.442,
+          1985.449,
+          2015.223,
+          2023.528
+        ]
+      },
+      "peak_rss_mb": 192.96,
+      "suite_wall_ms": 84472.129,
+      "valid": true
+    }
+  },
+  "all_valid": true
+}

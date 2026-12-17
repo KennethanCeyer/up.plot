@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { BENCH_ENV, BENCH_META, BENCH_SUITES } from '../data/benchmarks.upx'
+
+func fmtMetric(val, unit) {
+    if unit === "MB" { return val.toFixed(1) + " MB" }
+    if val < 10 { return val.toFixed(2) + " ms" }
+    if val < 100 { return val.toFixed(1) + " ms" }
+    return Math.round(val).toLocaleString() + " ms"
+}
+
+export func BenchmarkChart() {
+    const [activeId, setActiveId] = useState(BENCH_SUITES[0].id)
+    const [showEnv, setShowEnv] = useState(false)
+
+    let suite = BENCH_SUITES[0]
+    for (let i = 0; i < BENCH_SUITES.length; i = i + 1) {
+        if BENCH_SUITES[i].id === activeId {
+            suite = BENCH_SUITES[i]
+            break
+        }
+    }
+
+    const sorted = suite.rows.slice().sort((a, b) => a.value - b.value)
+    let maxVal = 0.0001
+    let upVal = 0
+    for (let i = 0; i < sorted.length; i = i + 1) {
+        if sorted[i].value > maxVal { maxVal = sorted[i].value }
+        if sorted[i].highlight { upVal = sorted[i].value }
+    }
+
+    return (
+        <div className="bench-panel-wrap">
+            <div className="studio-tabs" role="tablist" aria-label="Benchmark workloads">
+                {BENCH_SUITES.map((s) => (
+                    <button
+                        key={s.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={s.id === suite.id}
+                        className={s.id === suite.id ? "studio-pill active" : "studio-pill"}
+                        onClick={() => setActiveId(s.id)}
+                    >
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+
+            <div className="card bench-card">
+                <div className="bench-head">
+                    <div>
+                        <h3 className="bench-title">{suite.title}</h3>
+                        <p className="bench-sub">
+                            GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.vcpus} vCPU) · Warmup + median of {BENCH_ENV.repeats} runs · Verified outputs
+                        </p>
+                    </div>
+                    <div className="bench-actions">
+                        <button type="button" className="studio-pill" onClick={() => setShowEnv((v) => !v)}>
+                            {showEnv ? "Hide Hardware" : "n2-standard-8 Specs"}
+                        </button>
+                        <a href={BENCH_META.sourceUrl} target="_blank" rel="noopener noreferrer" className="studio-pill" style={{ textDecoration: "none" }}>
+                            Harness Source
+                        </a>
+                    </div>
+                </div>
+
+                <div className="bench-rows">
+                    {sorted.map((row) => {
+                        const pct = Math.max(2, Math.round((row.value / maxVal) * 100))
+                        let ratioText = ""
+                        if !row.highlight && upVal > 0 {
+                            const rel = row.value / upVal
+                            if rel >= 1.05 {
+                                ratioText = rel >= 10 ? Math.round(rel) + "x slower" : rel.toFixed(1) + "x slower"
+                            } else if rel <= 0.95 {
+                                ratioText = (1 / rel).toFixed(1) + "x faster"
+                            } else {
+                                ratioText = "~1.0x"
+                            }
+                        }
+                        return (
+                            <div key={row.lang} className={row.highlight ? "bench-row is-highlight" : "bench-row"}>
+                                <span className="bench-lang">{row.lang}</span>
+                                <div className="bench-track">
+                                    <div className={row.highlight ? "bench-fill is-up" : "bench-fill"} style={{ width: pct + "%" }} />
+                                </div>
+                                <span className="bench-val">
+                                    {fmtMetric(row.value, suite.unit)}
+                                    {ratioText !== "" && <span className="bench-ratio">{ratioText}</span>}
+                                </span>
+                            </div>
+                        )
+                    })}
+                </div>
+
+                <p className="bench-note">{suite.note}</p>
+
+                {showEnv && (
+                    <div className="bench-env-box">
+                        <div>Machine: GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone}, {BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</div>
+                        <div>CPU: {BENCH_ENV.cpu} | OS: {BENCH_ENV.os} | Kernel: {BENCH_ENV.kernel}</div>
+                        <div>Engines: {BENCH_ENV.versions.up}; {BENCH_ENV.versions.rust}; {BENCH_ENV.versions.matplotlib}; {BENCH_ENV.versions.seaborn}; {BENCH_ENV.versions.plotly}</div>
+                        <div>Methodology: {BENCH_ENV.methodology}</div>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}

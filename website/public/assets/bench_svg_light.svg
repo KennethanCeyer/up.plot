@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="up.plot vs Peer Libraries — Vector SVG Rendering">
+<rect width="960" height="560" rx="12" fill="#ffffff" stroke="#eaeaea" stroke-width="1" />
+<text x="22" y="34" fill="#101216" font-family="'Gilroy', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="600" letter-spacing="-0.02em">up.plot vs Peer Libraries — Vector SVG Rendering</text>
+<text x="22" y="54" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">GCP n2-standard-8 (Intel Ice Lake, 8 vCPU) · Warmup + median of 5 runs · Output verified</text>
+<rect x="22.0" y="74.0" width="450.0" height="211.0" rx="10" fill="#fafafa" stroke="#eaeaea" stroke-width="1" />
+<text x="38.0" y="100.0" fill="#101216" font-family="'Gilroy', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600">100k-Point Line (SVG)</text>
+<text x="456.0" y="99.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">820x460</text>
+<text x="150.0" y="140.6" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">up.plot (-O3)</text>
+<rect x="160.0" y="128.6" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="128.6" width="4.0" height="16.9" rx="4" fill="#2563eb" />
+<text x="376.0" y="140.6" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">12.5 ms</text>
+<text x="150.0" y="170.8" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Rust plotters</text>
+<rect x="160.0" y="158.8" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="158.8" width="4.0" height="16.9" rx="4" fill="#059669" />
+<text x="376.0" y="170.8" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">8.77 ms</text>
+<text x="150.0" y="201.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Matplotlib</text>
+<rect x="160.0" y="189.0" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="189.0" width="4.8" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="376.0" y="201.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">42.3 ms</text>
+<text x="150.0" y="231.2" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Seaborn</text>
+<rect x="160.0" y="219.2" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="219.2" width="10.3" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="376.0" y="231.2" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">90.7 ms</text>
+<text x="150.0" y="261.4" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Plotly + Kaleido</text>
+<rect x="160.0" y="249.4" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="249.4" width="208.0" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="376.0" y="261.4" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">1,836 ms</text>
+<rect x="488.0" y="74.0" width="450.0" height="211.0" rx="10" fill="#fafafa" stroke="#eaeaea" stroke-width="1" />
+<text x="504.0" y="100.0" fill="#101216" font-family="'Gilroy', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600">25k-Point Scatter (SVG)</text>
+<text x="922.0" y="99.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">820x460</text>
+<text x="616.0" y="140.6" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">up.plot (-O3)</text>
+<rect x="626.0" y="128.6" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="128.6" width="4.0" height="16.9" rx="4" fill="#2563eb" />
+<text x="842.0" y="140.6" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">2.46 ms</text>
+<text x="616.0" y="170.8" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Rust plotters</text>
+<rect x="626.0" y="158.8" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="158.8" width="4.0" height="16.9" rx="4" fill="#059669" />
+<text x="842.0" y="170.8" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">11.1 ms</text>
+<text x="616.0" y="201.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Matplotlib</text>
+<rect x="626.0" y="189.0" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="189.0" width="18.8" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="842.0" y="201.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">254 ms</text>
+<text x="616.0" y="231.2" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Seaborn</text>
+<rect x="626.0" y="219.2" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="219.2" width="20.4" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="842.0" y="231.2" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">276 ms</text>
+<text x="616.0" y="261.4" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Plotly + Kaleido</text>
+<rect x="626.0" y="249.4" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="249.4" width="208.0" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="842.0" y="261.4" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">2,809 ms</text>
+<rect x="22.0" y="301.0" width="450.0" height="211.0" rx="10" fill="#fafafa" stroke="#eaeaea" stroke-width="1" />
+<text x="38.0" y="327.0" fill="#101216" font-family="'Gilroy', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600">20x20 Matrix Heatmap (SVG)</text>
+<text x="456.0" y="326.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">820x460</text>
+<text x="150.0" y="367.6" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">up.plot (-O3)</text>
+<rect x="160.0" y="355.6" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="355.6" width="4.0" height="16.9" rx="4" fill="#2563eb" />
+<text x="376.0" y="367.6" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">1.70 ms</text>
+<text x="150.0" y="397.8" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Rust plotters</text>
+<rect x="160.0" y="385.8" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="385.8" width="4.0" height="16.9" rx="4" fill="#059669" />
+<text x="376.0" y="397.8" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">0.27 ms</text>
+<text x="150.0" y="428.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Matplotlib</text>
+<rect x="160.0" y="416.0" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="416.0" width="10.0" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="376.0" y="428.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">80.7 ms</text>
+<text x="150.0" y="458.2" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Seaborn</text>
+<rect x="160.0" y="446.2" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="446.2" width="25.9" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="376.0" y="458.2" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">210 ms</text>
+<text x="150.0" y="488.4" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Plotly + Kaleido</text>
+<rect x="160.0" y="476.4" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="160.0" y="476.4" width="208.0" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="376.0" y="488.4" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">1,684 ms</text>
+<rect x="488.0" y="301.0" width="450.0" height="211.0" rx="10" fill="#fafafa" stroke="#eaeaea" stroke-width="1" />
+<text x="504.0" y="327.0" fill="#101216" font-family="'Gilroy', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="13.5" font-weight="600">2x2 Dashboard Subplots (SVG)</text>
+<text x="922.0" y="326.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">960x640</text>
+<text x="616.0" y="367.6" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">up.plot (-O3)</text>
+<rect x="626.0" y="355.6" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="355.6" width="4.0" height="16.9" rx="4" fill="#2563eb" />
+<text x="842.0" y="367.6" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">7.57 ms</text>
+<text x="616.0" y="397.8" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Rust plotters</text>
+<rect x="626.0" y="385.8" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="385.8" width="4.0" height="16.9" rx="4" fill="#059669" />
+<text x="842.0" y="397.8" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">1.57 ms</text>
+<text x="616.0" y="428.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Matplotlib</text>
+<rect x="626.0" y="416.0" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="416.0" width="19.1" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="842.0" y="428.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">168 ms</text>
+<text x="616.0" y="458.2" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Seaborn</text>
+<rect x="626.0" y="446.2" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="446.2" width="40.2" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="842.0" y="458.2" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">354 ms</text>
+<text x="616.0" y="488.4" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">Plotly + Kaleido</text>
+<rect x="626.0" y="476.4" width="208.0" height="16.9" rx="4" fill="#f4f4f5" />
+<rect x="626.0" y="476.4" width="208.0" height="16.9" rx="4" fill="#a1a1aa" />
+<text x="842.0" y="488.4" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="400">1,829 ms</text>
+<rect x="22" y="539" width="9" height="9" rx="2.5" fill="#2563eb" /><text x="36" y="548" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">up.plot (-O3)</text><rect x="136" y="539" width="9" height="9" rx="2.5" fill="#059669" /><text x="150" y="548" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Rust plotters (--release)</text><rect x="320" y="539" width="9" height="9" rx="2.5" fill="#a1a1aa" /><text x="334" y="548" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Python peers (Matplotlib, Seaborn, Plotly+Kaleido)</text><text x="938" y="548" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Linear scale · Lower is better</text>
+</svg>

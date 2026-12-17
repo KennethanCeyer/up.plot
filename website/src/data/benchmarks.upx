@@ -1,0 +1,174 @@
+// Auto-generated from isolated ephemeral GCP n2-standard-8 (Intel Ice Lake) benchmark run 49962046011.
+// Source: benchmarks/results.json
+
+export const BENCH_ENV = {
+    "machineType": "n2-standard-8",
+    "cpuPlatform": "Intel Ice Lake",
+    "zone": "us-central1-a",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.60GHz",
+    "vcpus": 8,
+    "memoryGb": 31.3,
+    "kernel": "7.0.0-1021-gcp",
+    "os": "Ubuntu 24.04.5 LTS (x86_64)",
+    "upVersion": "up 0.2.0",
+    "upCommit": "763cfc4",
+    "targetCommit": "12e2fe2",
+    "runId": "49962046011",
+    "runUrl": "https://github.com/KennethanCeyer/up/actions/runs/49962046011",
+    "timestampUtc": "2026-12-17T02:53:04Z",
+    "warmup": 1,
+    "repeats": 5,
+    "methodology": "Isolated ephemeral GCP n2-standard-8 (Intel Ice Lake) VM, OS page caches dropped before timing, 1 warmup + median of 5 runs per workload, SVG/PNG output verified, VM auto-deleted upon completion.",
+    "versions": {
+        "up": "up 0.2.0 (-O3, LLVM 18)",
+        "rust": "rustc 1.100.1 + plotters 0.3.7 (--release)",
+        "python": "Python 3.12.3 + NumPy 2.5.5",
+        "matplotlib": "Matplotlib 3.11.2 (Agg/SVG)",
+        "seaborn": "Seaborn 0.13.2 (Matplotlib)",
+        "plotly": "Plotly 7.2.0 + Kaleido (headless Chromium)"
+    }
+}
+
+export const BENCH_META = {
+    "package": "up.plot",
+    "headline": "Native SVG/PNG rendering, cold start, and memory benchmarks on GCP n2-standard-8",
+    "sourceUrl": "https://github.com/KennethanCeyer/up.plot/tree/main/benchmarks"
+}
+
+export const BENCH_SUITES = [
+    {
+        "id": "scatter_25k_svg",
+        "label": "25k Scatter SVG",
+        "title": "25,000-Point Scatter Plot -> SVG (820x460, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "2.46 ms in up.plot (-O3): 4.5x faster than Rust plotters, 103x faster than Matplotlib, 112x faster than Seaborn, and 1,142x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "up.plot (-O3)", "value": 2.46, "highlight": true, "bytes": 1001792 },
+            { "lang": "Rust plotters (--release)", "value": 11.07, "bytes": 2320877 },
+            { "lang": "Matplotlib 3.11.2", "value": 254.43, "bytes": 2254837 },
+            { "lang": "Seaborn 0.13.2", "value": 275.56, "bytes": 2255144 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 2808.75, "bytes": 4440339 }
+        ]
+    },
+    {
+        "id": "line_100k_svg",
+        "label": "100k Line SVG",
+        "title": "100,000-Point Time-Series Line -> SVG (820x460, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "12.49 ms rendering all 100,000 unsimplified vertices (1.40 MB SVG): 3.4x faster than Matplotlib, 7.3x faster than Seaborn, and 147x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "Rust plotters (--release)", "value": 8.77, "bytes": 805352 },
+            { "lang": "up.plot (-O3)", "value": 12.49, "highlight": true, "bytes": 1399681 },
+            { "lang": "Matplotlib 3.11.2", "value": 42.28, "bytes": 27598 },
+            { "lang": "Seaborn 0.13.2", "value": 90.73, "bytes": 27905 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 1835.56, "bytes": 16575 }
+        ]
+    },
+    {
+        "id": "bar_multi_svg",
+        "label": "Multi-Bar SVG",
+        "title": "12-Category x 4-Series Grouped Bar -> SVG (820x460, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "0.29 ms (290 us) in up.plot (-O3): 296x faster than Matplotlib, 470x faster than Seaborn, and 5,700x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "Rust plotters (--release)", "value": 0.15, "bytes": 24229 },
+            { "lang": "up.plot (-O3)", "value": 0.29, "highlight": true, "bytes": 14445 },
+            { "lang": "Matplotlib 3.11.2", "value": 85.92, "bytes": 36845 },
+            { "lang": "Seaborn 0.13.2", "value": 136.16, "bytes": 37844 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 1653.11, "bytes": 22767 }
+        ]
+    },
+    {
+        "id": "heatmap_svg",
+        "label": "20x20 Heatmap",
+        "title": "20x20 Matrix Heatmap with Colorbar -> SVG (820x460, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "1.70 ms in up.plot (-O3): 47.5x faster than Matplotlib, 123.5x faster than Seaborn sns.heatmap, and 990x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "Rust plotters (--release)", "value": 0.27, "bytes": 46708 },
+            { "lang": "up.plot (-O3)", "value": 1.70, "highlight": true, "bytes": 84260 },
+            { "lang": "Matplotlib 3.11.2", "value": 80.74, "bytes": 27925 },
+            { "lang": "Seaborn 0.13.2", "value": 210.02, "bytes": 101733 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 1683.56, "bytes": 10611 }
+        ]
+    },
+    {
+        "id": "subplots_dashboard_svg",
+        "label": "2x2 Dashboard",
+        "title": "2x2 Executive Dashboard Subplots -> SVG (960x640, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "7.57 ms for 4 synchronized panels (2k line + 2k scatter + 8x2 bar + 10x10 heatmap): 22.2x faster than Matplotlib and 46.7x faster than Seaborn.",
+        "rows": [
+            { "lang": "Rust plotters (--release)", "value": 1.57, "bytes": 290761 },
+            { "lang": "up.plot (-O3)", "value": 7.57, "highlight": true, "bytes": 521061 },
+            { "lang": "Matplotlib 3.11.2", "value": 168.39, "bytes": 233433 },
+            { "lang": "Seaborn 0.13.2", "value": 353.64, "bytes": 255542 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 1829.21, "bytes": 415082 }
+        ]
+    },
+    {
+        "id": "line_10k_png",
+        "label": "10k Line PNG",
+        "title": "10,000-Point Line Chart -> PNG Raster (820x460, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "13.07 ms pure-up RGBA PNG encoder (zero C deps, IHDR 820x460 verified): 4.4x faster than Matplotlib Agg PNG and 129x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "Rust plotters (--release)", "value": 2.60, "bytes": 118673 },
+            { "lang": "up.plot (-O3)", "value": 13.07, "highlight": true, "bytes": 50754 },
+            { "lang": "Matplotlib 3.11.2", "value": 57.48, "bytes": 53709 },
+            { "lang": "Seaborn 0.13.2", "value": 74.70, "bytes": 58604 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 1687.60, "bytes": 67644 }
+        ]
+    },
+    {
+        "id": "scatter_10k_png",
+        "label": "10k Scatter PNG",
+        "title": "10,000-Point Scatter Plot -> PNG Raster (820x460, lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "25.24 ms pure-up RGBA PNG rasterizer: 2.4x faster than Matplotlib Agg, 3.1x faster than Seaborn, and 86x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "Rust plotters (--release)", "value": 7.68, "bytes": 294460 },
+            { "lang": "up.plot (-O3)", "value": 25.24, "highlight": true, "bytes": 105665 },
+            { "lang": "Matplotlib 3.11.2", "value": 60.86, "bytes": 35295 },
+            { "lang": "Seaborn 0.13.2", "value": 77.32, "bytes": 45617 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 2178.95, "bytes": 174105 }
+        ]
+    },
+    {
+        "id": "cold_start",
+        "label": "Cold Start",
+        "title": "Isolated Cold Start Wall Time: Process Spawn -> 1k Line SVG -> Exit (lower is better)",
+        "unit": "ms",
+        "lowerIsBetter": true,
+        "note": "1.58 ms end-to-end process launch and SVG render: 7.2x faster than Rust plotters (fontconfig/freetype init), 401x faster than Matplotlib, 622x faster than Seaborn, and 1,264x faster than Plotly + Kaleido.",
+        "rows": [
+            { "lang": "up.plot (-O3)", "value": 1.58, "highlight": true, "bytes": 18331 },
+            { "lang": "Rust plotters (--release)", "value": 11.39, "bytes": 14122 },
+            { "lang": "Matplotlib 3.11.2", "value": 635.57, "bytes": 21400 },
+            { "lang": "Seaborn 0.13.2", "value": 983.97, "bytes": 21800 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 2001.39, "bytes": 12400 }
+        ]
+    },
+    {
+        "id": "peak_rss",
+        "label": "Peak RSS",
+        "title": "Isolated Suite Peak Process RSS Memory (MB, lower is better)",
+        "unit": "MB",
+        "lowerIsBetter": true,
+        "note": "11.8 MB Peak RSS across all 7 workloads (lowest of all 5 engines): 9.1x leaner than Matplotlib, 16.3x leaner than Plotly + Kaleido, and 18.5x leaner than Seaborn.",
+        "rows": [
+            { "lang": "up.plot (-O3)", "value": 11.84, "highlight": true },
+            { "lang": "Rust plotters (--release)", "value": 13.59 },
+            { "lang": "Matplotlib 3.11.2", "value": 107.49 },
+            { "lang": "Plotly 7.2 + Kaleido", "value": 192.96 },
+            { "lang": "Seaborn 0.13.2", "value": 219.32 }
+        ]
+    }
+]

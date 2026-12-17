@@ -390,3 +390,149 @@ html, body {
   margin: 14px 0 18px;
 }
 
+.bench-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.bench-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
+
+.bench-panel-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bench-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bench-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bench-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.bench-sub {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.bench-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bench-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bench-row {
+  display: grid;
+  grid-template-columns: 185px 1fr 165px;
+  gap: 12px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .bench-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}
+
+.bench-lang {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bench-row.is-highlight .bench-lang,
+.bench-row.is-highlight .bench-val {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.bench-track {
+  height: 16px;
+  border-radius: 4px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.bench-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--text-secondary);
+  opacity: 0.55;
+  transition: width 0.25s ease;
+}
+
+.bench-fill.is-up {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.bench-val {
+  text-align: right;
+  font-feature-settings: "tnum";
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.bench-ratio {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+}
+
+.bench-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.bench-env-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+

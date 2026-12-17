@@ -106,9 +106,36 @@ Every chart below was generated natively by `up.plot` in both Dark and Light des
 
 Supported 24 geometries: Line/Spline, Dashed Line, Gradient Area, Scatter, Bubble, Grouped Bar, Stacked Bar, Horizontal Bar, Histogram, Gaussian KDE, Tukey Boxplot, Mirrored Violin, Heatmap, Pie/Donut, Error Bar, Candlestick, Stock + Volume, Funnel, Range/Dumbbell, Polar Radar, Balanced Treemap, Hierarchical Tree, Directed Network Graph, Waterfall, World Choropleth Map, and Radial KPI Gauge — plus Dual-Axis Combos, Reference Lines, Multi-Panel `Subplots`, and `CustomMark` custom charts.
 
-## Peer Comparison and Benchmarks
+## Benchmarks (GCP `n2-standard-8`, Intel Ice Lake)
 
-See [docs/COMPARISON.md](./docs/COMPARISON.md) for the feature matrix against Matplotlib, Plotly, and Rust `plotters` and the isolated Google Cloud `n2-standard-8` benchmark harness (`benchmarks/run_n2.sh`).
+Measured head-to-head on an isolated ephemeral Google Cloud **`n2-standard-8`** VM (`Intel(R) Xeon(R) CPU @ 2.60GHz`, Intel Ice Lake, 8 vCPU, 31.3 GB RAM, Ubuntu 24.04.5 LTS, Linux `7.0.0-1021-gcp`, OS page caches dropped, 1 warmup + median of 5 runs, valid SVG/PNG output verified across all 5 engines — [CI Run #49962046011](https://github.com/KennethanCeyer/up/actions/runs/49962046011)):
+
+![up.plot vs Peer Libraries — Vector SVG Rendering](./docs/assets/bench_svg_dark.svg#gh-dark-mode-only)
+![up.plot vs Peer Libraries — Vector SVG Rendering](./docs/assets/bench_svg_light.svg#gh-light-mode-only)
+
+![up.plot vs Peer Libraries — PNG Export, Cold Start & Peak RSS](./docs/assets/bench_png_rss_dark.svg#gh-dark-mode-only)
+![up.plot vs Peer Libraries — PNG Export, Cold Start & Peak RSS](./docs/assets/bench_png_rss_light.svg#gh-light-mode-only)
+
+| Workload (Lower is better) | `up.plot` (`-O3`) | Rust `plotters` (`--release`) | Matplotlib `3.11.2` | Seaborn `0.13.2` | Plotly `7.2` + Kaleido | `up.plot` vs Matplotlib |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **100k-Point Line (SVG)** | **12.49 ms** | 8.77 ms | 42.28 ms | 90.73 ms | 1,835.56 ms | **3.4x faster** |
+| **25k-Point Scatter (SVG)** | **2.46 ms** | 11.07 ms | 254.43 ms | 275.56 ms | 2,808.75 ms | **103x faster** |
+| **Multi-Series Bar 12x4 (SVG)** | **0.29 ms** | 0.15 ms | 85.92 ms | 136.16 ms | 1,653.11 ms | **296x faster** |
+| **20x20 Matrix Heatmap (SVG)** | **1.70 ms** | 0.27 ms | 80.74 ms | 210.02 ms | 1,683.56 ms | **47.5x faster** |
+| **2x2 Dashboard Subplots (SVG)** | **7.57 ms** | 1.57 ms | 168.39 ms | 353.64 ms | 1,829.21 ms | **22.2x faster** |
+| **10k-Point Line (PNG 820x460)** | **13.07 ms** | 2.60 ms | 57.48 ms | 74.70 ms | 1,687.60 ms | **4.4x faster** |
+| **10k-Point Scatter (PNG 820x460)** | **25.24 ms** | 7.68 ms | 60.86 ms | 77.32 ms | 2,178.95 ms | **2.4x faster** |
+| **Cold Start (Spawn -> 1k SVG)** | **1.58 ms** | 11.39 ms | 635.57 ms | 983.97 ms | 2,001.39 ms | **401x faster** |
+| **Peak Process RSS (Isolated Suite)** | **11.8 MB** | 13.6 MB | 107.5 MB | 219.3 MB | 193.0 MB | **9.1x leaner** |
+
+Reproduce on an isolated ephemeral GCP `n2-standard-8` VM:
+
+```bash
+gh workflow run bench-n2-gcp.yml -R KennethanCeyer/up --ref main \
+  -f ref=main -f suite=repo -f target_repo=up.plot -f target_ref=main -f bench_profile=data-plot
+```
+
+See [docs/COMPARISON.md](./docs/COMPARISON.md), [benchmarks/results.json](./benchmarks/results.json), and [plot.uplang.dev/benchmarks](https://plot.uplang.dev/benchmarks) for full methodology, output byte verification, and interactive charts.
 
 ## Documentation
 

@@ -2,8 +2,8 @@
 
 export const REFERENCE_STATS = {
     "moduleCount": 8,
-    "totalSymbols": 158,
-    "documentedSymbols": 158,
+    "totalSymbols": 181,
+    "documentedSymbols": 181,
     "coveragePct": 100
 }
 
@@ -19,8 +19,8 @@ export const REFERENCE_MODULES = [
         "id": "theme",
         "file": "src/theme.up",
         "title": "Themes & Palettes",
-        "summary": "Dual Light/Dark colorblind-safe and monochrome themes plus RGB hex interpolation.",
-        "count": 15
+        "summary": "Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps.",
+        "count": 21
     },
     {
         "id": "scale",
@@ -40,29 +40,29 @@ export const REFERENCE_MODULES = [
         "id": "chart",
         "file": "src/chart.up",
         "title": "Figure, Subplots & Chart Layers",
-        "summary": "Chainable Figure builder supporting 22 chart geometries, dual axes, custom marks, animations, and multi-panel Subplots.",
-        "count": 88
+        "summary": "Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots.",
+        "count": 97
     },
     {
         "id": "advanced",
         "file": "src/advanced.up",
         "title": "Advanced & Custom Renderers",
-        "summary": "Specialized vector SVG renderers for funnel, range, radar, treemap, network graph, waterfall, worldmap, stock+volume, and CustomMark primitives.",
-        "count": 11
+        "summary": "Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives.",
+        "count": 14
     },
     {
         "id": "svg",
         "file": "src/svg.up",
         "title": "Vector SVG Renderer",
-        "summary": "High-DPI self-contained vector SVG renderer with responsive margins, legends, and annotations.",
-        "count": 7
+        "summary": "Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations.",
+        "count": 8
     },
     {
         "id": "export",
         "file": "src/export.up",
-        "title": "Exporters & Integration",
-        "summary": "Disk SVG/PNG/HTML exporters, upterm auto-detection, and upnote application/vnd.up.plot+json serialization.",
-        "count": 11
+        "title": "Exporters & Interactive Embeds",
+        "summary": "Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization.",
+        "count": 15
     }
 ]
 
@@ -187,11 +187,51 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "theme-hexluminance",
+        "module": "theme",
+        "moduleTitle": "Themes & Palettes",
+        "file": "src/theme.up",
+        "line": 54,
+        "kind": "func",
+        "name": "hexLuminance",
+        "signature": "func hexLuminance(hex: str) -> float",
+        "summary": "Compute perceived luminance in [0, 1] for a \"#RRGGBB\" hex color using Rec. 709 weights.",
+        "params": [
+            {
+                "name": "hex",
+                "desc": "Hex color string."
+            }
+        ],
+        "returns": "Perceived luminance in [0.0, 1.0].",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "theme-contrasttextcolor",
+        "module": "theme",
+        "moduleTitle": "Themes & Palettes",
+        "file": "src/theme.up",
+        "line": 63,
+        "kind": "func",
+        "name": "contrastTextColor",
+        "signature": "func contrastTextColor(bgHex: str) -> str",
+        "summary": "Pick a high-contrast foreground color (\"#ffffff\" or \"#101216\") for text placed over a filled hex color.",
+        "params": [
+            {
+                "name": "bgHex",
+                "desc": "Background fill hex color."
+            }
+        ],
+        "returns": "Readable ink hex color (\"#101216\" on light fills, \"#ffffff\" on dark fills).",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "theme-lerphexcolor",
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 56,
+        "line": 74,
         "kind": "func",
         "name": "lerpHexColor",
         "signature": "func lerpHexColor(c0: str, c1: str, t: float) -> str",
@@ -215,19 +255,43 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "theme-samplecolorramp",
+        "module": "theme",
+        "moduleTitle": "Themes & Palettes",
+        "file": "src/theme.up",
+        "line": 100,
+        "kind": "func",
+        "name": "sampleColorRamp",
+        "signature": "func sampleColorRamp(stops: List<str>, t: float) -> str",
+        "summary": "Sample a multi-stop color ramp cleanly at normalized position t in [0, 1].",
+        "params": [
+            {
+                "name": "stops",
+                "desc": "Ordered list of at least 2 hex stop colors."
+            },
+            {
+                "name": "t",
+                "desc": "Normalized scalar in [0, 1]."
+            }
+        ],
+        "returns": "Interpolated hex color string.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "theme-colormapcolor",
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 83,
+        "line": 120,
         "kind": "func",
         "name": "colormapColor",
         "signature": "func colormapColor(mapName: str, t: float, isDark: bool) -> str",
-        "summary": "Sample a sequential or diverging colormap at normalized position t in [0, 1].",
+        "summary": "Sample a calibrated perceptual sequential or diverging colormap at t in [0, 1].",
         "params": [
             {
                 "name": "mapName",
-                "desc": "Colormap name: \"slate\", \"ink\", \"sage\", or \"diverging\"."
+                "desc": "Colormap name: \"cobalt\" (or \"slate\"), \"ink\", \"emerald\" (or \"sage\"), \"amber\", or \"diverging\"."
             },
             {
                 "name": "t",
@@ -247,11 +311,11 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 113,
+        "line": 153,
         "kind": "class",
         "name": "PlotTheme",
         "signature": "class PlotTheme",
-        "summary": "Visual theme specification controlling background, typography, axes, gridlines, semantic tones, and series palette.",
+        "summary": "Visual theme specification controlling canvas, typography, axes, gridlines, semantic tones, and series palette.",
         "params": [],
         "returns": "",
         "example": "",
@@ -315,7 +379,7 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 143,
+        "line": 183,
         "kind": "method",
         "name": "PlotTheme.init",
         "signature": "func PlotTheme.init(name: str, bg: str, panelBg: str, fg: str, muted: str, grid: str, axis: str, border: str, positive: str, negative: str, palette: List<str>, fontFamily: str, monoFamily: str) -> PlotTheme",
@@ -323,7 +387,7 @@ export const REFERENCE_ITEMS = [
         "params": [
             {
                 "name": "name",
-                "desc": "Theme identifier (\"dark\", \"light\", \"mono-dark\", \"mono-light\", or custom)."
+                "desc": "Theme identifier (\"dark\", \"light\", \"mono-dark\", \"mono-light\", \"editorial-dark\", \"editorial-light\", or custom)."
             },
             {
                 "name": "bg",
@@ -331,7 +395,7 @@ export const REFERENCE_ITEMS = [
             },
             {
                 "name": "panelBg",
-                "desc": "Inner plot area background hex color."
+                "desc": "Subtle elevated surface hex color (tooltips, badges, secondary panels)."
             },
             {
                 "name": "fg",
@@ -343,23 +407,23 @@ export const REFERENCE_ITEMS = [
             },
             {
                 "name": "grid",
-                "desc": "Gridline stroke hex color."
+                "desc": "Hairline gridline stroke hex color."
             },
             {
                 "name": "axis",
-                "desc": "Axis line stroke hex color."
+                "desc": "Baseline axis line stroke hex color."
             },
             {
                 "name": "border",
-                "desc": "Frame border hex color."
+                "desc": "Card frame border hex color."
             },
             {
                 "name": "positive",
-                "desc": "Muted positive semantic color (for gains, up candles, positive deltas)."
+                "desc": "Semantic positive color (gains, bullish candles, upward deltas)."
             },
             {
                 "name": "negative",
-                "desc": "Muted negative semantic color (for losses, down candles, negative deltas)."
+                "desc": "Semantic negative color (losses, bearish candles, downward deltas)."
             },
             {
                 "name": "palette",
@@ -371,7 +435,7 @@ export const REFERENCE_ITEMS = [
             },
             {
                 "name": "monoFamily",
-                "desc": "Monospace font stack for numeric ticks and legends."
+                "desc": "Monospace font stack for tabular ticks and legends."
             }
         ],
         "returns": "",
@@ -383,7 +447,7 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 163,
+        "line": 203,
         "kind": "method",
         "name": "PlotTheme.seriesColor",
         "signature": "func PlotTheme.seriesColor(i: int) -> str",
@@ -403,7 +467,7 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 172,
+        "line": 212,
         "kind": "method",
         "name": "PlotTheme.isDark",
         "signature": "func PlotTheme.isDark() -> bool",
@@ -418,13 +482,13 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 180,
+        "line": 220,
         "kind": "func",
         "name": "themeDark",
         "signature": "func themeDark() -> PlotTheme",
-        "summary": "Return the default dark theme aligned with the uplang.dev flat minimalist design system.",
+        "summary": "Return the default dark theme locked to the wrapup v0.2.4 design system tokens.",
         "params": [],
-        "returns": "Dark PlotTheme with high-contrast monochrome primary and muted architectural accents.",
+        "returns": "Dark PlotTheme with pure black canvas, pure white primary anchor, and crisp modern accents.",
         "example": "",
         "fields": []
     },
@@ -433,13 +497,13 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 201,
+        "line": 241,
         "kind": "func",
         "name": "themeLight",
         "signature": "func themeLight() -> PlotTheme",
-        "summary": "Return the default light theme aligned with the uplang.dev flat minimalist design system.",
+        "summary": "Return the default light theme locked to the wrapup v0.2.4 design system tokens.",
         "params": [],
-        "returns": "Light PlotTheme with crisp ink primary and understated editorial accents.",
+        "returns": "Light PlotTheme with pure white canvas, deep ink primary anchor, and crisp Swiss accents.",
         "example": "",
         "fields": []
     },
@@ -448,7 +512,7 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 222,
+        "line": 262,
         "kind": "func",
         "name": "themeMonochromeDark",
         "signature": "func themeMonochromeDark() -> PlotTheme",
@@ -463,7 +527,7 @@ export const REFERENCE_ITEMS = [
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 243,
+        "line": 283,
         "kind": "func",
         "name": "themeMonochromeLight",
         "signature": "func themeMonochromeLight() -> PlotTheme",
@@ -474,11 +538,41 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "theme-themeeditorialdark",
+        "module": "theme",
+        "moduleTitle": "Themes & Palettes",
+        "file": "src/theme.up",
+        "line": 304,
+        "kind": "func",
+        "name": "themeEditorialDark",
+        "signature": "func themeEditorialDark() -> PlotTheme",
+        "summary": "Return a refined editorial dark theme inspired by financial and scientific publications.",
+        "params": [],
+        "returns": "Editorial dark PlotTheme with high-contrast zinc surfaces and curated mineral pigments.",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "theme-themeeditoriallight",
+        "module": "theme",
+        "moduleTitle": "Themes & Palettes",
+        "file": "src/theme.up",
+        "line": 325,
+        "kind": "func",
+        "name": "themeEditorialLight",
+        "signature": "func themeEditorialLight() -> PlotTheme",
+        "summary": "Return a refined editorial light theme with warm paper canvas and restrained mineral pigments.",
+        "params": [],
+        "returns": "Editorial light PlotTheme.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "theme-themecustom",
         "module": "theme",
         "moduleTitle": "Themes & Palettes",
         "file": "src/theme.up",
-        "line": 269,
+        "line": 351,
         "kind": "func",
         "name": "themeCustom",
         "signature": "func themeCustom(base: PlotTheme, name: str, bg: str, fg: str, palette: List<str>) -> PlotTheme",
@@ -506,6 +600,30 @@ export const REFERENCE_ITEMS = [
             }
         ],
         "returns": "Customized PlotTheme.",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "theme-themewithpalette",
+        "module": "theme",
+        "moduleTitle": "Themes & Palettes",
+        "file": "src/theme.up",
+        "line": 374,
+        "kind": "func",
+        "name": "themeWithPalette",
+        "signature": "func themeWithPalette(base: PlotTheme, palette: List<str>) -> PlotTheme",
+        "summary": "Return a copy of an existing PlotTheme with a custom series color palette.",
+        "params": [
+            {
+                "name": "base",
+                "desc": "Base theme to preserve canvas, borders, and typography from."
+            },
+            {
+                "name": "palette",
+                "desc": "Ordered list of custom series hex colors."
+            }
+        ],
+        "returns": "PlotTheme using the supplied palette.",
         "example": "",
         "fields": []
     },
@@ -1242,7 +1360,7 @@ export const REFERENCE_ITEMS = [
         "kind": "const",
         "name": "KIND_LINE",
         "signature": "const KIND_LINE: int = 0",
-        "summary": "Chart geometry kind: polyline.",
+        "summary": "Chart geometry kind: polyline or smooth spline.",
         "params": [],
         "returns": "",
         "example": "",
@@ -1257,7 +1375,7 @@ export const REFERENCE_ITEMS = [
         "kind": "const",
         "name": "KIND_AREA",
         "signature": "const KIND_AREA: int = 1",
-        "summary": "Chart geometry kind: filled area under a line.",
+        "summary": "Chart geometry kind: gradient-filled area under a line.",
         "params": [],
         "returns": "",
         "example": "",
@@ -1527,7 +1645,7 @@ export const REFERENCE_ITEMS = [
         "kind": "const",
         "name": "KIND_WORLDMAP",
         "signature": "const KIND_WORLDMAP: int = 19",
-        "summary": "Chart geometry kind: stylized world region choropleth map.",
+        "summary": "Chart geometry kind: detailed vector world region choropleth map.",
         "params": [],
         "returns": "",
         "example": "",
@@ -1564,11 +1682,41 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
-        "id": "chart-mark_rect",
+        "id": "chart-kind_tree",
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
         "line": 73,
+        "kind": "const",
+        "name": "KIND_TREE",
+        "signature": "const KIND_TREE: int = 22",
+        "summary": "Chart geometry kind: hierarchical node-link tree diagram.",
+        "params": [],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "chart-kind_gauge",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 76,
+        "kind": "const",
+        "name": "KIND_GAUGE",
+        "signature": "const KIND_GAUGE: int = 23",
+        "summary": "Chart geometry kind: radial semi-circular KPI gauge.",
+        "params": [],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "chart-mark_rect",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 79,
         "kind": "const",
         "name": "MARK_RECT",
         "signature": "const MARK_RECT: int = 0",
@@ -1583,7 +1731,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 76,
+        "line": 82,
         "kind": "const",
         "name": "MARK_CIRCLE",
         "signature": "const MARK_CIRCLE: int = 1",
@@ -1598,7 +1746,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 79,
+        "line": 85,
         "kind": "const",
         "name": "MARK_LINE",
         "signature": "const MARK_LINE: int = 2",
@@ -1613,7 +1761,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 82,
+        "line": 88,
         "kind": "const",
         "name": "MARK_PATH",
         "signature": "const MARK_PATH: int = 3",
@@ -1628,7 +1776,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 85,
+        "line": 91,
         "kind": "const",
         "name": "MARK_TEXT",
         "signature": "const MARK_TEXT: int = 4",
@@ -1643,7 +1791,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 88,
+        "line": 94,
         "kind": "class",
         "name": "PlotAnnotation",
         "signature": "class PlotAnnotation",
@@ -1671,7 +1819,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 98,
+        "line": 104,
         "kind": "method",
         "name": "PlotAnnotation.init",
         "signature": "func PlotAnnotation.init(x: float, y: float, text: str) -> PlotAnnotation",
@@ -1695,11 +1843,67 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "chart-referenceline",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 112,
+        "kind": "class",
+        "name": "ReferenceLine",
+        "signature": "class ReferenceLine",
+        "summary": "Horizontal reference threshold line drawn across a Cartesian plot area.",
+        "params": [],
+        "returns": "",
+        "example": "",
+        "fields": [
+            {
+                "name": "y",
+                "type": "float"
+            },
+            {
+                "name": "label",
+                "type": "str"
+            },
+            {
+                "name": "color",
+                "type": "str"
+            }
+        ]
+    },
+    {
+        "id": "chart-referenceline-init",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 122,
+        "kind": "method",
+        "name": "ReferenceLine.init",
+        "signature": "func ReferenceLine.init(y: float, label: str, color: str) -> ReferenceLine",
+        "summary": "Create a horizontal reference line at data value y.",
+        "params": [
+            {
+                "name": "y",
+                "desc": "Data-space Y value for the threshold line."
+            },
+            {
+                "name": "label",
+                "desc": "Short caption displayed at the right edge."
+            },
+            {
+                "name": "color",
+                "desc": "Optional hex color (empty uses theme muted ink)."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "chart-custommark",
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 106,
+        "line": 130,
         "kind": "class",
         "name": "CustomMark",
         "signature": "class CustomMark",
@@ -1767,7 +1971,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 136,
+        "line": 160,
         "kind": "method",
         "name": "CustomMark.init",
         "signature": "func CustomMark.init(kind: int, x1: float, y1: float, x2: float, y2: float, radius: float, fill: str, stroke: str, strokeWidth: float, opacity: float, text: str, pathD: str, normalized: bool) -> CustomMark",
@@ -1795,7 +1999,7 @@ export const REFERENCE_ITEMS = [
             },
             {
                 "name": "radius",
-                "desc": "Circle radius or corner radius."
+                "desc": "Circle radius, font size, or corner radius."
             },
             {
                 "name": "fill",
@@ -1835,7 +2039,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 154,
+        "line": 178,
         "kind": "class",
         "name": "PlotSeries",
         "signature": "class PlotSeries",
@@ -1919,7 +2123,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 180,
+        "line": 204,
         "kind": "method",
         "name": "PlotSeries.init",
         "signature": "func PlotSeries.init(kind: int, label: str, xs: List<float>, ys: List<float>, color: str) -> PlotSeries",
@@ -1927,7 +2131,7 @@ export const REFERENCE_ITEMS = [
         "params": [
             {
                 "name": "kind",
-                "desc": "Geometry tag (KIND_LINE .. KIND_STACKED_BAR)."
+                "desc": "Geometry tag (KIND_LINE .. KIND_GAUGE)."
             },
             {
                 "name": "label",
@@ -1955,11 +2159,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 202,
+        "line": 226,
         "kind": "class",
         "name": "Figure",
         "signature": "class Figure",
-        "summary": "Top-level visualization Figure supporting 22 chart geometries, dual axes, animations, custom marks, and exporters.",
+        "summary": "Top-level visualization Figure supporting 24 chart geometries, dual axes, smooth curves, animations, custom marks, and exporters.",
         "params": [],
         "returns": "",
         "example": "",
@@ -2021,6 +2225,14 @@ export const REFERENCE_ITEMS = [
                 "type": "bool"
             },
             {
+                "name": "smooth",
+                "type": "bool"
+            },
+            {
+                "name": "showPoints",
+                "type": "bool"
+            },
+            {
                 "name": "donutRatio",
                 "type": "float"
             },
@@ -2045,6 +2257,10 @@ export const REFERENCE_ITEMS = [
                 "type": "List<PlotAnnotation>"
             },
             {
+                "name": "refLines",
+                "type": "List<ReferenceLine>"
+            },
+            {
                 "name": "customMarks",
                 "type": "List<CustomMark>"
             }
@@ -2055,7 +2271,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 229,
+        "line": 256,
         "kind": "method",
         "name": "Figure.init",
         "signature": "func Figure.init(width: int, height: int) -> Figure",
@@ -2079,7 +2295,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 257,
+        "line": 287,
         "kind": "method",
         "name": "Figure.setTitle",
         "signature": "func Figure.setTitle(t: str) -> Figure",
@@ -2099,7 +2315,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 266,
+        "line": 296,
         "kind": "method",
         "name": "Figure.setSubtitle",
         "signature": "func Figure.setSubtitle(s: str) -> Figure",
@@ -2119,7 +2335,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 275,
+        "line": 305,
         "kind": "method",
         "name": "Figure.setXLabel",
         "signature": "func Figure.setXLabel(lbl: str) -> Figure",
@@ -2139,7 +2355,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 284,
+        "line": 314,
         "kind": "method",
         "name": "Figure.setYLabel",
         "signature": "func Figure.setYLabel(lbl: str) -> Figure",
@@ -2159,7 +2375,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 293,
+        "line": 323,
         "kind": "method",
         "name": "Figure.setRightYLabel",
         "signature": "func Figure.setRightYLabel(lbl: str) -> Figure",
@@ -2179,11 +2395,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 302,
+        "line": 332,
         "kind": "method",
         "name": "Figure.setTheme",
         "signature": "func Figure.setTheme(th: PlotTheme) -> Figure",
-        "summary": "Apply a PlotTheme (for example themeDark() or themeLight()).",
+        "summary": "Apply a PlotTheme (for example themeDark(), themeLight(), or themeEditorialDark()).",
         "params": [
             {
                 "name": "th",
@@ -2199,11 +2415,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 311,
+        "line": 341,
         "kind": "method",
         "name": "Figure.setColormap",
         "signature": "func Figure.setColormap(name: str) -> Figure",
-        "summary": "Select a named colormap (\"slate\", \"ink\", \"sage\", \"diverging\") for heatmaps and choropleths.",
+        "summary": "Select a named colormap (\"cobalt\", \"ink\", \"emerald\", \"amber\", or \"diverging\") for heatmaps and choropleths.",
         "params": [
             {
                 "name": "name",
@@ -2219,7 +2435,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 320,
+        "line": 350,
         "kind": "method",
         "name": "Figure.setGrid",
         "signature": "func Figure.setGrid(on: bool) -> Figure",
@@ -2239,7 +2455,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 329,
+        "line": 359,
         "kind": "method",
         "name": "Figure.setLegend",
         "signature": "func Figure.setLegend(on: bool) -> Figure",
@@ -2259,11 +2475,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 338,
+        "line": 368,
         "kind": "method",
         "name": "Figure.setCellLabels",
         "signature": "func Figure.setCellLabels(on: bool) -> Figure",
-        "summary": "Toggle numeric value labels inside heatmap cells (disabled by default for clean density).",
+        "summary": "Toggle numeric value labels inside heatmap cells.",
         "params": [
             {
                 "name": "on",
@@ -2279,7 +2495,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 347,
+        "line": 377,
         "kind": "method",
         "name": "Figure.setLogY",
         "signature": "func Figure.setLogY(on: bool) -> Figure",
@@ -2299,11 +2515,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 356,
+        "line": 386,
         "kind": "method",
         "name": "Figure.setAnimated",
         "signature": "func Figure.setAnimated(on: bool) -> Figure",
-        "summary": "Enable pure-CSS entrance animations in exported SVG and interactive HTML.",
+        "summary": "Enable choreographed pure-CSS entrance animations in exported SVG and interactive HTML.",
         "params": [
             {
                 "name": "on",
@@ -2315,15 +2531,55 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "chart-figure-setsmooth",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 395,
+        "kind": "method",
+        "name": "Figure.setSmooth",
+        "signature": "func Figure.setSmooth(on: bool) -> Figure",
+        "summary": "Enable smooth cubic Bezier curve interpolation for line and area series.",
+        "params": [
+            {
+                "name": "on",
+                "desc": "Render smooth splines when true, straight segments when false."
+            }
+        ],
+        "returns": "This Figure for chaining.",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "chart-figure-setpoints",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 404,
+        "kind": "method",
+        "name": "Figure.setPoints",
+        "signature": "func Figure.setPoints(on: bool) -> Figure",
+        "summary": "Show haloed vertex dots along line and area series.",
+        "params": [
+            {
+                "name": "on",
+                "desc": "Render vertex markers when true."
+            }
+        ],
+        "returns": "This Figure for chaining.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "chart-figure-setcategories",
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 365,
+        "line": 413,
         "kind": "method",
         "name": "Figure.setCategories",
         "signature": "func Figure.setCategories(cats: List<str>) -> Figure",
-        "summary": "Set explicit category labels for categorical bar, range, or heatmap axes.",
+        "summary": "Set explicit category labels for categorical bar, stock, range, or heatmap axes.",
         "params": [
             {
                 "name": "cats",
@@ -2339,7 +2595,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 374,
+        "line": 422,
         "kind": "method",
         "name": "Figure.resolveColor",
         "signature": "func Figure.resolveColor(customColor: str) -> str",
@@ -2359,11 +2615,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 386,
+        "line": 434,
         "kind": "method",
         "name": "Figure.addLine",
         "signature": "func Figure.addLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure",
-        "summary": "Add a polyline series to the Figure.",
+        "summary": "Add a polyline or smooth spline series to the Figure.",
         "params": [
             {
                 "name": "label",
@@ -2391,7 +2647,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 399,
+        "line": 447,
         "kind": "method",
         "name": "Figure.addRightLine",
         "signature": "func Figure.addRightLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure",
@@ -2423,7 +2679,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 413,
+        "line": 461,
         "kind": "method",
         "name": "Figure.addDashedLine",
         "signature": "func Figure.addDashedLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure",
@@ -2455,11 +2711,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 427,
+        "line": 475,
         "kind": "method",
         "name": "Figure.addArea",
         "signature": "func Figure.addArea(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure",
-        "summary": "Add a filled area series under a curve.",
+        "summary": "Add a vertical-gradient filled area series under a curve.",
         "params": [
             {
                 "name": "label",
@@ -2487,7 +2743,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 441,
+        "line": 489,
         "kind": "method",
         "name": "Figure.addScatter",
         "signature": "func Figure.addScatter(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure",
@@ -2519,7 +2775,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 456,
+        "line": 504,
         "kind": "method",
         "name": "Figure.addBubble",
         "signature": "func Figure.addBubble(label: str, xs: List<float>, ys: List<float>, sizes: List<float>, color: str) -> Figure",
@@ -2555,7 +2811,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 471,
+        "line": 519,
         "kind": "method",
         "name": "Figure.addBar",
         "signature": "func Figure.addBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure",
@@ -2587,7 +2843,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 488,
+        "line": 536,
         "kind": "method",
         "name": "Figure.addStackedBar",
         "signature": "func Figure.addStackedBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure",
@@ -2619,7 +2875,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 505,
+        "line": 553,
         "kind": "method",
         "name": "Figure.addHorizontalBar",
         "signature": "func Figure.addHorizontalBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure",
@@ -2651,7 +2907,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 523,
+        "line": 571,
         "kind": "method",
         "name": "Figure.addHistogram",
         "signature": "func Figure.addHistogram(label: str, vals: List<float>, bins: int, density: bool, color: str) -> Figure",
@@ -2687,7 +2943,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 539,
+        "line": 587,
         "kind": "method",
         "name": "Figure.addKde",
         "signature": "func Figure.addKde(label: str, vals: List<float>, points: int, color: str) -> Figure",
@@ -2719,7 +2975,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 549,
+        "line": 597,
         "kind": "method",
         "name": "Figure.addBox",
         "signature": "func Figure.addBox(label: str, vals: List<float>) -> Figure",
@@ -2743,7 +2999,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 565,
+        "line": 613,
         "kind": "method",
         "name": "Figure.addViolin",
         "signature": "func Figure.addViolin(label: str, vals: List<float>, color: str) -> Figure",
@@ -2771,7 +3027,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 581,
+        "line": 629,
         "kind": "method",
         "name": "Figure.addHeatmap",
         "signature": "func Figure.addHeatmap(rowLabels: List<str>, colLabels: List<str>, values: List<float>) -> Figure",
@@ -2799,7 +3055,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 597,
+        "line": 645,
         "kind": "method",
         "name": "Figure.addPie",
         "signature": "func Figure.addPie(labels: List<str>, values: List<float>, donutRatio: float) -> Figure",
@@ -2815,7 +3071,7 @@ export const REFERENCE_ITEMS = [
             },
             {
                 "name": "donutRatio",
-                "desc": "Inner cutout radius fraction (0.0 for pie, 0.55 for donut)."
+                "desc": "Inner cutout radius fraction (0.0 for pie, 0.58 for donut)."
             }
         ],
         "returns": "This Figure for chaining.",
@@ -2827,7 +3083,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 614,
+        "line": 662,
         "kind": "method",
         "name": "Figure.addErrorBar",
         "signature": "func Figure.addErrorBar(label: str, xs: List<float>, ys: List<float>, errs: List<float>, color: str) -> Figure",
@@ -2863,7 +3119,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 629,
+        "line": 677,
         "kind": "method",
         "name": "Figure.addCandlestick",
         "signature": "func Figure.addCandlestick(label: str, opens: List<float>, highs: List<float>, lows: List<float>, closes: List<float>) -> Figure",
@@ -2899,7 +3155,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 650,
+        "line": 698,
         "kind": "method",
         "name": "Figure.addStock",
         "signature": "func Figure.addStock(label: str, opens: List<float>, highs: List<float>, lows: List<float>, closes: List<float>, volumes: List<float>) -> Figure",
@@ -2939,7 +3195,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 668,
+        "line": 716,
         "kind": "method",
         "name": "Figure.addFunnel",
         "signature": "func Figure.addFunnel(stages: List<str>, values: List<float>) -> Figure",
@@ -2963,7 +3219,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 684,
+        "line": 732,
         "kind": "method",
         "name": "Figure.addRange",
         "signature": "func Figure.addRange(label: str, cats: List<str>, lows: List<float>, highs: List<float>, color: str) -> Figure",
@@ -2999,7 +3255,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 699,
+        "line": 747,
         "kind": "method",
         "name": "Figure.addRadar",
         "signature": "func Figure.addRadar(label: str, axes: List<str>, values: List<float>, color: str) -> Figure",
@@ -3031,7 +3287,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 713,
+        "line": 761,
         "kind": "method",
         "name": "Figure.addTreemap",
         "signature": "func Figure.addTreemap(labels: List<str>, values: List<float>) -> Figure",
@@ -3051,15 +3307,43 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "chart-figure-addtree",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 775,
+        "kind": "method",
+        "name": "Figure.addTree",
+        "signature": "func Figure.addTree(labels: List<str>, parents: List<int>, values: List<float>) -> Figure",
+        "summary": "Add a hierarchical node-link tree diagram with smooth Bezier branches.",
+        "params": [
+            {
+                "name": "labels",
+                "desc": "Node captions ordered by index."
+            },
+            {
+                "name": "parents",
+                "desc": "Parent node index for each node (-1 for the root node)."
+            },
+            {
+                "name": "values",
+                "desc": "Optional numeric weights/metrics displayed on nodes."
+            }
+        ],
+        "returns": "This Figure for chaining.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "chart-figure-addgraph",
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 729,
+        "line": 793,
         "kind": "method",
         "name": "Figure.addGraph",
         "signature": "func Figure.addGraph(nodeLabels: List<str>, nodeXs: List<float>, nodeYs: List<float>, edgeFrom: List<float>, edgeTo: List<float>) -> Figure",
-        "summary": "Add a node-link network graph diagram.",
+        "summary": "Add a node-link network graph diagram with curved directed edges.",
         "params": [
             {
                 "name": "nodeLabels",
@@ -3091,7 +3375,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 744,
+        "line": 808,
         "kind": "method",
         "name": "Figure.addWaterfall",
         "signature": "func Figure.addWaterfall(labels: List<str>, deltas: List<float>) -> Figure",
@@ -3115,11 +3399,11 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 757,
+        "line": 821,
         "kind": "method",
         "name": "Figure.addWorldMap",
         "signature": "func Figure.addWorldMap(regionCodes: List<str>, values: List<float>) -> Figure",
-        "summary": "Add a clean vector world region choropleth map (\"NA\", \"SA\", \"EU\", \"AF\", \"AS\", \"OC\").",
+        "summary": "Add a detailed vector world region choropleth map (\"NA\", \"SA\", \"EU\", \"AF\", \"AS\", \"OC\").",
         "params": [
             {
                 "name": "regionCodes",
@@ -3135,15 +3419,51 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "chart-figure-addgauge",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 837,
+        "kind": "method",
+        "name": "Figure.addGauge",
+        "signature": "func Figure.addGauge(label: str, value: float, minVal: float, maxVal: float, target: float) -> Figure",
+        "summary": "Add a radial semi-circular KPI gauge with progress arc and optional target marker.",
+        "params": [
+            {
+                "name": "label",
+                "desc": "Metric caption shown below the numeric readout."
+            },
+            {
+                "name": "value",
+                "desc": "Current numeric KPI value."
+            },
+            {
+                "name": "minVal",
+                "desc": "Lower bound of the gauge scale."
+            },
+            {
+                "name": "maxVal",
+                "desc": "Upper bound of the gauge scale."
+            },
+            {
+                "name": "target",
+                "desc": "Target threshold value marked on the arc."
+            }
+        ],
+        "returns": "This Figure for chaining.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "chart-figure-addannotation",
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 771,
+        "line": 849,
         "kind": "method",
         "name": "Figure.addAnnotation",
         "signature": "func Figure.addAnnotation(x: float, y: float, text: str) -> Figure",
-        "summary": "Attach a text annotation callout at data coordinates (x, y).",
+        "summary": "Attach a text annotation callout badge at data coordinates (x, y).",
         "params": [
             {
                 "name": "x",
@@ -3163,11 +3483,39 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "chart-figure-addreferenceline",
+        "module": "chart",
+        "moduleTitle": "Figure, Subplots & Chart Layers",
+        "file": "src/chart.up",
+        "line": 860,
+        "kind": "method",
+        "name": "Figure.addReferenceLine",
+        "signature": "func Figure.addReferenceLine(y: float, label: str, color: str) -> Figure",
+        "summary": "Add a dashed horizontal reference line at data value y with an inline label pill.",
+        "params": [
+            {
+                "name": "y",
+                "desc": "Data-space Y threshold value."
+            },
+            {
+                "name": "label",
+                "desc": "Reference line label (for example \"SLA 99.5%\")."
+            },
+            {
+                "name": "color",
+                "desc": "Optional hex stroke color (empty uses theme positive/muted tone)."
+            }
+        ],
+        "returns": "This Figure for chaining.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "chart-figure-addcustomrect",
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 785,
+        "line": 874,
         "kind": "method",
         "name": "Figure.addCustomRect",
         "signature": "func Figure.addCustomRect(x: float, y: float, w: float, h: float, fill: str, stroke: str) -> Figure",
@@ -3207,7 +3555,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 798,
+        "line": 887,
         "kind": "method",
         "name": "Figure.addCustomCircle",
         "signature": "func Figure.addCustomCircle(cx: float, cy: float, r: float, fill: str, stroke: str) -> Figure",
@@ -3243,7 +3591,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 812,
+        "line": 901,
         "kind": "method",
         "name": "Figure.addCustomLine",
         "signature": "func Figure.addCustomLine(x1: float, y1: float, x2: float, y2: float, stroke: str, strokeWidth: float) -> Figure",
@@ -3283,7 +3631,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 824,
+        "line": 913,
         "kind": "method",
         "name": "Figure.addCustomPath",
         "signature": "func Figure.addCustomPath(pathD: str, fill: str, stroke: str, strokeWidth: float) -> Figure",
@@ -3315,7 +3663,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 836,
+        "line": 925,
         "kind": "method",
         "name": "Figure.addCustomText",
         "signature": "func Figure.addCustomText(x: float, y: float, text: str, color: str) -> Figure",
@@ -3347,7 +3695,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 843,
+        "line": 932,
         "kind": "class",
         "name": "Subplots",
         "signature": "class Subplots",
@@ -3391,7 +3739,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 858,
+        "line": 947,
         "kind": "method",
         "name": "Subplots.init",
         "signature": "func Subplots.init(rows: int, cols: int, width: int, height: int) -> Subplots",
@@ -3423,7 +3771,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 872,
+        "line": 961,
         "kind": "method",
         "name": "Subplots.setTitle",
         "signature": "func Subplots.setTitle(t: str) -> Subplots",
@@ -3443,7 +3791,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 881,
+        "line": 970,
         "kind": "method",
         "name": "Subplots.setTheme",
         "signature": "func Subplots.setTheme(th: PlotTheme) -> Subplots",
@@ -3463,7 +3811,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 890,
+        "line": 979,
         "kind": "method",
         "name": "Subplots.addPanel",
         "signature": "func Subplots.addPanel(fig: Figure) -> Subplots",
@@ -3483,7 +3831,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 899,
+        "line": 988,
         "kind": "func",
         "name": "figure",
         "signature": "func figure() -> Figure",
@@ -3498,7 +3846,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 908,
+        "line": 997,
         "kind": "func",
         "name": "figureSize",
         "signature": "func figureSize(width: int, height: int) -> Figure",
@@ -3522,7 +3870,7 @@ export const REFERENCE_ITEMS = [
         "module": "chart",
         "moduleTitle": "Figure, Subplots & Chart Layers",
         "file": "src/chart.up",
-        "line": 919,
+        "line": 1008,
         "kind": "func",
         "name": "subplots",
         "signature": "func subplots(rows: int, cols: int, width: int, height: int) -> Subplots",
@@ -3598,7 +3946,7 @@ export const REFERENCE_ITEMS = [
         "kind": "func",
         "name": "renderSvgFunnel",
         "signature": "func renderSvgFunnel(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a multi-stage conversion funnel Figure to SVG.",
+        "summary": "Render a multi-stage conversion funnel Figure to SVG with retention badges and WCAG contrast labels.",
         "params": [
             {
                 "name": "fig",
@@ -3618,11 +3966,11 @@ export const REFERENCE_ITEMS = [
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 73,
+        "line": 84,
         "kind": "func",
         "name": "renderSvgRange",
         "signature": "func renderSvgRange(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a horizontal range (dumbbell) chart Figure to SVG.",
+        "summary": "Render a horizontal range (dumbbell) chart Figure to SVG with value readouts and delta pills.",
         "params": [
             {
                 "name": "fig",
@@ -3642,11 +3990,11 @@ export const REFERENCE_ITEMS = [
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 132,
+        "line": 152,
         "kind": "func",
         "name": "renderSvgRadar",
         "signature": "func renderSvgRadar(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a polar radar / spider polygon Figure to SVG.",
+        "summary": "Render a polar radar / spider polygon Figure to SVG with ring scales and haloed vertex dots.",
         "params": [
             {
                 "name": "fig",
@@ -3662,15 +4010,71 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "advanced-advrendertreemaprange",
+        "module": "advanced",
+        "moduleTitle": "Advanced & Custom Renderers",
+        "file": "src/advanced.up",
+        "line": 248,
+        "kind": "func",
+        "name": "advRenderTreemapRange",
+        "signature": "func advRenderTreemapRange(fig: Figure, indices: List<int>, start: int, end: int, rx: float, ry: float, rw: float, rh: float, total: float, sb: StrBuf) -> nil",
+        "summary": "Recursively partition a sorted index range into weight-balanced treemap rectangles.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Source Figure."
+            },
+            {
+                "name": "indices",
+                "desc": "Item indices ordered descending by value."
+            },
+            {
+                "name": "start",
+                "desc": "Inclusive start index in indices."
+            },
+            {
+                "name": "end",
+                "desc": "Exclusive end index in indices."
+            },
+            {
+                "name": "rx",
+                "desc": "Rectangle X origin."
+            },
+            {
+                "name": "ry",
+                "desc": "Rectangle Y origin."
+            },
+            {
+                "name": "rw",
+                "desc": "Rectangle width."
+            },
+            {
+                "name": "rh",
+                "desc": "Rectangle height."
+            },
+            {
+                "name": "total",
+                "desc": "Sum of all positive tile weights."
+            },
+            {
+                "name": "sb",
+                "desc": "Output SVG string buffer."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "advanced-rendersvgtreemap",
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 199,
+        "line": 297,
         "kind": "func",
         "name": "renderSvgTreemap",
         "signature": "func renderSvgTreemap(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a proportional slice-and-dice treemap Figure to SVG.",
+        "summary": "Render a balanced binary-partition treemap Figure to SVG.",
         "params": [
             {
                 "name": "fig",
@@ -3686,15 +4090,39 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "advanced-rendersvgtree",
+        "module": "advanced",
+        "moduleTitle": "Advanced & Custom Renderers",
+        "file": "src/advanced.up",
+        "line": 329,
+        "kind": "func",
+        "name": "renderSvgTree",
+        "signature": "func renderSvgTree(fig: Figure, sb: StrBuf) -> nil",
+        "summary": "Render a hierarchical left-to-right node-link tree Figure with smooth cubic Bezier branches.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Figure containing a KIND_TREE series."
+            },
+            {
+                "name": "sb",
+                "desc": "Output SVG string buffer."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "advanced-rendersvggraph",
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 250,
+        "line": 401,
         "kind": "func",
         "name": "renderSvgGraph",
         "signature": "func renderSvgGraph(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a node-link network graph Figure to SVG.",
+        "summary": "Render a directed node-link network graph Figure to SVG with curved Bezier edges and arrowheads.",
         "params": [
             {
                 "name": "fig",
@@ -3714,11 +4142,11 @@ export const REFERENCE_ITEMS = [
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 290,
+        "line": 448,
         "kind": "func",
         "name": "renderSvgWaterfall",
         "signature": "func renderSvgWaterfall(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a cumulative financial waterfall chart Figure to SVG.",
+        "summary": "Render a cumulative financial waterfall chart Figure to SVG with direct delta labels.",
         "params": [
             {
                 "name": "fig",
@@ -3738,11 +4166,11 @@ export const REFERENCE_ITEMS = [
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 352,
+        "line": 524,
         "kind": "func",
         "name": "renderSvgWorldMap",
         "signature": "func renderSvgWorldMap(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a stylized 6-region vector choropleth world map Figure to SVG.",
+        "summary": "Render a detailed multi-polygon vector world region choropleth map Figure to SVG.",
         "params": [
             {
                 "name": "fig",
@@ -3762,11 +4190,11 @@ export const REFERENCE_ITEMS = [
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 407,
+        "line": 599,
         "kind": "func",
         "name": "renderSvgStock",
         "signature": "func renderSvgStock(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a combined OHLC stock candlestick + volume histogram Figure to SVG.",
+        "summary": "Render a combined OHLC stock candlestick + volume histogram Figure to SVG with last-price reference badge.",
         "params": [
             {
                 "name": "fig",
@@ -3782,11 +4210,35 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "advanced-rendersvggauge",
+        "module": "advanced",
+        "moduleTitle": "Advanced & Custom Renderers",
+        "file": "src/advanced.up",
+        "line": 681,
+        "kind": "func",
+        "name": "renderSvgGauge",
+        "signature": "func renderSvgGauge(fig: Figure, sb: StrBuf) -> nil",
+        "summary": "Render a radial semi-circular KPI gauge Figure to SVG.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Figure containing a KIND_GAUGE series."
+            },
+            {
+                "name": "sb",
+                "desc": "Output SVG string buffer."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "advanced-rendersvgcustommarks",
         "module": "advanced",
         "moduleTitle": "Advanced & Custom Renderers",
         "file": "src/advanced.up",
-        "line": 476,
+        "line": 737,
         "kind": "func",
         "name": "renderSvgCustomMarks",
         "signature": "func renderSvgCustomMarks(fig: Figure, ml: float, mt: float, pw: float, ph: float, sb: StrBuf) -> nil",
@@ -3862,15 +4314,43 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "svg-svgbuildcurvepath",
+        "module": "svg",
+        "moduleTitle": "Vector SVG Renderer",
+        "file": "src/svg.up",
+        "line": 31,
+        "kind": "func",
+        "name": "svgBuildCurvePath",
+        "signature": "func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str",
+        "summary": "Build an SVG path \"d\" command connecting (pxs, pys) either with straight segments or smooth Catmull-Rom cubic Beziers.",
+        "params": [
+            {
+                "name": "pxs",
+                "desc": "Screen X coordinates."
+            },
+            {
+                "name": "pys",
+                "desc": "Screen Y coordinates."
+            },
+            {
+                "name": "smooth",
+                "desc": "Emit smooth cubic Bezier curves when true."
+            }
+        ],
+        "returns": "SVG path \"d\" attribute string.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "svg-rendersvgheatmap",
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 29,
+        "line": 65,
         "kind": "func",
         "name": "renderSvgHeatmap",
         "signature": "func renderSvgHeatmap(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a heatmap Figure to SVG with clean colorbar scale and optional cell labels.",
+        "summary": "Render a heatmap Figure to SVG with WCAG auto-contrast labels and a smooth gradient colorbar.",
         "params": [
             {
                 "name": "fig",
@@ -3890,11 +4370,11 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 94,
+        "line": 136,
         "kind": "func",
         "name": "renderSvgPie",
         "signature": "func renderSvgPie(fig: Figure, sb: StrBuf) -> nil",
-        "summary": "Render a pie or donut Figure to SVG.",
+        "summary": "Render a pie or donut Figure to SVG with center KPI readout and aligned percentage legend.",
         "params": [
             {
                 "name": "fig",
@@ -3914,7 +4394,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 150,
+        "line": 198,
         "kind": "func",
         "name": "renderSvgHBar",
         "signature": "func renderSvgHBar(fig: Figure, sb: StrBuf) -> nil",
@@ -3938,7 +4418,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 203,
+        "line": 251,
         "kind": "func",
         "name": "renderSvg",
         "signature": "func renderSvg(fig: Figure) -> str",
@@ -3958,7 +4438,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 663,
+        "line": 795,
         "kind": "func",
         "name": "renderSubplotsSvg",
         "signature": "func renderSubplotsSvg(sp: Subplots) -> str",
@@ -3976,7 +4456,7 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-renderpng",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
         "line": 17,
         "kind": "func",
@@ -3996,7 +4476,7 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-savesvg",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
         "line": 101,
         "kind": "func",
@@ -4020,7 +4500,7 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-savepng",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
         "line": 109,
         "kind": "func",
@@ -4044,7 +4524,7 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-plotjsonescape",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
         "line": 117,
         "kind": "func",
@@ -4064,7 +4544,7 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-plotseriesdatajson",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
         "line": 125,
         "kind": "func",
@@ -4082,15 +4562,59 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "export-renderembed",
+        "module": "export",
+        "moduleTitle": "Exporters & Interactive Embeds",
+        "file": "src/export.up",
+        "line": 153,
+        "kind": "func",
+        "name": "renderEmbed",
+        "signature": "func renderEmbed(fig: Figure) -> str",
+        "summary": "Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks. Supports vector viewBox zoom and drag pan, mark hover inspection across all 24 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Figure to embed."
+            }
+        ],
+        "returns": "Embeddable HTML fragment string (zero external dependencies).",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "export-saveembed",
+        "module": "export",
+        "moduleTitle": "Exporters & Interactive Embeds",
+        "file": "src/export.up",
+        "line": 321,
+        "kind": "func",
+        "name": "saveEmbed",
+        "signature": "func saveEmbed(path: str, fig: Figure) -> nil",
+        "summary": "Save a self-contained interactive HTML embed snippet for web pages or docs.",
+        "params": [
+            {
+                "name": "path",
+                "desc": "Output .html path."
+            },
+            {
+                "name": "fig",
+                "desc": "Figure to export."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "export-renderhtml",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 151,
+        "line": 329,
         "kind": "func",
         "name": "renderHtml",
         "signature": "func renderHtml(fig: Figure) -> str",
-        "summary": "Render a Figure as a standalone interactive HTML page with hover inspection, zoom/pan, and SVG download.",
+        "summary": "Render a Figure as a standalone interactive HTML document with hover tooltips, crosshair, zoom/pan, legend toggle, animation replay, and SVG/PNG export.",
         "params": [
             {
                 "name": "fig",
@@ -4104,9 +4628,9 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-savehtml",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 238,
+        "line": 355,
         "kind": "func",
         "name": "saveHtml",
         "signature": "func saveHtml(path: str, fig: Figure) -> nil",
@@ -4126,11 +4650,55 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "export-rendersubplotshtml",
+        "module": "export",
+        "moduleTitle": "Exporters & Interactive Embeds",
+        "file": "src/export.up",
+        "line": 363,
+        "kind": "func",
+        "name": "renderSubplotsHtml",
+        "signature": "func renderSubplotsHtml(sp: Subplots) -> str",
+        "summary": "Render a multi-panel Subplots grid as a standalone interactive HTML document.",
+        "params": [
+            {
+                "name": "sp",
+                "desc": "Subplots container to export."
+            }
+        ],
+        "returns": "Standalone HTML document string.",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "export-savesubplotshtml",
+        "module": "export",
+        "moduleTitle": "Exporters & Interactive Embeds",
+        "file": "src/export.up",
+        "line": 392,
+        "kind": "func",
+        "name": "saveSubplotsHtml",
+        "signature": "func saveSubplotsHtml(path: str, sp: Subplots) -> nil",
+        "summary": "Save a multi-panel Subplots grid as a standalone interactive HTML file.",
+        "params": [
+            {
+                "name": "path",
+                "desc": "Output .html path."
+            },
+            {
+                "name": "sp",
+                "desc": "Subplots container to export."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "export-toupnoteplotjson",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 246,
+        "line": 400,
         "kind": "func",
         "name": "toUpnotePlotJson",
         "signature": "func toUpnotePlotJson(fig: Figure) -> str",
@@ -4141,16 +4709,16 @@ export const REFERENCE_ITEMS = [
                 "desc": "Figure instance."
             }
         ],
-        "returns": "JSON string representing an application/vnd.up.plot+json payload with SVG and interactive series data.",
+        "returns": "JSON string representing an application/vnd.up.plot+json payload with SVG, embedHtml, and interactive series data.",
         "example": "",
         "fields": []
     },
     {
         "id": "export-encodeuptermrichplot",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 256,
+        "line": 411,
         "kind": "func",
         "name": "encodeUptermRichPlot",
         "signature": "func encodeUptermRichPlot(fig: Figure) -> str",
@@ -4168,9 +4736,9 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-renderterminal",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 265,
+        "line": 420,
         "kind": "func",
         "name": "renderTerminal",
         "signature": "func renderTerminal(fig: Figure, mode: str) -> str",
@@ -4192,20 +4760,20 @@ export const REFERENCE_ITEMS = [
     {
         "id": "export-show",
         "module": "export",
-        "moduleTitle": "Exporters & Integration",
+        "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 298,
+        "line": 453,
         "kind": "func",
         "name": "show",
         "signature": "func show(fig: Figure) -> str",
-        "summary": "Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone HTML file).",
+        "summary": "Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone interactive HTML file).",
         "params": [
             {
                 "name": "fig",
                 "desc": "Figure to display."
             }
         ],
-        "returns": "Descriptor of the emitted channel or saved interactive HTML path.",
+        "returns": "Descriptor of the emitted channel (\"upnote\", \"upterm\") or saved interactive HTML file path.",
         "example": "",
         "fields": []
     }

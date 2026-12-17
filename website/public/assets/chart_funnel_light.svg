@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Developer Activation Funnel">
+<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>
+<rect width="820" height="460" rx="12" fill="#ffffff" stroke="#eaeaea" stroke-width="1" />
+<text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Developer Activation Funnel</text>
+<text x="28" y="53" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Stage retention rates and step-to-step keep percentages</text>
+<polygon class="up-mark" data-series="Funnel" data-label="Landing Visit" data-value="12.4k (100.0%)" points="156.0,87.0 686.0,87.0 566.8,149.4 275.2,149.4" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.8"><title>Landing Visit: 12.4k (100.0%)</title></polygon>
+<text x="421.0" y="122.2" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">100.0%</text>
+<text x="142.0" y="122.2" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Landing Visit</text>
+<text x="700.0" y="122.2" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">12.4k</text>
+<polygon class="up-mark" data-series="Funnel" data-label="CLI Install" data-value="6820 (55.0%)" points="275.2,155.4 566.8,155.4 514.8,217.8 327.2,217.8" fill="#2c68e7" stroke="#ffffff" stroke-width="1.8"><title>CLI Install: 6820 (55.0%)</title></polygon>
+<text x="421.0" y="190.6" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">55.0%</text>
+<text x="142.0" y="190.6" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">CLI Install</text>
+<text x="700.0" y="190.6" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">6820</text>
+<text x="752.0" y="190.6" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" opacity="0.78">55% keep</text>
+<polygon class="up-mark" data-series="Funnel" data-label="First Build" data-value="4390 (35.4%)" points="327.2,223.8 514.8,223.8 476.8,286.2 365.2,286.2" fill="#3d83f6" stroke="#ffffff" stroke-width="1.8"><title>First Build: 4390 (35.4%)</title></polygon>
+<text x="421.0" y="259.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">35.4%</text>
+<text x="142.0" y="259.0" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">First Build</text>
+<text x="700.0" y="259.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">4390</text>
+<text x="752.0" y="259.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" opacity="0.78">64% keep</text>
+<polygon class="up-mark" data-series="Funnel" data-label="First Deploy" data-value="2610 (21.0%)" points="365.2,292.2 476.8,292.2 454.8,354.6 387.2,354.6" fill="#80b1fa" stroke="#ffffff" stroke-width="1.8"><title>First Deploy: 2610 (21.0%)</title></polygon>
+<text x="421.0" y="327.4" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">21.0%</text>
+<text x="142.0" y="327.4" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">First Deploy</text>
+<text x="700.0" y="327.4" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">2610</text>
+<text x="752.0" y="327.4" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" opacity="0.78">59% keep</text>
+<polygon class="up-mark" data-series="Funnel" data-label="Weekly Active" data-value="1580 (12.7%)" points="387.2,360.6 454.8,360.6 448.0,423.0 394.0,423.0" fill="#c1dcfd" stroke="#ffffff" stroke-width="1.8"><title>Weekly Active: 1580 (12.7%)</title></polygon>
+<text x="421.0" y="395.8" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">12.7%</text>
+<text x="142.0" y="395.8" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Weekly Active</text>
+<text x="700.0" y="395.8" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">1580</text>
+<text x="752.0" y="395.8" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" opacity="0.78">61% keep</text>
+</svg>

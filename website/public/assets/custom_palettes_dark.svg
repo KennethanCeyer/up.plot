@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" width="820" height="360" role="img" aria-label="Design-System Color Palettes and Colormaps">
+<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>
+<rect width="820" height="360" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
+<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Design-System Color Palettes and Colormaps</text>
+<text x="28" y="53" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Native wrapup v0.2.4 series accents and 5 perceptual sequential/diverging ramps</text>
+<text x="48.0" y="81.8" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">Series Palette (themeDark / themeLight)</text>
+<rect x="48.0" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#ffffff" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="53.8" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#ffffff</text>
+<rect x="138.9" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#60a5fa" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="144.7" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#60a5fa</text>
+<rect x="229.7" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#34d399" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="235.5" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#34d399</text>
+<rect x="320.6" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#fbbf24" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="326.4" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#fbbf24</text>
+<rect x="411.4" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#c084fc" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="417.2" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#c084fc</text>
+<rect x="502.3" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#fb7185" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="508.1" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#fb7185</text>
+<rect x="593.2" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#22d3ee" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="599.0" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#22d3ee</text>
+<rect x="684.0" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#a1a1aa" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />
+<text x="689.8" y="172.0" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#a1a1aa</text>
+<text x="48.0" y="207.4" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">cobalt</text>
+<rect x="178.3" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#11131a" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="215.2" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#131b29" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="252.2" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#152338" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="289.1" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#182b47" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="326.0" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#1a3356" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="362.9" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#1d3b66" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="399.9" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#234982" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="436.8" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#29579f" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="473.7" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#2f65bc" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="510.6" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#3473d9" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="547.6" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#3b82f6" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="584.5" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#4c8ff7" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="621.4" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#5e9cf8" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="658.3" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#6faafa" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="695.3" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#81b7fb" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="732.2" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#93c5fd" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<text x="48.0" y="233.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">diverging</text>
+<rect x="178.3" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#3b82f6" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="215.2" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#336ecd" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="252.2" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#2b5ba5" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="289.1" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#23487d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="326.0" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#1d375a" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="362.9" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#1c2e48" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="399.9" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#1a2536" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="436.8" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#181c24" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="473.7" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#20181e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="510.6" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#321a24" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="547.6" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#441c2b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="584.5" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#561e31" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="621.4" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#7b2f43" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="658.3" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#a54559" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="695.3" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#d05b6f" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="732.2" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#fb7185" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<text x="48.0" y="258.7" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">emerald</text>
+<rect x="178.3" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#0f1916" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="215.2" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#0d271f" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="252.2" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#0b3529" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="289.1" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#094332" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="326.0" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#07513c" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="362.9" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#065f46" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="399.9" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#087151" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="436.8" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#0a835d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="473.7" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#0c9569" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="510.6" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#0da775" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="547.6" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#10b981" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="584.5" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#22c28b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="621.4" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#35cb96" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="658.3" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#48d4a1" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="695.3" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#5bddac" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="732.2" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#6ee7b7" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<text x="48.0" y="284.3" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">amber</text>
+<rect x="178.3" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#181512" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="215.2" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#2b1b11" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="252.2" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#3e2110" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="289.1" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#512810" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="326.0" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#642e0f" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="362.9" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#78350f" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="399.9" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#914a0e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="436.8" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#aa5f0d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="473.7" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#c3740c" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="510.6" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#db890b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="547.6" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#f59e0b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="584.5" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#f6ac24" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="621.4" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#f8ba3d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="658.3" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#f9c957" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="695.3" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#fbd770" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="732.2" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#fde68a" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<text x="48.0" y="309.9" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">ink</text>
+<rect x="178.3" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#141416" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="215.2" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#1c1c1f" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="252.2" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#252529" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="289.1" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#2d2d32" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="326.0" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#36363c" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="362.9" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#3f3f46" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="399.9" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#52525a" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="436.8" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#66666e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="473.7" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#797982" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="510.6" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#8d8d96" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="547.6" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#a1a1aa" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="584.5" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#b3b3ba" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="621.4" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#c6c6cc" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="658.3" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#d9d9dd" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="695.3" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#ececee" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<rect x="732.2" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#ffffff" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+</svg>

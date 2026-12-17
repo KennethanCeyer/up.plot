@@ -1,19 +1,19 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 158 exported symbols across 8 modules.
+Complete API reference for `up.plot` covering 181 exported symbols across 8 modules.
 
 ## Modules
 
 | Module | Source | Symbols | Description |
 | --- | --- | ---: | --- |
 | [Package Entry Point](#mod) | `src/mod.up` | 1 | Unified re-export of all up.plot themes, scales, rasterizer, charts, SVG, and exporters. |
-| [Themes & Palettes](#theme) | `src/theme.up` | 15 | Dual Light/Dark colorblind-safe and monochrome themes plus RGB hex interpolation. |
+| [Themes & Palettes](#theme) | `src/theme.up` | 21 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
 | [Scales & Statistics](#scale) | `src/scale.up` | 13 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
 | [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
-| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 88 | Chainable Figure builder supporting 22 chart geometries, dual axes, custom marks, animations, and multi-panel Subplots. |
-| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 11 | Specialized vector SVG renderers for funnel, range, radar, treemap, network graph, waterfall, worldmap, stock+volume, and CustomMark primitives. |
-| [Vector SVG Renderer](#svg) | `src/svg.up` | 7 | High-DPI self-contained vector SVG renderer with responsive margins, legends, and annotations. |
-| [Exporters & Integration](#export) | `src/export.up` | 11 | Disk SVG/PNG/HTML exporters, upterm auto-detection, and upnote application/vnd.up.plot+json serialization. |
+| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 97 | Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
+| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 14 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
+| [Vector SVG Renderer](#svg) | `src/svg.up` | 8 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
+| [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
 <a id="mod"></a>
 ## Package Entry Point
@@ -33,7 +33,7 @@ Returns: Package version string (for example "0.2.0").
 <a id="theme"></a>
 ## Themes & Palettes
 
-Dual Light/Dark colorblind-safe and monochrome themes plus RGB hex interpolation.
+Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps.
 
 ### `Rgba`
 
@@ -89,6 +89,32 @@ Parameters:
 
 Returns: Parsed Rgba color.
 
+### `hexLuminance`
+
+```up
+func hexLuminance(hex: str) -> float
+```
+
+Compute perceived luminance in [0, 1] for a "#RRGGBB" hex color using Rec. 709 weights.
+
+Parameters:
+- `hex`: Hex color string.
+
+Returns: Perceived luminance in [0.0, 1.0].
+
+### `contrastTextColor`
+
+```up
+func contrastTextColor(bgHex: str) -> str
+```
+
+Pick a high-contrast foreground color ("#ffffff" or "#101216") for text placed over a filled hex color.
+
+Parameters:
+- `bgHex`: Background fill hex color.
+
+Returns: Readable ink hex color ("#101216" on light fills, "#ffffff" on dark fills).
+
 ### `lerpHexColor`
 
 ```up
@@ -104,16 +130,30 @@ Parameters:
 
 Returns: Interpolated "#RRGGBB" string.
 
+### `sampleColorRamp`
+
+```up
+func sampleColorRamp(stops: List<str>, t: float) -> str
+```
+
+Sample a multi-stop color ramp cleanly at normalized position t in [0, 1].
+
+Parameters:
+- `stops`: Ordered list of at least 2 hex stop colors.
+- `t`: Normalized scalar in [0, 1].
+
+Returns: Interpolated hex color string.
+
 ### `colormapColor`
 
 ```up
 func colormapColor(mapName: str, t: float, isDark: bool) -> str
 ```
 
-Sample a sequential or diverging colormap at normalized position t in [0, 1].
+Sample a calibrated perceptual sequential or diverging colormap at t in [0, 1].
 
 Parameters:
-- `mapName`: Colormap name: "slate", "ink", "sage", or "diverging".
+- `mapName`: Colormap name: "cobalt" (or "slate"), "ink", "emerald" (or "sage"), "amber", or "diverging".
 - `t`: Normalized scalar in [0, 1].
 - `isDark`: True when rendering on a dark canvas.
 
@@ -125,7 +165,7 @@ Returns: Hex color string.
 class PlotTheme
 ```
 
-Visual theme specification controlling background, typography, axes, gridlines, semantic tones, and series palette.
+Visual theme specification controlling canvas, typography, axes, gridlines, semantic tones, and series palette.
 
 Fields:
 - `name: str`
@@ -151,19 +191,19 @@ func PlotTheme.init(name: str, bg: str, panelBg: str, fg: str, muted: str, grid:
 Initialize a PlotTheme.
 
 Parameters:
-- `name`: Theme identifier ("dark", "light", "mono-dark", "mono-light", or custom).
+- `name`: Theme identifier ("dark", "light", "mono-dark", "mono-light", "editorial-dark", "editorial-light", or custom).
 - `bg`: Outer canvas background hex color.
-- `panelBg`: Inner plot area background hex color.
+- `panelBg`: Subtle elevated surface hex color (tooltips, badges, secondary panels).
 - `fg`: Primary title and label foreground hex color.
 - `muted`: Secondary tick and subtitle foreground hex color.
-- `grid`: Gridline stroke hex color.
-- `axis`: Axis line stroke hex color.
-- `border`: Frame border hex color.
-- `positive`: Muted positive semantic color (for gains, up candles, positive deltas).
-- `negative`: Muted negative semantic color (for losses, down candles, negative deltas).
+- `grid`: Hairline gridline stroke hex color.
+- `axis`: Baseline axis line stroke hex color.
+- `border`: Card frame border hex color.
+- `positive`: Semantic positive color (gains, bullish candles, upward deltas).
+- `negative`: Semantic negative color (losses, bearish candles, downward deltas).
 - `palette`: Ordered list of series stroke/fill hex colors.
 - `fontFamily`: Primary sans-serif font stack.
-- `monoFamily`: Monospace font stack for numeric ticks and legends.
+- `monoFamily`: Monospace font stack for tabular ticks and legends.
 
 ### `PlotTheme.seriesColor`
 
@@ -194,9 +234,9 @@ Returns: True for dark themes.
 func themeDark() -> PlotTheme
 ```
 
-Return the default dark theme aligned with the uplang.dev flat minimalist design system.
+Return the default dark theme locked to the wrapup v0.2.4 design system tokens.
 
-Returns: Dark PlotTheme with high-contrast monochrome primary and muted architectural accents.
+Returns: Dark PlotTheme with pure black canvas, pure white primary anchor, and crisp modern accents.
 
 ### `themeLight`
 
@@ -204,9 +244,9 @@ Returns: Dark PlotTheme with high-contrast monochrome primary and muted architec
 func themeLight() -> PlotTheme
 ```
 
-Return the default light theme aligned with the uplang.dev flat minimalist design system.
+Return the default light theme locked to the wrapup v0.2.4 design system tokens.
 
-Returns: Light PlotTheme with crisp ink primary and understated editorial accents.
+Returns: Light PlotTheme with pure white canvas, deep ink primary anchor, and crisp Swiss accents.
 
 ### `themeMonochromeDark`
 
@@ -228,6 +268,26 @@ Return a flat monochrome light theme using pure grayscale ink steps.
 
 Returns: Monochrome light PlotTheme.
 
+### `themeEditorialDark`
+
+```up
+func themeEditorialDark() -> PlotTheme
+```
+
+Return a refined editorial dark theme inspired by financial and scientific publications.
+
+Returns: Editorial dark PlotTheme with high-contrast zinc surfaces and curated mineral pigments.
+
+### `themeEditorialLight`
+
+```up
+func themeEditorialLight() -> PlotTheme
+```
+
+Return a refined editorial light theme with warm paper canvas and restrained mineral pigments.
+
+Returns: Editorial light PlotTheme.
+
 ### `themeCustom`
 
 ```up
@@ -244,6 +304,20 @@ Parameters:
 - `palette`: Ordered list of custom series colors.
 
 Returns: Customized PlotTheme.
+
+### `themeWithPalette`
+
+```up
+func themeWithPalette(base: PlotTheme, palette: List<str>) -> PlotTheme
+```
+
+Return a copy of an existing PlotTheme with a custom series color palette.
+
+Parameters:
+- `base`: Base theme to preserve canvas, borders, and typography from.
+- `palette`: Ordered list of custom series hex colors.
+
+Returns: PlotTheme using the supplied palette.
 
 <a id="scale"></a>
 ## Scales & Statistics
@@ -611,7 +685,7 @@ Returns: Multi-line Unicode Braille chart string.
 <a id="chart"></a>
 ## Figure, Subplots & Chart Layers
 
-Chainable Figure builder supporting 22 chart geometries, dual axes, custom marks, animations, and multi-panel Subplots.
+Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots.
 
 ### `KIND_LINE`
 
@@ -619,7 +693,7 @@ Chainable Figure builder supporting 22 chart geometries, dual axes, custom marks
 const KIND_LINE: int = 0
 ```
 
-Chart geometry kind: polyline.
+Chart geometry kind: polyline or smooth spline.
 
 ### `KIND_AREA`
 
@@ -627,7 +701,7 @@ Chart geometry kind: polyline.
 const KIND_AREA: int = 1
 ```
 
-Chart geometry kind: filled area under a line.
+Chart geometry kind: gradient-filled area under a line.
 
 ### `KIND_SCATTER`
 
@@ -771,7 +845,7 @@ Chart geometry kind: mirrored kernel-density violin plot.
 const KIND_WORLDMAP: int = 19
 ```
 
-Chart geometry kind: stylized world region choropleth map.
+Chart geometry kind: detailed vector world region choropleth map.
 
 ### `KIND_STOCK`
 
@@ -788,6 +862,22 @@ const KIND_STACKED_BAR: int = 21
 ```
 
 Chart geometry kind: stacked vertical bars.
+
+### `KIND_TREE`
+
+```up
+const KIND_TREE: int = 22
+```
+
+Chart geometry kind: hierarchical node-link tree diagram.
+
+### `KIND_GAUGE`
+
+```up
+const KIND_GAUGE: int = 23
+```
+
+Chart geometry kind: radial semi-circular KPI gauge.
 
 ### `MARK_RECT`
 
@@ -855,6 +945,32 @@ Parameters:
 - `y`: Data-space Y coordinate.
 - `text`: Annotation label text.
 
+### `ReferenceLine`
+
+```up
+class ReferenceLine
+```
+
+Horizontal reference threshold line drawn across a Cartesian plot area.
+
+Fields:
+- `y: float`
+- `label: str`
+- `color: str`
+
+### `ReferenceLine.init`
+
+```up
+func ReferenceLine.init(y: float, label: str, color: str) -> ReferenceLine
+```
+
+Create a horizontal reference line at data value y.
+
+Parameters:
+- `y`: Data-space Y value for the threshold line.
+- `label`: Short caption displayed at the right edge.
+- `color`: Optional hex color (empty uses theme muted ink).
+
 ### `CustomMark`
 
 ```up
@@ -892,7 +1008,7 @@ Parameters:
 - `y1`: Primary Y coordinate.
 - `x2`: Secondary X coordinate or width.
 - `y2`: Secondary Y coordinate or height.
-- `radius`: Circle radius or corner radius.
+- `radius`: Circle radius, font size, or corner radius.
 - `fill`: Fill hex color or "none".
 - `stroke`: Stroke hex color or "none".
 - `strokeWidth`: Stroke width in pixels.
@@ -937,7 +1053,7 @@ func PlotSeries.init(kind: int, label: str, xs: List<float>, ys: List<float>, co
 Construct a PlotSeries layer.
 
 Parameters:
-- `kind`: Geometry tag (KIND_LINE .. KIND_STACKED_BAR).
+- `kind`: Geometry tag (KIND_LINE .. KIND_GAUGE).
 - `label`: Legend label.
 - `xs`: X coordinates (or bin centers).
 - `ys`: Y values (or flattened matrix values).
@@ -949,7 +1065,7 @@ Parameters:
 class Figure
 ```
 
-Top-level visualization Figure supporting 22 chart geometries, dual axes, animations, custom marks, and exporters.
+Top-level visualization Figure supporting 24 chart geometries, dual axes, smooth curves, animations, custom marks, and exporters.
 
 Fields:
 - `width: int`
@@ -966,12 +1082,15 @@ Fields:
 - `showCellLabels: bool`
 - `logY: bool`
 - `animated: bool`
+- `smooth: bool`
+- `showPoints: bool`
 - `donutRatio: float`
 - `categories: List<str>`
 - `yCategories: List<str>`
 - `series: List<PlotSeries>`
 - `boxes: List<BoxSummary>`
 - `annotations: List<PlotAnnotation>`
+- `refLines: List<ReferenceLine>`
 - `customMarks: List<CustomMark>`
 
 ### `Figure.init`
@@ -1057,7 +1176,7 @@ Returns: This Figure for chaining.
 func Figure.setTheme(th: PlotTheme) -> Figure
 ```
 
-Apply a PlotTheme (for example themeDark() or themeLight()).
+Apply a PlotTheme (for example themeDark(), themeLight(), or themeEditorialDark()).
 
 Parameters:
 - `th`: Theme configuration.
@@ -1070,7 +1189,7 @@ Returns: This Figure for chaining.
 func Figure.setColormap(name: str) -> Figure
 ```
 
-Select a named colormap ("slate", "ink", "sage", "diverging") for heatmaps and choropleths.
+Select a named colormap ("cobalt", "ink", "emerald", "amber", or "diverging") for heatmaps and choropleths.
 
 Parameters:
 - `name`: Colormap identifier.
@@ -1109,7 +1228,7 @@ Returns: This Figure for chaining.
 func Figure.setCellLabels(on: bool) -> Figure
 ```
 
-Toggle numeric value labels inside heatmap cells (disabled by default for clean density).
+Toggle numeric value labels inside heatmap cells.
 
 Parameters:
 - `on`: Display cell text labels when true.
@@ -1135,10 +1254,36 @@ Returns: This Figure for chaining.
 func Figure.setAnimated(on: bool) -> Figure
 ```
 
-Enable pure-CSS entrance animations in exported SVG and interactive HTML.
+Enable choreographed pure-CSS entrance animations in exported SVG and interactive HTML.
 
 Parameters:
 - `on`: Enable animations when true.
+
+Returns: This Figure for chaining.
+
+### `Figure.setSmooth`
+
+```up
+func Figure.setSmooth(on: bool) -> Figure
+```
+
+Enable smooth cubic Bezier curve interpolation for line and area series.
+
+Parameters:
+- `on`: Render smooth splines when true, straight segments when false.
+
+Returns: This Figure for chaining.
+
+### `Figure.setPoints`
+
+```up
+func Figure.setPoints(on: bool) -> Figure
+```
+
+Show haloed vertex dots along line and area series.
+
+Parameters:
+- `on`: Render vertex markers when true.
 
 Returns: This Figure for chaining.
 
@@ -1148,7 +1293,7 @@ Returns: This Figure for chaining.
 func Figure.setCategories(cats: List<str>) -> Figure
 ```
 
-Set explicit category labels for categorical bar, range, or heatmap axes.
+Set explicit category labels for categorical bar, stock, range, or heatmap axes.
 
 Parameters:
 - `cats`: Category label list.
@@ -1174,7 +1319,7 @@ Returns: Resolved hex color string.
 func Figure.addLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure
 ```
 
-Add a polyline series to the Figure.
+Add a polyline or smooth spline series to the Figure.
 
 Parameters:
 - `label`: Legend name.
@@ -1222,7 +1367,7 @@ Returns: This Figure for chaining.
 func Figure.addArea(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure
 ```
 
-Add a filled area series under a curve.
+Add a vertical-gradient filled area series under a curve.
 
 Parameters:
 - `label`: Legend name.
@@ -1401,7 +1546,7 @@ Add a pie or donut chart layer.
 Parameters:
 - `labels`: Slice labels.
 - `values`: Non-negative slice values.
-- `donutRatio`: Inner cutout radius fraction (0.0 for pie, 0.55 for donut).
+- `donutRatio`: Inner cutout radius fraction (0.0 for pie, 0.58 for donut).
 
 Returns: This Figure for chaining.
 
@@ -1518,13 +1663,28 @@ Parameters:
 
 Returns: This Figure for chaining.
 
+### `Figure.addTree`
+
+```up
+func Figure.addTree(labels: List<str>, parents: List<int>, values: List<float>) -> Figure
+```
+
+Add a hierarchical node-link tree diagram with smooth Bezier branches.
+
+Parameters:
+- `labels`: Node captions ordered by index.
+- `parents`: Parent node index for each node (-1 for the root node).
+- `values`: Optional numeric weights/metrics displayed on nodes.
+
+Returns: This Figure for chaining.
+
 ### `Figure.addGraph`
 
 ```up
 func Figure.addGraph(nodeLabels: List<str>, nodeXs: List<float>, nodeYs: List<float>, edgeFrom: List<float>, edgeTo: List<float>) -> Figure
 ```
 
-Add a node-link network graph diagram.
+Add a node-link network graph diagram with curved directed edges.
 
 Parameters:
 - `nodeLabels`: Node caption strings.
@@ -1555,11 +1715,28 @@ Returns: This Figure for chaining.
 func Figure.addWorldMap(regionCodes: List<str>, values: List<float>) -> Figure
 ```
 
-Add a clean vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
+Add a detailed vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
 
 Parameters:
 - `regionCodes`: Region codes ("NA", "SA", "EU", "AF", "AS", "OC").
 - `values`: Numeric metric values per region.
+
+Returns: This Figure for chaining.
+
+### `Figure.addGauge`
+
+```up
+func Figure.addGauge(label: str, value: float, minVal: float, maxVal: float, target: float) -> Figure
+```
+
+Add a radial semi-circular KPI gauge with progress arc and optional target marker.
+
+Parameters:
+- `label`: Metric caption shown below the numeric readout.
+- `value`: Current numeric KPI value.
+- `minVal`: Lower bound of the gauge scale.
+- `maxVal`: Upper bound of the gauge scale.
+- `target`: Target threshold value marked on the arc.
 
 Returns: This Figure for chaining.
 
@@ -1569,12 +1746,27 @@ Returns: This Figure for chaining.
 func Figure.addAnnotation(x: float, y: float, text: str) -> Figure
 ```
 
-Attach a text annotation callout at data coordinates (x, y).
+Attach a text annotation callout badge at data coordinates (x, y).
 
 Parameters:
 - `x`: Data-space X coordinate.
 - `y`: Data-space Y coordinate.
 - `text`: Annotation string.
+
+Returns: This Figure for chaining.
+
+### `Figure.addReferenceLine`
+
+```up
+func Figure.addReferenceLine(y: float, label: str, color: str) -> Figure
+```
+
+Add a dashed horizontal reference line at data value y with an inline label pill.
+
+Parameters:
+- `y`: Data-space Y threshold value.
+- `label`: Reference line label (for example "SLA 99.5%").
+- `color`: Optional hex stroke color (empty uses theme positive/muted tone).
 
 Returns: This Figure for chaining.
 
@@ -1776,7 +1968,7 @@ Returns: Fresh Subplots container.
 <a id="advanced"></a>
 ## Advanced & Custom Renderers
 
-Specialized vector SVG renderers for funnel, range, radar, treemap, network graph, waterfall, worldmap, stock+volume, and CustomMark primitives.
+Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives.
 
 ### `advEscape`
 
@@ -1810,7 +2002,7 @@ Returns: Compact coordinate string.
 func renderSvgFunnel(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a multi-stage conversion funnel Figure to SVG.
+Render a multi-stage conversion funnel Figure to SVG with retention badges and WCAG contrast labels.
 
 Parameters:
 - `fig`: Figure containing a KIND_FUNNEL series.
@@ -1822,7 +2014,7 @@ Parameters:
 func renderSvgRange(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a horizontal range (dumbbell) chart Figure to SVG.
+Render a horizontal range (dumbbell) chart Figure to SVG with value readouts and delta pills.
 
 Parameters:
 - `fig`: Figure containing KIND_RANGE series.
@@ -1834,10 +2026,30 @@ Parameters:
 func renderSvgRadar(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a polar radar / spider polygon Figure to SVG.
+Render a polar radar / spider polygon Figure to SVG with ring scales and haloed vertex dots.
 
 Parameters:
 - `fig`: Figure containing KIND_RADAR series.
+- `sb`: Output SVG string buffer.
+
+### `advRenderTreemapRange`
+
+```up
+func advRenderTreemapRange(fig: Figure, indices: List<int>, start: int, end: int, rx: float, ry: float, rw: float, rh: float, total: float, sb: StrBuf) -> nil
+```
+
+Recursively partition a sorted index range into weight-balanced treemap rectangles.
+
+Parameters:
+- `fig`: Source Figure.
+- `indices`: Item indices ordered descending by value.
+- `start`: Inclusive start index in indices.
+- `end`: Exclusive end index in indices.
+- `rx`: Rectangle X origin.
+- `ry`: Rectangle Y origin.
+- `rw`: Rectangle width.
+- `rh`: Rectangle height.
+- `total`: Sum of all positive tile weights.
 - `sb`: Output SVG string buffer.
 
 ### `renderSvgTreemap`
@@ -1846,10 +2058,22 @@ Parameters:
 func renderSvgTreemap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a proportional slice-and-dice treemap Figure to SVG.
+Render a balanced binary-partition treemap Figure to SVG.
 
 Parameters:
 - `fig`: Figure containing a KIND_TREEMAP series.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgTree`
+
+```up
+func renderSvgTree(fig: Figure, sb: StrBuf) -> nil
+```
+
+Render a hierarchical left-to-right node-link tree Figure with smooth cubic Bezier branches.
+
+Parameters:
+- `fig`: Figure containing a KIND_TREE series.
 - `sb`: Output SVG string buffer.
 
 ### `renderSvgGraph`
@@ -1858,7 +2082,7 @@ Parameters:
 func renderSvgGraph(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a node-link network graph Figure to SVG.
+Render a directed node-link network graph Figure to SVG with curved Bezier edges and arrowheads.
 
 Parameters:
 - `fig`: Figure containing a KIND_GRAPH series.
@@ -1870,7 +2094,7 @@ Parameters:
 func renderSvgWaterfall(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a cumulative financial waterfall chart Figure to SVG.
+Render a cumulative financial waterfall chart Figure to SVG with direct delta labels.
 
 Parameters:
 - `fig`: Figure containing a KIND_WATERFALL series.
@@ -1882,7 +2106,7 @@ Parameters:
 func renderSvgWorldMap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a stylized 6-region vector choropleth world map Figure to SVG.
+Render a detailed multi-polygon vector world region choropleth map Figure to SVG.
 
 Parameters:
 - `fig`: Figure containing a KIND_WORLDMAP series with codes NA, SA, EU, AF, AS, OC.
@@ -1894,10 +2118,22 @@ Parameters:
 func renderSvgStock(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a combined OHLC stock candlestick + volume histogram Figure to SVG.
+Render a combined OHLC stock candlestick + volume histogram Figure to SVG with last-price reference badge.
 
 Parameters:
 - `fig`: Figure containing a KIND_STOCK series.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgGauge`
+
+```up
+func renderSvgGauge(fig: Figure, sb: StrBuf) -> nil
+```
+
+Render a radial semi-circular KPI gauge Figure to SVG.
+
+Parameters:
+- `fig`: Figure containing a KIND_GAUGE series.
 - `sb`: Output SVG string buffer.
 
 ### `renderSvgCustomMarks`
@@ -1919,7 +2155,7 @@ Parameters:
 <a id="svg"></a>
 ## Vector SVG Renderer
 
-High-DPI self-contained vector SVG renderer with responsive margins, legends, and annotations.
+Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations.
 
 ### `svgEscape`
 
@@ -1947,13 +2183,28 @@ Parameters:
 
 Returns: Formatted coordinate string.
 
+### `svgBuildCurvePath`
+
+```up
+func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str
+```
+
+Build an SVG path "d" command connecting (pxs, pys) either with straight segments or smooth Catmull-Rom cubic Beziers.
+
+Parameters:
+- `pxs`: Screen X coordinates.
+- `pys`: Screen Y coordinates.
+- `smooth`: Emit smooth cubic Bezier curves when true.
+
+Returns: SVG path "d" attribute string.
+
 ### `renderSvgHeatmap`
 
 ```up
 func renderSvgHeatmap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a heatmap Figure to SVG with clean colorbar scale and optional cell labels.
+Render a heatmap Figure to SVG with WCAG auto-contrast labels and a smooth gradient colorbar.
 
 Parameters:
 - `fig`: Figure containing a KIND_HEATMAP series.
@@ -1965,7 +2216,7 @@ Parameters:
 func renderSvgPie(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a pie or donut Figure to SVG.
+Render a pie or donut Figure to SVG with center KPI readout and aligned percentage legend.
 
 Parameters:
 - `fig`: Figure containing a KIND_PIE series.
@@ -2010,9 +2261,9 @@ Parameters:
 Returns: Combined SVG markup.
 
 <a id="export"></a>
-## Exporters & Integration
+## Exporters & Interactive Embeds
 
-Disk SVG/PNG/HTML exporters, upterm auto-detection, and upnote application/vnd.up.plot+json serialization.
+Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization.
 
 ### `renderPng`
 
@@ -2077,13 +2328,38 @@ Parameters:
 
 Returns: JSON array string of series objects.
 
+### `renderEmbed`
+
+```up
+func renderEmbed(fig: Figure) -> str
+```
+
+Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks. Supports vector viewBox zoom and drag pan, mark hover inspection across all 24 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
+
+Parameters:
+- `fig`: Figure to embed.
+
+Returns: Embeddable HTML fragment string (zero external dependencies).
+
+### `saveEmbed`
+
+```up
+func saveEmbed(path: str, fig: Figure) -> nil
+```
+
+Save a self-contained interactive HTML embed snippet for web pages or docs.
+
+Parameters:
+- `path`: Output .html path.
+- `fig`: Figure to export.
+
 ### `renderHtml`
 
 ```up
 func renderHtml(fig: Figure) -> str
 ```
 
-Render a Figure as a standalone interactive HTML page with hover inspection, zoom/pan, and SVG download.
+Render a Figure as a standalone interactive HTML document with hover tooltips, crosshair, zoom/pan, legend toggle, animation replay, and SVG/PNG export.
 
 Parameters:
 - `fig`: Figure to export.
@@ -2102,6 +2378,31 @@ Parameters:
 - `path`: Output .html path.
 - `fig`: Figure to export.
 
+### `renderSubplotsHtml`
+
+```up
+func renderSubplotsHtml(sp: Subplots) -> str
+```
+
+Render a multi-panel Subplots grid as a standalone interactive HTML document.
+
+Parameters:
+- `sp`: Subplots container to export.
+
+Returns: Standalone HTML document string.
+
+### `saveSubplotsHtml`
+
+```up
+func saveSubplotsHtml(path: str, sp: Subplots) -> nil
+```
+
+Save a multi-panel Subplots grid as a standalone interactive HTML file.
+
+Parameters:
+- `path`: Output .html path.
+- `sp`: Subplots container to export.
+
 ### `toUpnotePlotJson`
 
 ```up
@@ -2113,7 +2414,7 @@ Serialize a Figure into the rich MIME envelope consumed by upnote and upterm not
 Parameters:
 - `fig`: Figure instance.
 
-Returns: JSON string representing an application/vnd.up.plot+json payload with SVG and interactive series data.
+Returns: JSON string representing an application/vnd.up.plot+json payload with SVG, embedHtml, and interactive series data.
 
 ### `encodeUptermRichPlot`
 
@@ -2148,9 +2449,9 @@ Returns: Terminal-ready string (escape sequence or Braille art).
 func show(fig: Figure) -> str
 ```
 
-Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone HTML file).
+Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone interactive HTML file).
 
 Parameters:
 - `fig`: Figure to display.
 
-Returns: Descriptor of the emitted channel or saved interactive HTML path.
+Returns: Descriptor of the emitted channel ("upnote", "upterm") or saved interactive HTML file path.

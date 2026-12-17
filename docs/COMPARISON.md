@@ -7,13 +7,13 @@ This page compares `up.plot` against Matplotlib, Plotly, and Rust `plotters` acr
 | Capability | `up.plot` | Matplotlib | Plotly | Rust `plotters` |
 | --- | --- | --- | --- | --- |
 | Runtime | Native LLVM 18 binary | Python + Agg/Cairo | Python + browser Plotly.js | Native Rust binary |
-| Built-in chart types | 22 geometries (line, area, scatter, bubble, bar, stacked, hbar, hist, KDE, box, violin, heatmap, pie/donut, errorbar, candle, stock+vol, funnel, range, radar, treemap, graph, waterfall, worldmap) | Extensive 2D/3D via pyplot and patches | Extensive interactive web charts | Low-level primitives + basic series |
-| Dual-axis and subplots | `addRightLine`, `Subplots` grid | `twinx()`, `subplots()` | `make_subplots(secondary_y=True)` | Manual area splitting |
+| Built-in chart types | 24 geometries (line/spline, area, scatter, bubble, bar, stacked, hbar, hist, KDE, box, violin, heatmap, pie/donut, errorbar, candle, stock+vol, funnel, range, radar, treemap, tree, graph, waterfall, worldmap, gauge) | Extensive 2D/3D via pyplot and patches | Extensive interactive web charts | Low-level primitives + basic series |
+| Dual-axis and subplots | `addRightLine`, `addReferenceLine`, `Subplots` grid | `twinx()`, `subplots()` | `make_subplots(secondary_y=True)` | Manual area splitting |
 | Vector and raster export | Native SVG + pure-`up` PNG (zero C deps) | SVG, PNG, PDF via Agg/Cairo | HTML/JSON (PNG requires Kaleido/Chrome) | SVG + bitmap backend |
-| Interactive viewer | Standalone HTML (hover crosshair, zoom, SVG download), `show()` | GUI backends (`TkAgg`, `Qt`) | Full WebGL/JS interactivity | Static by default |
-| Notebook and terminal integration | Native `upnote` MIME + `upterm` `OSC 7770` + Kitty + Braille | Jupyter inline PNG | Jupyter HTML/JS | External image viewer |
+| Interactive viewer | Standalone HTML & drop-in `renderEmbed()` (hover tooltips, crosshair, vector `viewBox` pan/zoom, legend toggle, animation replay, SVG/PNG download), `show()` | GUI backends (`TkAgg`, `Qt`) | Full WebGL/JS interactivity | Static by default |
+| Notebook and terminal integration | Native `upnote` MIME (`svg` + `embedHtml` + `series`) + `upterm` `OSC 7770` + Kitty + Braille | Jupyter inline PNG | Jupyter HTML/JS | External image viewer |
 | Custom chart authoring | `CustomMark` normalized primitives + composable `Figure` functions | `Patch`, `Artist` subclasses | Shapes and layout annotations | Custom `DrawingBackend` |
-| Design system alignment | Flat monochrome Light/Dark themes with muted editorial accents | Classic scientific defaults | Saturated web defaults | Unstyled primitives |
+| Design system alignment | Locked to `wrapup` v0.2.4 Light/Dark/Monochrome/Editorial tokens with 5 calibrated colormaps | Classic scientific defaults | Saturated web defaults | Unstyled primitives |
 
 ## Migration Cheat Sheet
 

@@ -1,42 +1,383 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
+import { highlightCode } from 'wrapup'
 
-const SAMPLE_ROWS = [
-    { region: "west", quarter: "Q1", revenue: 120.5, units: 12 },
-    { region: "east", quarter: "Q1", revenue: 98.0, units: 10 },
-    { region: "west", quarter: "Q2", revenue: 164.0, units: 16 },
-    { region: "east", quarter: "Q2", revenue: 142.5, units: 14 },
-    { region: "north", quarter: "Q1", revenue: 84.0, units: 9 },
-    { region: "north", quarter: "Q2", revenue: 115.0, units: 11 }
+const PALETTES = {
+    dark: {
+        wrapup: { bg: "#000000", panel: "#111111", fg: "#ffffff", muted: "#a1a1aa", grid: "#1f1f23", axis: "#3f3f46", border: "#262626", pos: "#34d399", neg: "#fb7185", series: ["#ffffff", "#60a5fa", "#34d399", "#fbbf24", "#c084fc"] },
+        editorial: { bg: "#09090b", panel: "#141417", fg: "#fafafa", muted: "#a1a1aa", grid: "#222227", axis: "#3f3f46", border: "#27272a", pos: "#4ade80", neg: "#f87171", series: ["#fafafa", "#818cf8", "#2dd4bf", "#f59e0b", "#f472b6"] },
+        mono: { bg: "#000000", panel: "#111111", fg: "#ffffff", muted: "#a1a1aa", grid: "#1f1f23", axis: "#3f3f46", border: "#262626", pos: "#ffffff", neg: "#71717a", series: ["#ffffff", "#a1a1aa", "#71717a", "#d4d4d8", "#52525b"] }
+    },
+    light: {
+        wrapup: { bg: "#ffffff", panel: "#fafafa", fg: "#101216", muted: "#52525b", grid: "#ececef", axis: "#d4d4d8", border: "#eaeaea", pos: "#059669", neg: "#e11d48", series: ["#101216", "#2563eb", "#059669", "#d97706", "#7c3aed"] },
+        editorial: { bg: "#fcfcfb", panel: "#f5f5f3", fg: "#111317", muted: "#57534e", grid: "#e7e5e4", axis: "#d6d3d1", border: "#e5e5e2", pos: "#15803d", neg: "#dc2626", series: ["#111317", "#4f46e5", "#0d9488", "#d97706", "#db2777"] },
+        mono: { bg: "#ffffff", panel: "#fafafa", fg: "#101216", muted: "#52525b", grid: "#ececef", axis: "#d4d4d8", border: "#eaeaea", pos: "#101216", neg: "#71717a", series: ["#101216", "#52525b", "#8b8b94", "#27272a", "#a1a1aa"] }
+    }
+}
+
+const COMBO_DATA = [
+    { m: "Jan", actual: 42, ema: 42, rate: 2.1 },
+    { m: "Feb", actual: 49, ema: 45, rate: 2.4 },
+    { m: "Mar", actual: 54, ema: 49, rate: 2.6 },
+    { m: "Apr", actual: 63, ema: 54, rate: 3.0 },
+    { m: "May", actual: 76, ema: 63, rate: 3.4 },
+    { m: "Jun", actual: 82, ema: 71, rate: 3.6 },
+    { m: "Jul", actual: 91, ema: 79, rate: 3.9 },
+    { m: "Aug", actual: 98, ema: 86, rate: 4.3 }
 ]
 
+const BUBBLE_DATA = [
+    { name: "up-mini", group: 0, x: 4.2, y: 82.0, sz: 18 },
+    { name: "up-base", group: 0, x: 7.8, y: 88.5, sz: 42 },
+    { name: "up-pro", group: 0, x: 12.4, y: 93.2, sz: 78 },
+    { name: "up-max", group: 0, x: 18.0, y: 96.4, sz: 124 },
+    { name: "peer-s", group: 1, x: 9.5, y: 76.0, sz: 32 },
+    { name: "peer-m", group: 1, x: 15.2, y: 83.0, sz: 64 },
+    { name: "peer-l", group: 1, x: 22.8, y: 89.4, sz: 110 },
+    { name: "peer-xl", group: 1, x: 31.0, y: 93.8, sz: 160 }
+]
+
+const STOCK_DATA = [
+    { d: "M01", o: 102, h: 108, l: 100.5, c: 106, v: 1400 },
+    { d: "M02", o: 106, h: 109, l: 103, c: 104.5, v: 1120 },
+    { d: "M03", o: 104.5, h: 110, l: 103, c: 108, v: 1650 },
+    { d: "M04", o: 108, h: 114.5, l: 106.5, c: 112, v: 2100 },
+    { d: "M05", o: 112, h: 115, l: 109, c: 110.5, v: 1520 },
+    { d: "M06", o: 110.5, h: 117, l: 109, c: 115, v: 1890 },
+    { d: "M07", o: 115, h: 120.5, l: 113.5, c: 118.5, v: 2340 },
+    { d: "M08", o: 118.5, h: 122, l: 115, c: 116, v: 1780 },
+    { d: "M09", o: 116, h: 123, l: 114.5, c: 121, v: 2050 },
+    { d: "M10", o: 121, h: 126, l: 119.5, c: 124.5, v: 2480 },
+    { d: "M11", o: 124.5, h: 127.5, l: 121, c: 122, v: 1940 },
+    { d: "M12", o: 122, h: 129, l: 120.5, c: 127.5, v: 2680 }
+]
+
+const WORLD_REGIONS = [
+    { code: "NA", name: "North America", val: 88, lx: 166, ly: 160, d: "M 64 128 L 96 106 L 146 98 L 210 102 L 246 116 L 266 144 L 244 170 L 222 182 L 202 204 L 184 218 L 196 238 L 178 242 L 154 220 L 128 198 L 106 168 L 76 154 Z M 248 84 L 298 78 L 314 102 L 284 122 L 254 114 Z" },
+    { code: "SA", name: "South America", val: 34, lx: 238, ly: 316, d: "M 196 246 L 236 248 L 274 274 L 296 308 L 276 350 L 246 392 L 226 410 L 216 390 L 212 346 L 194 306 L 186 270 Z" },
+    { code: "EU", name: "Europe", val: 76, lx: 424, ly: 144, d: "M 366 156 L 380 132 L 398 112 L 424 98 L 456 100 L 478 118 L 474 146 L 458 164 L 434 176 L 414 174 L 394 180 L 372 174 Z M 356 132 L 370 124 L 374 142 L 360 148 Z" },
+    { code: "AF", name: "Africa", val: 22, lx: 428, ly: 276, d: "M 366 196 L 416 188 L 456 202 L 482 232 L 502 258 L 486 296 L 470 338 L 444 374 L 418 370 L 404 330 L 388 286 L 362 252 L 354 222 Z M 498 318 L 510 314 L 512 344 L 498 348 Z" },
+    { code: "AS", name: "Asia", val: 92, lx: 594, ly: 174, d: "M 476 114 L 538 100 L 616 102 L 686 116 L 732 134 L 716 168 L 692 192 L 672 222 L 642 246 L 626 274 L 606 266 L 594 236 L 568 256 L 548 232 L 520 218 L 490 216 L 468 188 L 472 152 Z M 716 168 L 732 162 L 736 188 L 718 198 Z M 632 284 L 664 282 L 670 296 L 636 298 Z" },
+    { code: "OC", name: "Oceania", val: 48, lx: 686, ly: 348, d: "M 636 318 L 678 308 L 724 318 L 740 348 L 722 378 L 686 382 L 648 368 L 630 346 Z M 752 368 L 766 362 L 772 384 L 756 392 Z" }
+]
+
+const HEAT_LABELS = ["Latency", "CPU", "Memory", "Cache", "Queue"]
+const HEAT_MATRIX = [
+    [1.00, 0.76, 0.42, -0.68, 0.84],
+    [0.76, 1.00, 0.54, -0.49, 0.63],
+    [0.42, 0.54, 1.00, -0.22, 0.38],
+    [-0.68, -0.49, -0.22, 1.00, -0.71],
+    [0.84, 0.63, 0.38, -0.71, 1.00]
+]
+
+func buildSmoothPath(pts, smooth) {
+    if !pts.length { return "" }
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`
+    if !smooth || pts.length < 3 {
+        for (let i = 1; i < pts.length; i++) {
+            d += ` L ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`
+        }
+        return d
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)]
+        const p1 = pts[i]
+        const p2 = pts[i + 1]
+        const p3 = pts[Math.min(pts.length - 1, i + 2)]
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
+    }
+    return d
+}
+
 export func InteractiveWorkspace({ theme }) {
-    const [minRev, setMinRev] = useState(90)
-    const filtered = SAMPLE_ROWS.filter((r) => r.revenue >= minRev)
-    const maxV = Math.max(1, ...filtered.map((r) => r.revenue))
-    const barCol = theme === "dark" ? "#38bdf8" : "#0284c7"
+    const [chartKind, setChartKind] = useState("combo")
+    const [paletteKey, setPaletteKey] = useState("wrapup")
+    const [smooth, setSmooth] = useState(true)
+    const [showEma, setShowEma] = useState(true)
+    const [showRate, setShowRate] = useState(true)
+    const [hoverInfo, setHoverInfo] = useState("Hover any mark or point to inspect exact values")
+    const [hoverIdx, setHoverIdx] = useState(-1)
+    const [animKey, setAnimKey] = useState(0)
+
+    const isDark = theme !== "light"
+    const p = PALETTES[isDark ? "dark" : "light"][paletteKey]
+
+    const snippet = useMemo(() => {
+        const thCall = paletteKey === "mono"
+            ? (isDark ? "themeMonochromeDark()" : "themeMonochromeLight()")
+            : paletteKey === "editorial"
+                ? (isDark ? "themeEditorialDark()" : "themeEditorialLight()")
+                : (isDark ? "themeDark()" : "themeLight()")
+        if chartKind === "bubble" {
+            return `fig = figure()\n    .setTitle("Inference Efficiency Frontier")\n    .setTheme(${thCall})\n    .setAnimated(true)\n    .addBubble("Native up", xs1, ys1, sizes1, "")\n    .addBubble("Runtime B", xs2, ys2, sizes2, "")\n    .addReferenceLine(90.0, "Quality Bar 90", "")\nprint(show(fig))`
+        }
+        if chartKind === "stock" {
+            return `fig = figure()\n    .setTitle("Equity OHLC and Volume")\n    .setTheme(${thCall})\n    .setCategories(days)\n    .addStock("UPX", opens, highs, lows, closes, vols)\nsaveEmbed("stock_embed.html", fig)\nprint(show(fig))`
+        }
+        if chartKind === "heatmap" {
+            return `fig = figure()\n    .setTitle("Telemetry Correlation Matrix")\n    .setTheme(${thCall})\n    .setColormap("diverging")\n    .setCellLabels(true)\n    .addHeatmap(labels, labels, matrix)\nprint(show(fig))`
+        }
+        if chartKind === "world" {
+            return `fig = figure()\n    .setTitle("Global Edge Node Distribution")\n    .setTheme(${thCall})\n    .setColormap("cobalt")\n    .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [88.0, 34.0, 76.0, 22.0, 92.0, 48.0])\nprint(show(fig))`
+        }
+        return `fig = figure()\n    .setTitle("Monthly Throughput and Conversion")\n    .setTheme(${thCall})\n    .setSmooth(${smooth ? "true" : "false"})\n    .setPoints(true)\n    .setAnimated(true)\n    .addArea("Actual", xs, actual, "")\n    .addDashedLine("EMA", xs, ema, "")\n    .addRightLine("Rate", xs, rate, "")\n    .addReferenceLine(80.0, "Target 80k", "")\nprint(show(fig))`
+    }, [chartKind, paletteKey, smooth, isDark])
+
+    const actualPts = COMBO_DATA.map((d, i) => [84 + i * 94, 342 - (d.actual / 110) * 250])
+    const emaPts = COMBO_DATA.map((d, i) => [84 + i * 94, 342 - (d.ema / 110) * 250])
+    const ratePts = COMBO_DATA.map((d, i) => [84 + i * 94, 342 - ((d.rate - 1.5) / 3.2) * 250])
+
+    const actualPath = buildSmoothPath(actualPts, smooth)
+    const areaPath = `${actualPath} L ${actualPts[actualPts.length - 1][0]} 342 L ${actualPts[0][0]} 342 Z`
+    const emaPath = buildSmoothPath(emaPts, smooth)
+    const ratePath = buildSmoothPath(ratePts, smooth)
+
+    const heatColor = (v) => {
+        if v >= 0.65 { return isDark ? "#fb7185" : "#e11d48" }
+        if v >= 0.3 { return isDark ? "#7f2d42" : "#fda4af" }
+        if v > -0.3 { return isDark ? "#18181b" : "#f4f4f5" }
+        if v > -0.6 { return isDark ? "#1e3a5f" : "#93c5fd" }
+        return isDark ? "#3b82f6" : "#1d4ed8"
+    }
+
+    const heatInk = (v) => {
+        if Math.abs(v) >= 0.65 { return isDark ? "#101216" : "#ffffff" }
+        return isDark ? "#ffffff" : "#101216"
+    }
+
+    const mapFill = (v) => {
+        const t = (v - 22) / 70
+        if isDark {
+            if t > 0.85 { return "#93c5fd" }
+            if t > 0.65 { return "#60a5fa" }
+            if t > 0.35 { return "#2563eb" }
+            if t > 0.15 { return "#1e3a5f" }
+            return "#11131a"
+        }
+        if t > 0.85 { return "#1d4ed8" }
+        if t > 0.65 { return "#2563eb" }
+        if t > 0.35 { return "#60a5fa" }
+        if t > 0.15 { return "#bfdbfe" }
+        return "#f1f5fb"
+    }
+
+    const mapInk = (v) => {
+        const t = (v - 22) / 70
+        if isDark { return t > 0.55 ? "#101216" : "#ffffff" }
+        return t > 0.45 ? "#ffffff" : "#101216"
+    }
 
     return (
-        <div className="card">
-            <div className="nb-slider-row" style={{ marginBottom: "14px" }}>
-                <label>
-                    <strong>Filter threshold</strong>: <code>df.filterGe("revenue", {minRev})</code> ({filtered.length} rows)<br />
-                    <input type="range" min="80" max="160" step="5" value={minRev} onChange={(e) => setMinRev(Number(e.target.value))} />
-                </label>
-            </div>
-            <table className="nb-tbl">
-                <thead><tr><th>region</th><th>quarter</th><th>revenue</th><th>units</th><th>bar (up.plot)</th></tr></thead>
-                <tbody>
-                    {filtered.map((r, idx) => (
-                        <tr key={idx}>
-                            <td>{r.region}</td>
-                            <td>{r.quarter}</td>
-                            <td>{r.revenue.toFixed(1)}</td>
-                            <td>{r.units}</td>
-                            <td><div style={{ width: `${Math.round((r.revenue / maxV) * 140)}px`, height: "10px", background: barCol, borderRadius: "2px" }} /></td>
-                        </tr>
+        <div className="studio-wrap">
+            <div className="studio-bar">
+                <div className="studio-tabs">
+                    {[
+                        { id: "combo", label: "Dual-Axis Combo" },
+                        { id: "bubble", label: "Bubble Frontier" },
+                        { id: "heatmap", label: "Diverging Heatmap" },
+                        { id: "stock", label: "Stock OHLC + Vol" },
+                        { id: "world", label: "World Map" }
+                    ].map((t) => (
+                        <button
+                            key={t.id}
+                            type="button"
+                            className={chartKind === t.id ? "studio-pill active" : "studio-pill"}
+                            onClick={() => { setChartKind(t.id); setHoverIdx(-1); setHoverInfo("Hover any mark or point to inspect exact values") }}
+                        >
+                            {t.label}
+                        </button>
                     ))}
-                </tbody>
-            </table>
+                </div>
+                <div className="studio-tabs">
+                    {[
+                        { id: "wrapup", label: "Wrapup Accent" },
+                        { id: "editorial", label: "Editorial" },
+                        { id: "mono", label: "Monochrome" }
+                    ].map((pk) => (
+                        <button
+                            key={pk.id}
+                            type="button"
+                            className={paletteKey === pk.id ? "studio-pill active" : "studio-pill"}
+                            onClick={() => setPaletteKey(pk.id)}
+                        >
+                            {pk.label}
+                        </button>
+                    ))}
+                    {chartKind === "combo" ? (
+                        <button type="button" className={smooth ? "studio-pill active" : "studio-pill"} onClick={() => setSmooth(!smooth)}>
+                            Smooth: {smooth ? "ON" : "OFF"}
+                        </button>
+                    ) : null}
+                    <button type="button" className="studio-pill" onClick={() => setAnimKey((k) => k + 1)}>Replay</button>
+                </div>
+            </div>
+
+            <div className="studio-readout">
+                <span className="studio-dot" style={{ background: p.series[1] }} />
+                <span>{hoverInfo}</span>
+            </div>
+
+            <div className="studio-canvas" key={`${chartKind}-${paletteKey}-${animKey}`}>
+                {chartKind === "combo" ? (
+                    <svg viewBox="0 0 820 400" className="studio-svg" onMouseLeave={() => { setHoverIdx(-1); setHoverInfo("Hover any point or toggle legend chips") }}>
+                        <defs>
+                            <linearGradient id="stArea" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stopColor={p.series[0]} stopOpacity="0.22" />
+                                <stop offset="100%" stopColor={p.series[0]} stopOpacity="0.0" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                        <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Monthly Throughput and Conversion</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Interactive embed preview · click legend chips to toggle series</text>
+                        {[0, 25, 50, 75, 100].map((v) => {
+                            const py = 342 - (v / 110) * 250
+                            return (
+                                <g key={v}>
+                                    <line x1="68" y1={py} x2="758" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{v}</text>
+                                </g>
+                            )
+                        })}
+                        <line x1="68" y1="342" x2="758" y2="342" stroke={p.axis} />
+                        <line x1="68" y1={342 - (80 / 110) * 250} x2="758" y2={342 - (80 / 110) * 250} stroke={p.pos} strokeDasharray="4 4" opacity="0.8" />
+                        <text x="754" y={342 - (80 / 110) * 250 - 6} textAnchor="end" fill={p.pos} fontSize="10" fontFamily="var(--font-mono)">Target 80k</text>
+                        <path d={areaPath} fill="url(#stArea)" className="studio-fade" />
+                        <path d={actualPath} fill="none" stroke={p.series[0]} strokeWidth="2.3" strokeLinecap="round" className="studio-draw" />
+                        {showEma ? <path d={emaPath} fill="none" stroke={p.series[1]} strokeWidth="2.1" strokeDasharray="5 4" className="studio-fade" /> : null}
+                        {showRate ? <path d={ratePath} fill="none" stroke={p.series[2]} strokeWidth="2.1" className="studio-draw" /> : null}
+                        {hoverIdx >= 0 ? (
+                            <line x1={actualPts[hoverIdx][0]} y1="82" x2={actualPts[hoverIdx][0]} y2="342" stroke={p.axis} strokeDasharray="3 3" />
+                        ) : null}
+                        {COMBO_DATA.map((d, i) => (
+                            <g key={d.m} onMouseEnter={() => { setHoverIdx(i); setHoverInfo(`${d.m}  ·  Actual: ${d.actual}k  ·  EMA: ${d.ema}k  ·  Conversion: ${d.rate}%`) }} style={{ cursor: "pointer" }}>
+                                <rect x={actualPts[i][0] - 42} y="82" width="84" height="260" fill="transparent" />
+                                <circle cx={actualPts[i][0]} cy={actualPts[i][1]} r={hoverIdx === i ? 5.5 : 3.6} fill={p.series[0]} stroke={p.bg} strokeWidth="1.8" />
+                                {showEma ? <circle cx={emaPts[i][0]} cy={emaPts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[1]} stroke={p.bg} strokeWidth="1.6" /> : null}
+                                {showRate ? <circle cx={ratePts[i][0]} cy={ratePts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[2]} stroke={p.bg} strokeWidth="1.6" /> : null}
+                                <text x={actualPts[i][0]} y="366" textAnchor="middle" fill={hoverIdx === i ? p.fg : p.muted} fontSize="11" fontFamily="var(--font-mono)">{d.m}</text>
+                            </g>
+                        ))}
+                        <g onClick={() => setShowEma(!showEma)} style={{ cursor: "pointer", opacity: showEma ? 1 : 0.35 }}>
+                            <rect x="630" y="24" width="9" height="9" rx="2.5" fill={p.series[1]} />
+                            <text x="644" y="32" fill={p.fg} fontSize="11" fontFamily="var(--font-mono)">EMA</text>
+                        </g>
+                        <g onClick={() => setShowRate(!showRate)} style={{ cursor: "pointer", opacity: showRate ? 1 : 0.35 }}>
+                            <rect x="698" y="24" width="9" height="9" rx="2.5" fill={p.series[2]} />
+                            <text x="712" y="32" fill={p.fg} fontSize="11" fontFamily="var(--font-mono)">Rate</text>
+                        </g>
+                    </svg>
+                ) : chartKind === "bubble" ? (
+                    <svg viewBox="0 0 820 400" className="studio-svg">
+                        <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                        <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Inference Efficiency Frontier (Bubble)</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Latency (ms) vs Benchmark Score · area proportional to parameter count</text>
+                        {[75, 85, 95].map((y) => {
+                            const py = 342 - ((y - 70) / 30) * 250
+                            return (
+                                <g key={y}>
+                                    <line x1="68" y1={py} x2="778" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{y}</text>
+                                </g>
+                            )
+                        })}
+                        <line x1="68" y1="342" x2="778" y2="342" stroke={p.axis} />
+                        {BUBBLE_DATA.map((b) => {
+                            const cx = 68 + (b.x / 35) * 700
+                            const cy = 342 - ((b.y - 70) / 30) * 250
+                            const r = 8 + Math.sqrt(b.sz / 160) * 24
+                            const col = p.series[b.group]
+                            return (
+                                <circle
+                                    key={b.name}
+                                    cx={cx}
+                                    cy={cy}
+                                    r={r}
+                                    fill={col}
+                                    fillOpacity="0.30"
+                                    stroke={col}
+                                    strokeWidth="1.8"
+                                    className="studio-fade"
+                                    style={{ cursor: "pointer" }}
+                                    onMouseEnter={() => setHoverInfo(`${b.name}  ·  Latency: ${b.x} ms  ·  Score: ${b.y}  ·  Size: ${b.sz}M`)}
+                                />
+                            )
+                        })}
+                    </svg>
+                ) : chartKind === "heatmap" ? (
+                    <svg viewBox="0 0 820 400" className="studio-svg">
+                        <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                        <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Telemetry Correlation Matrix (Diverging Heatmap)</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Hover any cell for exact pairwise Pearson coefficient</text>
+                        {HEAT_MATRIX.map((row, r) => (
+                            <g key={HEAT_LABELS[r]}>
+                                <text x="92" y={108 + r * 52} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{HEAT_LABELS[r]}</text>
+                                {row.map((val, c) => (
+                                    <g key={`${r}-${c}`} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${HEAT_LABELS[r]} × ${HEAT_LABELS[c]}  ·  r = ${val.toFixed(2)}`)}>
+                                        <rect x={106 + c * 126} y={78 + r * 52} width="120" height="46" rx="6" fill={heatColor(val)} className="studio-fade" />
+                                        <text x={166 + c * 126} y={105 + r * 52} textAnchor="middle" fill={heatInk(val)} fontSize="11" fontWeight="600" fontFamily="var(--font-mono)">{val.toFixed(2)}</text>
+                                    </g>
+                                ))}
+                            </g>
+                        ))}
+                        {HEAT_LABELS.map((lbl, c) => (
+                            <text key={lbl} x={166 + c * 126} y="362" textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{lbl}</text>
+                        ))}
+                    </svg>
+                ) : chartKind === "stock" ? (
+                    <svg viewBox="0 0 820 400" className="studio-svg">
+                        <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                        <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Equity OHLC and Volume (Stock)</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Hover candles for O / H / L / C / Volume inspection</text>
+                        {[100, 115, 130].map((pr) => {
+                            const py = 266 - ((pr - 98) / 34) * 184
+                            return (
+                                <g key={pr}>
+                                    <line x1="68" y1={py} x2="770" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{pr}</text>
+                                </g>
+                            )
+                        })}
+                        <line x1="68" y1="278" x2="770" y2="278" stroke={p.border} />
+                        {STOCK_DATA.map((s, i) => {
+                            const cx = 96 + i * 58
+                            const col = s.c >= s.o ? p.pos : p.neg
+                            const yH = 266 - ((s.h - 98) / 34) * 184
+                            const yL = 266 - ((s.l - 98) / 34) * 184
+                            const yO = 266 - ((s.o - 98) / 34) * 184
+                            const yC = 266 - ((s.c - 98) / 34) * 184
+                            const top = Math.min(yO, yC)
+                            const bh = Math.max(3, Math.abs(yO - yC))
+                            const vh = (s.v / 2800) * 68
+                            return (
+                                <g key={s.d} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${s.d}  ·  O:${s.o}  H:${s.h}  L:${s.l}  C:${s.c}  ·  Vol:${s.v}`)}>
+                                    <line x1={cx} y1={yH} x2={cx} y2={yL} stroke={col} strokeWidth="1.6" />
+                                    <rect x={cx - 9} y={top} width="18" height={bh} rx="2" fill={col} className="studio-fade" />
+                                    <rect x={cx - 9} y={356 - vh} width="18" height={vh} rx="1.5" fill={col} fillOpacity="0.34" />
+                                    <text x={cx} y="378" textAnchor="middle" fill={p.muted} fontSize="10.5" fontFamily="var(--font-mono)">{s.d}</text>
+                                </g>
+                            )
+                        })}
+                    </svg>
+                ) : (
+                    <svg viewBox="0 0 820 440" className="studio-svg">
+                        <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                        <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Global Edge Node Distribution (World Map)</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Hover any continent for regional telemetry readout</text>
+                        {WORLD_REGIONS.map((reg) => (
+                            <g key={reg.code} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${reg.name} (${reg.code})  ·  Active Edge Index: ${reg.val}`)}>
+                                <path d={reg.d} fill={mapFill(reg.val)} stroke={p.bg} strokeWidth="1.6" strokeLinejoin="round" className="studio-fade" />
+                                <text x={reg.lx} y={reg.ly} textAnchor="middle" fill={mapInk(reg.val)} fontSize="11" fontWeight="700" fontFamily="var(--font-mono)">{reg.code}</text>
+                                <text x={reg.lx} y={reg.ly + 14} textAnchor="middle" fill={mapInk(reg.val)} opacity="0.82" fontSize="9.5" fontFamily="var(--font-mono)">{reg.val}</text>
+                            </g>
+                        ))}
+                    </svg>
+                )}
+            </div>
+
+            <pre className="code-card" style={{ marginTop: "14px" }}><code>{highlightCode(snippet, "up")}</code></pre>
         </div>
     )
 }

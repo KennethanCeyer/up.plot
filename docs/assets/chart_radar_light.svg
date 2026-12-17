@@ -1,27 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Runtime Profile">
-<rect width="820" height="460" rx="10" fill="#ffffff" stroke="#e4e4e7" stroke-width="1" />
-<text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" letter-spacing="-0.01em">Runtime Profile</text>
-<text x="28" y="52" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Multi-series polar comparison</text>
-<polygon points="377.2,216.2 409.1,234.6 409.1,271.4 377.2,289.8 345.3,271.4 345.3,234.6" fill="none" stroke="#ececef" stroke-width="1" />
-<polygon points="377.2,179.4 440.9,216.2 440.9,289.8 377.2,326.6 313.5,289.8 313.5,216.2" fill="none" stroke="#ececef" stroke-width="1" />
-<polygon points="377.2,142.6 472.8,197.8 472.8,308.2 377.2,363.4 281.6,308.2 281.6,197.8" fill="none" stroke="#ececef" stroke-width="1" />
-<polygon points="377.2,105.8 504.7,179.4 504.7,326.6 377.2,400.2 249.7,326.6 249.7,179.4" fill="none" stroke="#ececef" stroke-width="1" />
-<line x1="377.2" y1="253.0" x2="377.2" y2="105.8" stroke="#ececef" stroke-width="1" />
-<text x="377.2" y="89.8" text-anchor="middle" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Throughput</text>
-<line x1="377.2" y1="253.0" x2="504.7" y2="179.4" stroke="#ececef" stroke-width="1" />
-<text x="522.0" y="173.4" text-anchor="middle" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Memory</text>
-<line x1="377.2" y1="253.0" x2="504.7" y2="326.6" stroke="#ececef" stroke-width="1" />
-<text x="522.0" y="340.6" text-anchor="middle" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Startup</text>
-<line x1="377.2" y1="253.0" x2="377.2" y2="400.2" stroke="#ececef" stroke-width="1" />
-<text x="377.2" y="424.2" text-anchor="middle" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Portability</text>
-<line x1="377.2" y1="253.0" x2="249.7" y2="326.6" stroke="#ececef" stroke-width="1" />
-<text x="232.4" y="340.6" text-anchor="middle" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Safety</text>
-<line x1="377.2" y1="253.0" x2="249.7" y2="179.4" stroke="#ececef" stroke-width="1" />
-<text x="232.4" y="173.4" text-anchor="middle" fill="#6e6e73" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Tooling</text>
-<polygon points="377.2,111.8 502.1,180.9 504.7,326.6 377.2,385.2 253.6,324.3 265.3,188.4" fill="#101216" fill-opacity="0.22" stroke="#101216" stroke-width="2" />
-<rect x="639.6" y="95.0" width="10" height="10" rx="2" fill="#101216" />
-<text x="655.6" y="104.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Native up</text>
-<polygon points="377.2,144.9 452.6,209.4 444.8,292.1 377.2,391.2 278.3,310.1 260.1,185.4" fill="#46688f" fill-opacity="0.22" stroke="#46688f" stroke-width="2" />
-<rect x="639.6" y="119.0" width="10" height="10" rx="2" fill="#46688f" />
-<text x="655.6" y="128.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Baseline</text>
+<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>
+<rect width="820" height="460" rx="12" fill="#ffffff" stroke="#eaeaea" stroke-width="1" />
+<text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Runtime Profile</text>
+<text x="28" y="53" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Multi-series polar comparison with haloed vertex markers</text>
+<polygon points="360.8,222.0 391.7,239.8 391.7,275.4 360.8,293.2 329.9,275.4 329.9,239.8" fill="none" stroke="#ececef" stroke-width="1" stroke-dasharray="2 2" />
+<polygon points="360.8,186.3 422.5,222.0 422.5,293.2 360.8,328.9 299.1,293.3 299.1,222.0" fill="none" stroke="#ececef" stroke-width="1" stroke-dasharray="2 2" />
+<text x="366.8" y="197.3" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" opacity="0.8">49</text>
+<polygon points="360.8,150.7 453.4,204.1 453.4,311.1 360.8,364.6 268.2,311.1 268.2,204.1" fill="none" stroke="#ececef" stroke-width="1" stroke-dasharray="2 2" />
+<polygon points="360.8,115.0 484.3,186.3 484.3,328.9 360.8,400.2 237.3,328.9 237.3,186.3" fill="none" stroke="#ececef" stroke-width="1" stroke-dasharray="2 2" />
+<text x="366.8" y="126.0" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" opacity="0.8">98</text>
+<line x1="360.8" y1="257.6" x2="360.8" y2="115.0" stroke="#ececef" stroke-width="1" />
+<text x="360.8" y="97.0" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" opacity="0.88">Throughput</text>
+<line x1="360.8" y1="257.6" x2="484.3" y2="186.3" stroke="#ececef" stroke-width="1" />
+<text x="503.3" y="179.3" text-anchor="start" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" opacity="0.88">Memory</text>
+<line x1="360.8" y1="257.6" x2="484.3" y2="328.9" stroke="#ececef" stroke-width="1" />
+<text x="503.3" y="343.9" text-anchor="start" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" opacity="0.88">Startup</text>
+<line x1="360.8" y1="257.6" x2="360.8" y2="400.2" stroke="#ececef" stroke-width="1" />
+<text x="360.8" y="426.2" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" opacity="0.88">Portability</text>
+<line x1="360.8" y1="257.6" x2="237.3" y2="328.9" stroke="#ececef" stroke-width="1" />
+<text x="218.3" y="343.9" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" opacity="0.88">Safety</text>
+<line x1="360.8" y1="257.6" x2="237.3" y2="186.3" stroke="#ececef" stroke-width="1" />
+<text x="218.3" y="179.3" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" opacity="0.88">Tooling</text>
+<g data-series-group="0">
+<polygon class="up-mark" data-series="Native up" points="360.8,120.8 481.8,187.8 484.3,328.9 360.8,385.6 241.1,326.7 252.4,195.0" fill="#101216" fill-opacity="0.20" stroke="#101216" stroke-width="2.2" stroke-linejoin="round" />
+<circle class="up-mark" data-series="Native up" data-label="Throughput" data-value="94" cx="360.8" cy="120.8" r="3.8" fill="#101216" stroke="#ffffff" stroke-width="1.6"><title>Native up - Throughput: 94</title></circle>
+<circle class="up-mark" data-series="Native up" data-label="Memory" data-value="96" cx="481.8" cy="187.8" r="3.8" fill="#101216" stroke="#ffffff" stroke-width="1.6"><title>Native up - Memory: 96</title></circle>
+<circle class="up-mark" data-series="Native up" data-label="Startup" data-value="98" cx="484.3" cy="328.9" r="3.8" fill="#101216" stroke="#ffffff" stroke-width="1.6"><title>Native up - Startup: 98</title></circle>
+<circle class="up-mark" data-series="Native up" data-label="Portability" data-value="88" cx="360.8" cy="385.6" r="3.8" fill="#101216" stroke="#ffffff" stroke-width="1.6"><title>Native up - Portability: 88</title></circle>
+<circle class="up-mark" data-series="Native up" data-label="Safety" data-value="95" cx="241.1" cy="326.7" r="3.8" fill="#101216" stroke="#ffffff" stroke-width="1.6"><title>Native up - Safety: 95</title></circle>
+<circle class="up-mark" data-series="Native up" data-label="Tooling" data-value="86" cx="252.4" cy="195.0" r="3.8" fill="#101216" stroke="#ffffff" stroke-width="1.6"><title>Native up - Tooling: 86</title></circle>
+</g>
+<g class="up-legend-item" data-series-idx="0" style="cursor:pointer">
+<rect x="631.4" y="95.0" width="10" height="10" rx="3" fill="#101216" />
+<text x="647.4" y="104.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Native up</text>
+</g>
+<g data-series-group="1">
+<polygon class="up-mark" data-series="Baseline" points="360.8,152.8 433.9,215.4 426.3,295.4 360.8,391.5 265.0,312.9 247.4,192.1" fill="#2563eb" fill-opacity="0.20" stroke="#2563eb" stroke-width="2.2" stroke-linejoin="round" />
+<circle class="up-mark" data-series="Baseline" data-label="Throughput" data-value="72" cx="360.8" cy="152.8" r="3.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"><title>Baseline - Throughput: 72</title></circle>
+<circle class="up-mark" data-series="Baseline" data-label="Memory" data-value="58" cx="433.9" cy="215.4" r="3.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"><title>Baseline - Memory: 58</title></circle>
+<circle class="up-mark" data-series="Baseline" data-label="Startup" data-value="52" cx="426.3" cy="295.4" r="3.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"><title>Baseline - Startup: 52</title></circle>
+<circle class="up-mark" data-series="Baseline" data-label="Portability" data-value="92" cx="360.8" cy="391.5" r="3.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"><title>Baseline - Portability: 92</title></circle>
+<circle class="up-mark" data-series="Baseline" data-label="Safety" data-value="76" cx="265.0" cy="312.9" r="3.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"><title>Baseline - Safety: 76</title></circle>
+<circle class="up-mark" data-series="Baseline" data-label="Tooling" data-value="90" cx="247.4" cy="192.1" r="3.8" fill="#2563eb" stroke="#ffffff" stroke-width="1.6"><title>Baseline - Tooling: 90</title></circle>
+</g>
+<g class="up-legend-item" data-series-idx="1" style="cursor:pointer">
+<rect x="631.4" y="121.0" width="10" height="10" rx="3" fill="#2563eb" />
+<text x="647.4" y="130.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Baseline</text>
+</g>
 </svg>

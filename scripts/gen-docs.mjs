@@ -30,7 +30,7 @@ const MODULE_META = [
     "id": "theme",
     "file": "theme.up",
     "title": "Themes & Palettes",
-    "summary": "Dual Light/Dark colorblind-safe and monochrome themes plus RGB hex interpolation."
+    "summary": "Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps."
   },
   {
     "id": "scale",
@@ -48,25 +48,25 @@ const MODULE_META = [
     "id": "chart",
     "file": "chart.up",
     "title": "Figure, Subplots & Chart Layers",
-    "summary": "Chainable Figure builder supporting 22 chart geometries, dual axes, custom marks, animations, and multi-panel Subplots."
+    "summary": "Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots."
   },
   {
     "id": "advanced",
     "file": "advanced.up",
     "title": "Advanced & Custom Renderers",
-    "summary": "Specialized vector SVG renderers for funnel, range, radar, treemap, network graph, waterfall, worldmap, stock+volume, and CustomMark primitives."
+    "summary": "Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives."
   },
   {
     "id": "svg",
     "file": "svg.up",
     "title": "Vector SVG Renderer",
-    "summary": "High-DPI self-contained vector SVG renderer with responsive margins, legends, and annotations."
+    "summary": "Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations."
   },
   {
     "id": "export",
     "file": "export.up",
-    "title": "Exporters & Integration",
-    "summary": "Disk SVG/PNG/HTML exporters, upterm auto-detection, and upnote application/vnd.up.plot+json serialization."
+    "title": "Exporters & Interactive Embeds",
+    "summary": "Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization."
   }
 ];
 

@@ -3,10 +3,10 @@
 import theme
 import scale
 
-## Chart geometry kind: polyline.
+## Chart geometry kind: polyline or smooth spline.
 const KIND_LINE: int = 0
 
-## Chart geometry kind: filled area under a line.
+## Chart geometry kind: gradient-filled area under a line.
 const KIND_AREA: int = 1
 
 ## Chart geometry kind: scatter markers.
@@ -60,7 +60,7 @@ const KIND_WATERFALL: int = 17
 ## Chart geometry kind: mirrored kernel-density violin plot.
 const KIND_VIOLIN: int = 18
 
-## Chart geometry kind: stylized world region choropleth map.
+## Chart geometry kind: detailed vector world region choropleth map.
 const KIND_WORLDMAP: int = 19
 
 ## Chart geometry kind: combined OHLC candlestick plus volume panel.
@@ -68,6 +68,12 @@ const KIND_STOCK: int = 20
 
 ## Chart geometry kind: stacked vertical bars.
 const KIND_STACKED_BAR: int = 21
+
+## Chart geometry kind: hierarchical node-link tree diagram.
+const KIND_TREE: int = 22
+
+## Chart geometry kind: radial semi-circular KPI gauge.
+const KIND_GAUGE: int = 23
 
 ## Custom mark primitive kind: rectangle.
 const MARK_RECT: int = 0
@@ -102,6 +108,24 @@ class PlotAnnotation {
     }
 }
 
+## Horizontal reference threshold line drawn across a Cartesian plot area.
+class ReferenceLine {
+    y: float
+    label: str
+    color: str
+
+    ## Create a horizontal reference line at data value y.
+    ##
+    ## @param y Data-space Y value for the threshold line.
+    ## @param label Short caption displayed at the right edge.
+    ## @param color Optional hex color (empty uses theme muted ink).
+    func init(y: float, label: str, color: str) {
+        this.y = y
+        this.label = label
+        this.color = color
+    }
+}
+
 ## User-authored vector primitive for composing custom chart layers on a Figure.
 class CustomMark {
     kind: int
@@ -125,7 +149,7 @@ class CustomMark {
     ## @param y1 Primary Y coordinate.
     ## @param x2 Secondary X coordinate or width.
     ## @param y2 Secondary Y coordinate or height.
-    ## @param radius Circle radius or corner radius.
+    ## @param radius Circle radius, font size, or corner radius.
     ## @param fill Fill hex color or "none".
     ## @param stroke Stroke hex color or "none".
     ## @param strokeWidth Stroke width in pixels.
@@ -172,7 +196,7 @@ class PlotSeries {
 
     ## Construct a PlotSeries layer.
     ##
-    ## @param kind Geometry tag (KIND_LINE .. KIND_STACKED_BAR).
+    ## @param kind Geometry tag (KIND_LINE .. KIND_GAUGE).
     ## @param label Legend label.
     ## @param xs X coordinates (or bin centers).
     ## @param ys Y values (or flattened matrix values).
@@ -190,15 +214,15 @@ class PlotSeries {
         this.rows = 0
         this.cols = 0
         this.color = color
-        this.strokeWidth = 2.0
-        this.radius = 4.0
+        this.strokeWidth = 2.2
+        this.radius = 4.2
         this.opacity = 1.0
         this.dashed = false
         this.useRightAxis = false
     }
 }
 
-## Top-level visualization Figure supporting 22 chart geometries, dual axes, animations, custom marks, and exporters.
+## Top-level visualization Figure supporting 24 chart geometries, dual axes, smooth curves, animations, custom marks, and exporters.
 class Figure {
     width: int
     height: int
@@ -214,12 +238,15 @@ class Figure {
     showCellLabels: bool
     logY: bool
     animated: bool
+    smooth: bool
+    showPoints: bool
     donutRatio: float
     categories: List<str>
     yCategories: List<str>
     series: List<PlotSeries>
     boxes: List<BoxSummary>
     annotations: List<PlotAnnotation>
+    refLines: List<ReferenceLine>
     customMarks: List<CustomMark>
 
     ## Create a new Figure with explicit dimensions and default dark theme.
@@ -235,18 +262,21 @@ class Figure {
         this.yLabel = ""
         this.rightYLabel = ""
         this.theme = themeDark()
-        this.colormap = "slate"
+        this.colormap = "cobalt"
         this.showGrid = true
         this.showLegend = true
-        this.showCellLabels = false
+        this.showCellLabels = true
         this.logY = false
         this.animated = false
+        this.smooth = false
+        this.showPoints = false
         this.donutRatio = 0.0
         this.categories = List<str>()
         this.yCategories = List<str>()
         this.series = List<PlotSeries>()
         this.boxes = List<BoxSummary>()
         this.annotations = List<PlotAnnotation>()
+        this.refLines = List<ReferenceLine>()
         this.customMarks = List<CustomMark>()
     }
 
@@ -295,7 +325,7 @@ class Figure {
         return this
     }
 
-    ## Apply a PlotTheme (for example themeDark() or themeLight()).
+    ## Apply a PlotTheme (for example themeDark(), themeLight(), or themeEditorialDark()).
     ##
     ## @param th Theme configuration.
     ## @return This Figure for chaining.
@@ -304,7 +334,7 @@ class Figure {
         return this
     }
 
-    ## Select a named colormap ("slate", "ink", "sage", "diverging") for heatmaps and choropleths.
+    ## Select a named colormap ("cobalt", "ink", "emerald", "amber", or "diverging") for heatmaps and choropleths.
     ##
     ## @param name Colormap identifier.
     ## @return This Figure for chaining.
@@ -331,7 +361,7 @@ class Figure {
         return this
     }
 
-    ## Toggle numeric value labels inside heatmap cells (disabled by default for clean density).
+    ## Toggle numeric value labels inside heatmap cells.
     ##
     ## @param on Display cell text labels when true.
     ## @return This Figure for chaining.
@@ -349,7 +379,7 @@ class Figure {
         return this
     }
 
-    ## Enable pure-CSS entrance animations in exported SVG and interactive HTML.
+    ## Enable choreographed pure-CSS entrance animations in exported SVG and interactive HTML.
     ##
     ## @param on Enable animations when true.
     ## @return This Figure for chaining.
@@ -358,7 +388,25 @@ class Figure {
         return this
     }
 
-    ## Set explicit category labels for categorical bar, range, or heatmap axes.
+    ## Enable smooth cubic Bezier curve interpolation for line and area series.
+    ##
+    ## @param on Render smooth splines when true, straight segments when false.
+    ## @return This Figure for chaining.
+    func setSmooth(on: bool) -> Figure {
+        this.smooth = on
+        return this
+    }
+
+    ## Show haloed vertex dots along line and area series.
+    ##
+    ## @param on Render vertex markers when true.
+    ## @return This Figure for chaining.
+    func setPoints(on: bool) -> Figure {
+        this.showPoints = on
+        return this
+    }
+
+    ## Set explicit category labels for categorical bar, stock, range, or heatmap axes.
     ##
     ## @param cats Category label list.
     ## @return This Figure for chaining.
@@ -376,7 +424,7 @@ class Figure {
         return this.theme.seriesColor(len(this.series))
     }
 
-    ## Add a polyline series to the Figure.
+    ## Add a polyline or smooth spline series to the Figure.
     ##
     ## @param label Legend name.
     ## @param xs X coordinates.
@@ -417,7 +465,7 @@ class Figure {
         return this
     }
 
-    ## Add a filled area series under a curve.
+    ## Add a vertical-gradient filled area series under a curve.
     ##
     ## @param label Legend name.
     ## @param xs X coordinates.
@@ -426,7 +474,7 @@ class Figure {
     ## @return This Figure for chaining.
     func addArea(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
         s = PlotSeries(KIND_AREA, label, xs, ys, this.resolveColor(color))
-        s.opacity = 0.14
+        s.opacity = 0.24
         this.series.push(s)
         return this
     }
@@ -440,7 +488,7 @@ class Figure {
     ## @return This Figure for chaining.
     func addScatter(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
         s = PlotSeries(KIND_SCATTER, label, xs, ys, this.resolveColor(color))
-        s.radius = 4.0
+        s.radius = 4.6
         this.series.push(s)
         return this
     }
@@ -456,7 +504,7 @@ class Figure {
     func addBubble(label: str, xs: List<float>, ys: List<float>, sizes: List<float>, color: str) -> Figure {
         s = PlotSeries(KIND_BUBBLE, label, xs, ys, this.resolveColor(color))
         s.extraA = sizes
-        s.opacity = 0.52
+        s.opacity = 0.34
         this.series.push(s)
         return this
     }
@@ -524,7 +572,7 @@ class Figure {
         h = computeHistogram(vals, bins, density)
         s = PlotSeries(KIND_HIST, label, h.centers, h.counts, this.resolveColor(color))
         s.extraA = h.edges
-        s.opacity = 0.72
+        s.opacity = 0.28
         this.series.push(s)
         return this
     }
@@ -592,7 +640,7 @@ class Figure {
     ##
     ## @param labels Slice labels.
     ## @param values Non-negative slice values.
-    ## @param donutRatio Inner cutout radius fraction (0.0 for pie, 0.55 for donut).
+    ## @param donutRatio Inner cutout radius fraction (0.0 for pie, 0.58 for donut).
     ## @return This Figure for chaining.
     func addPie(labels: List<str>, values: List<float>, donutRatio: float) -> Figure {
         this.categories = labels
@@ -700,7 +748,7 @@ class Figure {
         if len(this.categories) == 0 { this.categories = axes }
         s = PlotSeries(KIND_RADAR, label, List<float>(), values, this.resolveColor(color))
         s.categories = axes
-        s.opacity = 0.22
+        s.opacity = 0.20
         this.series.push(s)
         return this
     }
@@ -718,7 +766,23 @@ class Figure {
         return this
     }
 
-    ## Add a node-link network graph diagram.
+    ## Add a hierarchical node-link tree diagram with smooth Bezier branches.
+    ##
+    ## @param labels Node captions ordered by index.
+    ## @param parents Parent node index for each node (-1 for the root node).
+    ## @param values Optional numeric weights/metrics displayed on nodes.
+    ## @return This Figure for chaining.
+    func addTree(labels: List<str>, parents: List<int>, values: List<float>) -> Figure {
+        this.categories = labels
+        pFloats = listFill(len(parents), -1.0)
+        for i in range(len(parents)) { pFloats[i] = float(parents[i]) }
+        s = PlotSeries(KIND_TREE, "Tree", pFloats, values, this.theme.seriesColor(0))
+        s.categories = labels
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a node-link network graph diagram with curved directed edges.
     ##
     ## @param nodeLabels Node caption strings.
     ## @param nodeXs Normalized node X positions in [0, 1].
@@ -749,7 +813,7 @@ class Figure {
         return this
     }
 
-    ## Add a clean vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
+    ## Add a detailed vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
     ##
     ## @param regionCodes Region codes ("NA", "SA", "EU", "AF", "AS", "OC").
     ## @param values Numeric metric values per region.
@@ -762,7 +826,21 @@ class Figure {
         return this
     }
 
-    ## Attach a text annotation callout at data coordinates (x, y).
+    ## Add a radial semi-circular KPI gauge with progress arc and optional target marker.
+    ##
+    ## @param label Metric caption shown below the numeric readout.
+    ## @param value Current numeric KPI value.
+    ## @param minVal Lower bound of the gauge scale.
+    ## @param maxVal Upper bound of the gauge scale.
+    ## @param target Target threshold value marked on the arc.
+    ## @return This Figure for chaining.
+    func addGauge(label: str, value: float, minVal: float, maxVal: float, target: float) -> Figure {
+        s = PlotSeries(KIND_GAUGE, label, [minVal, maxVal, target], [value], this.theme.seriesColor(1))
+        this.series.push(s)
+        return this
+    }
+
+    ## Attach a text annotation callout badge at data coordinates (x, y).
     ##
     ## @param x Data-space X coordinate.
     ## @param y Data-space Y coordinate.
@@ -770,6 +848,17 @@ class Figure {
     ## @return This Figure for chaining.
     func addAnnotation(x: float, y: float, text: str) -> Figure {
         this.annotations.push(PlotAnnotation(x, y, text))
+        return this
+    }
+
+    ## Add a dashed horizontal reference line at data value y with an inline label pill.
+    ##
+    ## @param y Data-space Y threshold value.
+    ## @param label Reference line label (for example "SLA 99.5%").
+    ## @param color Optional hex stroke color (empty uses theme positive/muted tone).
+    ## @return This Figure for chaining.
+    func addReferenceLine(y: float, label: str, color: str) -> Figure {
+        this.refLines.push(ReferenceLine(y, label, color))
         return this
     }
 
@@ -783,7 +872,7 @@ class Figure {
     ## @param stroke Stroke hex color or "none".
     ## @return This Figure for chaining.
     func addCustomRect(x: float, y: float, w: float, h: float, fill: str, stroke: str) -> Figure {
-        this.customMarks.push(CustomMark(MARK_RECT, x, y, w, h, 4.0, fill, stroke, 1.2, 0.85, "", "", true))
+        this.customMarks.push(CustomMark(MARK_RECT, x, y, w, h, 5.0, fill, stroke, 1.2, 0.92, "", "", true))
         return this
     }
 
@@ -796,7 +885,7 @@ class Figure {
     ## @param stroke Stroke hex color or "none".
     ## @return This Figure for chaining.
     func addCustomCircle(cx: float, cy: float, r: float, fill: str, stroke: str) -> Figure {
-        this.customMarks.push(CustomMark(MARK_CIRCLE, cx, cy, 0.0, 0.0, r, fill, stroke, 1.5, 0.9, "", "", true))
+        this.customMarks.push(CustomMark(MARK_CIRCLE, cx, cy, 0.0, 0.0, r, fill, stroke, 1.6, 0.95, "", "", true))
         return this
     }
 
@@ -822,7 +911,7 @@ class Figure {
     ## @param strokeWidth Stroke width in pixels.
     ## @return This Figure for chaining.
     func addCustomPath(pathD: str, fill: str, stroke: str, strokeWidth: float) -> Figure {
-        this.customMarks.push(CustomMark(MARK_PATH, 0.0, 0.0, 0.0, 0.0, 0.0, fill, stroke, strokeWidth, 0.9, "", pathD, false))
+        this.customMarks.push(CustomMark(MARK_PATH, 0.0, 0.0, 0.0, 0.0, 0.0, fill, stroke, strokeWidth, 0.92, "", pathD, false))
         return this
     }
 

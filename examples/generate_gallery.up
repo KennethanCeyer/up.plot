@@ -1,4 +1,4 @@
-# Generate Light and Dark gallery SVGs for docs/assets and website/public/assets
+# Generate Dark and Light gallery SVGs and custom-chart guide figures for docs/assets and website/public/assets
 
 import file
 import path
@@ -11,32 +11,57 @@ func savePair(name: str, figDark: Figure, figLight: Figure) {
     saveSvg("website/public/assets/" + name + "_light.svg", figLight)
 }
 
+func saveSubplotsPair(name: str, spDark: Subplots, spLight: Subplots) {
+    d = renderSubplotsSvg(spDark)
+    l = renderSubplotsSvg(spLight)
+    _ = file.writeAll("docs/assets/" + name + "_dark.svg", d)
+    _ = file.writeAll("docs/assets/" + name + "_light.svg", l)
+    _ = file.writeAll("website/public/assets/" + name + "_dark.svg", d)
+    _ = file.writeAll("website/public/assets/" + name + "_light.svg", l)
+}
+
 func makeLine(th: PlotTheme) -> Figure {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
-    actual = [42.0, 48.0, 55.0, 61.0, 74.0, 82.0, 88.0, 96.0]
-    smooth = [42.0, 44.4, 48.6, 53.6, 61.7, 69.8, 77.1, 84.7]
-    rate = [2.1, 2.4, 2.6, 2.9, 3.3, 3.6, 3.8, 4.2]
+    actual = [42.0, 49.0, 54.0, 63.0, 76.0, 82.0, 91.0, 98.0]
+    smooth = [42.0, 44.8, 48.5, 54.3, 62.9, 70.6, 78.7, 86.4]
+    rate = [2.1, 2.4, 2.6, 3.0, 3.4, 3.6, 3.9, 4.3]
     return figure()
         .setTitle("Monthly Throughput and Conversion")
-        .setSubtitle("Dual-axis area, moving average, and rate overlay")
+        .setSubtitle("Dual-axis smooth area, moving average, target line, and conversion rate")
         .setXLabel("Month")
         .setYLabel("Jobs (k)")
         .setRightYLabel("Rate (%)")
         .setTheme(th)
+        .setSmooth(true)
+        .setPoints(true)
         .addArea("Actual", xs, actual, "")
         .addDashedLine("EMA", xs, smooth, "")
         .addRightLine("Rate", xs, rate, "")
-        .addAnnotation(8.0, 96.0, "96k")
+        .addReferenceLine(80.0, "Target 80k", th.positive)
+        .addAnnotation(8.0, 98.0, "98k peak")
+}
+
+func makeBubble(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Inference Efficiency Frontier")
+        .setSubtitle("Latency vs quality score sized by active parameter footprint")
+        .setXLabel("Median Latency (ms)")
+        .setYLabel("Benchmark Score")
+        .setTheme(th)
+        .addBubble("Native up", [4.2, 7.8, 12.4, 18.0], [82.0, 88.5, 93.2, 96.4], [18.0, 42.0, 78.0, 124.0], "")
+        .addBubble("Runtime B", [9.5, 15.2, 22.8, 31.0], [76.0, 83.0, 89.4, 93.8], [32.0, 64.0, 110.0, 160.0], "")
+        .addReferenceLine(90.0, "Quality Bar 90", "")
 }
 
 func makeHist(th: PlotTheme) -> Figure {
     vals = [1.2, 1.5, 1.8, 2.0, 2.1, 2.2, 2.4, 2.5, 2.6, 2.8, 2.9, 3.0, 3.1, 3.3, 3.5, 3.8, 4.1, 4.5, 4.9, 5.4]
     return figure()
         .setTitle("Request Latency Distribution")
-        .setSubtitle("Histogram with Gaussian KDE density overlay")
+        .setSubtitle("Density histogram with smooth Silverman Gaussian KDE overlay")
         .setXLabel("Latency (ms)")
         .setYLabel("Density")
         .setTheme(th)
+        .setSmooth(true)
         .addHistogram("Samples", vals, 8, true, "")
         .addKde("KDE", vals, 48, "")
 }
@@ -53,22 +78,25 @@ func makeHeatmap(th: PlotTheme) -> Figure {
     ]
     return figure()
         .setTitle("Telemetry Correlation Matrix")
-        .setSubtitle("Diverging colormap with colorbar scale")
+        .setSubtitle("Perceptual diverging colormap with auto-contrast cell readouts")
         .setTheme(th)
         .setColormap("diverging")
+        .setCellLabels(true)
         .addHeatmap(labels, labels, vals)
 }
 
 func makeStock(th: PlotTheme) -> Figure {
-    opens = [102.0, 106.0, 104.5, 108.0, 112.0, 110.5, 115.0, 118.5, 116.0, 121.0]
-    highs = [108.0, 109.0, 110.0, 114.5, 115.0, 117.0, 120.5, 122.0, 123.0, 126.0]
-    lows = [100.5, 103.0, 103.0, 106.5, 109.0, 109.0, 113.5, 115.0, 114.5, 119.5]
-    closes = [106.0, 104.5, 108.0, 112.0, 110.5, 115.0, 118.5, 116.0, 121.0, 124.5]
-    vols = [1400.0, 1120.0, 1650.0, 2100.0, 1520.0, 1890.0, 2340.0, 1780.0, 2050.0, 2480.0]
+    days = ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"]
+    opens = [102.0, 106.0, 104.5, 108.0, 112.0, 110.5, 115.0, 118.5, 116.0, 121.0, 124.5, 122.0]
+    highs = [108.0, 109.0, 110.0, 114.5, 115.0, 117.0, 120.5, 122.0, 123.0, 126.0, 127.5, 129.0]
+    lows = [100.5, 103.0, 103.0, 106.5, 109.0, 109.0, 113.5, 115.0, 114.5, 119.5, 121.0, 120.5]
+    closes = [106.0, 104.5, 108.0, 112.0, 110.5, 115.0, 118.5, 116.0, 121.0, 124.5, 122.0, 127.5]
+    vols = [1400.0, 1120.0, 1650.0, 2100.0, 1520.0, 1890.0, 2340.0, 1780.0, 2050.0, 2480.0, 1940.0, 2680.0]
     return figure()
         .setTitle("Equity OHLC and Volume")
-        .setSubtitle("Muted semantic gain and loss palette")
+        .setSubtitle("Dual-pane candlesticks, volume bars, and last-close reference badge")
         .setTheme(th)
+        .setCategories(days)
         .addStock("UPX", opens, highs, lows, closes, vols)
 }
 
@@ -76,7 +104,7 @@ func makeRadar(th: PlotTheme) -> Figure {
     axes = ["Throughput", "Memory", "Startup", "Portability", "Safety", "Tooling"]
     return figure()
         .setTitle("Runtime Profile")
-        .setSubtitle("Multi-series polar comparison")
+        .setSubtitle("Multi-series polar comparison with haloed vertex markers")
         .setTheme(th)
         .addRadar("Native up", axes, [94.0, 96.0, 98.0, 88.0, 95.0, 86.0], "")
         .addRadar("Baseline", axes, [72.0, 58.0, 52.0, 92.0, 76.0, 90.0], "")
@@ -84,19 +112,188 @@ func makeRadar(th: PlotTheme) -> Figure {
 
 func makeWorld(th: PlotTheme) -> Figure {
     return figure()
-        .setTitle("Global Node Distribution")
-        .setSubtitle("Regional choropleth with slate ramp")
+        .setTitle("Global Edge Node Distribution")
+        .setSubtitle("Multi-polygon choropleth map with ocean graticule and cobalt ramp")
         .setTheme(th)
-        .setColormap("slate")
+        .setColormap("cobalt")
         .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [88.0, 34.0, 76.0, 22.0, 92.0, 48.0])
+}
+
+func makeFunnel(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Developer Activation Funnel")
+        .setSubtitle("Stage retention rates and step-to-step keep percentages")
+        .setTheme(th)
+        .setColormap("cobalt")
+        .addFunnel(["Landing Visit", "CLI Install", "First Build", "First Deploy", "Weekly Active"], [12400.0, 6820.0, 4390.0, 2610.0, 1580.0])
+}
+
+func makeRange(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Service Tail Latency Spread (p10 to p99)")
+        .setSubtitle("Horizontal dumbbell range intervals with span delta")
+        .setXLabel("Latency (ms)")
+        .setTheme(th)
+        .addRange("p10-p99", ["API Gateway", "Auth Verify", "Vector Search", "SQL Read", "Edge Cache"], [4.2, 2.8, 11.5, 6.4, 0.8], [18.6, 11.2, 34.0, 26.8, 3.6], "")
+}
+
+func makeTreemap(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Runtime Bundle Footprint")
+        .setSubtitle("Weight-balanced binary-partition treemap with WCAG labels")
+        .setTheme(th)
+        .setColormap("cobalt")
+        .addTreemap(["Core LLVM", "SVG Engine", "PNG Raster", "Scales", "Themes", "CLI"], [44.0, 26.0, 14.0, 8.0, 5.0, 3.0])
+}
+
+func makeTree(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Visualization Module Hierarchy")
+        .setSubtitle("Node-link architectural tree with cubic Bezier branches")
+        .setTheme(th)
+        .addTree(
+            ["up.plot", "theme", "scale", "svg", "export", "palettes", "colormaps", "cartesian", "advanced", "embed", "upnote"],
+            [-1, 0, 0, 0, 0, 1, 1, 3, 3, 4, 4],
+            [100.0, 20.0, 18.0, 38.0, 24.0, 10.0, 10.0, 20.0, 18.0, 12.0, 12.0]
+        )
+}
+
+func makeGraph(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Reactive Notebook Execution DAG")
+        .setSubtitle("Directed node-link graph with curved Bezier edges")
+        .setTheme(th)
+        .addGraph(
+            ["Ingest", "Clean", "Features", "Train", "Evaluate", "Export"],
+            [0.08, 0.30, 0.54, 0.54, 0.78, 0.94],
+            [0.50, 0.50, 0.24, 0.76, 0.50, 0.50],
+            [0.0, 1.0, 1.0, 2.0, 3.0, 4.0],
+            [1.0, 2.0, 3.0, 4.0, 4.0, 5.0]
+        )
+}
+
+func makeWaterfall(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Quarterly Operating Margin Bridge")
+        .setSubtitle("Cumulative delta waterfall with semantic positive/negative steps")
+        .setTheme(th)
+        .addWaterfall(["Q1 Base", "New ARR", "Expansion", "Infra", "Churn", "Q2 Net"], [120.0, 48.0, 22.0, -19.0, -14.0, 157.0])
+}
+
+func makeViolin(th: PlotTheme) -> Figure {
+    return figure()
+        .setTitle("Frame Time Distribution by Engine")
+        .setSubtitle("Mirrored kernel-density violins with IQR bar and median dot")
+        .setYLabel("Frame Time (ms)")
+        .setTheme(th)
+        .addViolin("up native", [1.4, 1.6, 1.7, 1.8, 1.9, 2.0, 2.1, 2.3, 2.5, 2.7], "")
+        .addViolin("WASM", [2.6, 2.9, 3.2, 3.5, 3.7, 3.9, 4.1, 4.4, 4.8, 5.2], "")
+        .addViolin("Interpreted", [4.8, 5.4, 6.0, 6.5, 6.9, 7.2, 7.6, 8.1, 8.9, 9.6], "")
+}
+
+func makeCustomPalettes(th: PlotTheme) -> Figure {
+    fig = figureSize(820, 360)
+        .setTitle("Design-System Color Palettes and Colormaps")
+        .setSubtitle("Native wrapup v0.2.4 series accents and 5 perceptual sequential/diverging ramps")
+        .setTheme(th)
+    fig.addCustomText(0.0, 0.04, "Series Palette (themeDark / themeLight)", th.muted)
+    nPal = len(th.palette)
+    swW = 0.94 / float(nPal)
+    for i in range(nPal) {
+        c = th.palette[i]
+        x = float(i) * (swW + 0.008)
+        fig.addCustomRect(x, 0.10, swW, 0.24, c, th.border)
+        fig.addCustomText(x + 0.008, 0.41, c, th.muted)
+    }
+    maps = ["cobalt", "diverging", "emerald", "amber", "ink"]
+    for mi in range(len(maps)) {
+        mName = maps[mi]
+        ry = 0.50 + float(mi) * 0.105
+        fig.addCustomText(0.0, ry + 0.055, mName, th.fg)
+        steps = 16
+        for st in range(steps) {
+            t = float(st) / float(steps - 1)
+            col = colormapColor(mName, t, th.isDark())
+            sx = 0.18 + float(st) * 0.051
+            fig.addCustomRect(sx, ry, 0.049, 0.072, col, "none")
+        }
+    }
+    return fig
+}
+
+func makeCustomBullet(th: PlotTheme) -> Figure {
+    actual = 99.4
+    target = 99.0
+    maxVal = 100.0
+    aFrac = actual / maxVal
+    tFrac = target / maxVal
+    return figureSize(820, 210)
+        .setTitle("Custom Chart Recipe: Quarterly SLA Bullet Meter")
+        .setSubtitle("Authored in 10 lines with normalized CustomMark primitives")
+        .setTheme(th)
+        .addCustomRect(0.0, 0.26, 1.0, 0.44, th.grid, "none")
+        .addCustomRect(0.0, 0.26, 0.85, 0.44, th.border, "none")
+        .addCustomRect(0.0, 0.36, aFrac, 0.24, th.seriesColor(1), "none")
+        .addCustomLine(tFrac, 0.18, tFrac, 0.78, th.positive, 2.6)
+        .addCustomCircle(aFrac, 0.48, 5.0, th.fg, th.bg)
+        .addCustomText(0.0, 0.90, "0%", th.muted)
+        .addCustomText(0.48, 0.90, "50%", th.muted)
+        .addCustomText(0.84, 0.15, "Target 99.0%", th.positive)
+        .addCustomText(0.02, 0.15, "Actual: 99.4% (+0.4% above SLA)", th.fg)
+}
+
+func makeCustomDashboard(th: PlotTheme) -> Subplots {
+    p1 = figureSize(460, 290)
+        .setTitle("Throughput Trend")
+        .setSubtitle("Smooth area + target")
+        .setTheme(th)
+        .setSmooth(true)
+        .setLegend(false)
+        .addArea("Jobs", [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [42.0, 51.0, 58.0, 69.0, 81.0, 94.0], "")
+        .addReferenceLine(80.0, "Goal 80k", th.positive)
+    p2 = figureSize(460, 290)
+        .setTitle("Service Availability")
+        .setSubtitle("Live SLA radial gauge")
+        .setTheme(th)
+        .addGauge("Uptime %", 99.4, 95.0, 100.0, 99.0)
+    p3 = figureSize(460, 290)
+        .setTitle("Regional Traffic")
+        .setSubtitle("Cobalt choropleth")
+        .setTheme(th)
+        .setColormap("cobalt")
+        .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [86.0, 32.0, 74.0, 24.0, 92.0, 48.0])
+    p4 = figureSize(460, 290)
+        .setTitle("Margin Bridge")
+        .setSubtitle("Quarterly waterfall")
+        .setTheme(th)
+        .addWaterfall(["Base", "Sales", "Cloud", "Net"], [100.0, 44.0, -21.0, 123.0])
+    return subplots(2, 2, 960, 650)
+        .setTitle("Executive Telemetry Dashboard (Subplots)")
+        .setTheme(th)
+        .addPanel(p1)
+        .addPanel(p2)
+        .addPanel(p3)
+        .addPanel(p4)
 }
 
 func main() {
     savePair("chart_line", makeLine(themeDark()), makeLine(themeLight()))
+    savePair("chart_bubble", makeBubble(themeDark()), makeBubble(themeLight()))
     savePair("chart_hist", makeHist(themeDark()), makeHist(themeLight()))
     savePair("chart_heatmap", makeHeatmap(themeDark()), makeHeatmap(themeLight()))
     savePair("chart_candle", makeStock(themeDark()), makeStock(themeLight()))
     savePair("chart_radar", makeRadar(themeDark()), makeRadar(themeLight()))
     savePair("chart_world", makeWorld(themeDark()), makeWorld(themeLight()))
-    print("generated 12 gallery SVGs")
+    savePair("chart_funnel", makeFunnel(themeDark()), makeFunnel(themeLight()))
+    savePair("chart_range", makeRange(themeDark()), makeRange(themeLight()))
+    savePair("chart_treemap", makeTreemap(themeDark()), makeTreemap(themeLight()))
+    savePair("chart_tree", makeTree(themeDark()), makeTree(themeLight()))
+    savePair("chart_graph", makeGraph(themeDark()), makeGraph(themeLight()))
+    savePair("chart_waterfall", makeWaterfall(themeDark()), makeWaterfall(themeLight()))
+    savePair("chart_violin", makeViolin(themeDark()), makeViolin(themeLight()))
+    savePair("custom_palettes", makeCustomPalettes(themeDark()), makeCustomPalettes(themeLight()))
+    savePair("custom_bullet", makeCustomBullet(themeDark()), makeCustomBullet(themeLight()))
+    saveSubplotsPair("custom_dashboard", makeCustomDashboard(themeDark()), makeCustomDashboard(themeLight()))
+    savePng("docs/assets/chart_line_preview.png", makeLine(themeDark()))
+    print("generated 34 gallery & custom-guide SVGs + PNG preview")
 }

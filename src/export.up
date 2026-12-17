@@ -1,4 +1,4 @@
-# up.plot: PNG raster export, interactive HTML viewer, show(), upterm OSC 7770 rich protocol, and upnote MIME JSON
+# up.plot: PNG raster export, interactive embeddable HTML viewer, show(), upterm OSC 7770 rich protocol, and upnote MIME JSON
 
 import file
 import os
@@ -144,14 +144,190 @@ func plotSeriesDataJson(fig: Figure) -> str {
     return sb.str()
 }
 
-## Render a Figure as a standalone interactive HTML page with hover inspection, zoom/pan, and SVG download.
+## Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks.
+##
+## Supports vector viewBox zoom and drag pan, mark hover inspection across all 24 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
+##
+## @param fig Figure to embed.
+## @return Embeddable HTML fragment string (zero external dependencies).
+func renderEmbed(fig: Figure) -> str {
+    th = fig.theme
+    svgMarkup = renderSvg(fig)
+    dataJson = plotSeriesDataJson(fig)
+    t = svgEscape(fig.title)
+    if len(t) == 0 { t = "up.plot interactive view" }
+    return """<div class="up-plot-embed" style="width:min(940px,100%);display:flex;flex-direction:column;gap:10px;font-family:""" + th.fontFamily + """;color:""" + th.fg + """">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+    <div style="font-family:""" + th.monoFamily + """;font-size:11px;color:""" + th.muted + """;letter-spacing:.02em">up.plot &middot; """ + t + """</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button type="button" data-act="zin" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">+</button>
+      <button type="button" data-act="zout" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">-</button>
+      <button type="button" data-act="reset" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Reset</button>
+      <button type="button" data-act="replay" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Replay</button>
+      <button type="button" data-act="svg" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Download SVG</button>
+      <button type="button" data-act="png" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">PNG</button>
+    </div>
+  </div>
+  <div class="up-stage" style="position:relative;overflow:hidden;border-radius:12px;cursor:grab;user-select:none">
+    """ + svgMarkup + """
+    <div class="up-tip" style="position:absolute;pointer-events:none;background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:7px 10px;font-family:""" + th.monoFamily + """;font-size:11px;line-height:1.45;display:none;white-space:nowrap;z-index:10"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var scripts = document.getElementsByTagName('script');
+  var root = scripts[scripts.length - 1].previousElementSibling;
+  if (!root) return;
+  var data = """ + dataJson + """;
+  var stage = root.querySelector('.up-stage');
+  var tip = root.querySelector('.up-tip');
+  var svg = stage.querySelector('svg');
+  if (!svg) return;
+  svg.style.width = '100%';
+  svg.style.height = 'auto';
+  svg.style.display = 'block';
+  var baseW = """ + str(fig.width) + """;
+  var baseH = """ + str(fig.height) + """;
+  var vb = { x: 0, y: 0, w: baseW, h: baseH };
+  function applyVb(){ svg.setAttribute('viewBox', vb.x.toFixed(1) + ' ' + vb.y.toFixed(1) + ' ' + vb.w.toFixed(1) + ' ' + vb.h.toFixed(1)); }
+  function zoomBy(f){
+    var nw = Math.max(baseW * 0.25, Math.min(baseW * 1.4, vb.w * f));
+    var nh = Math.max(baseH * 0.25, Math.min(baseH * 1.4, vb.h * f));
+    vb.x += (vb.w - nw) * 0.5;
+    vb.y += (vb.h - nh) * 0.5;
+    vb.w = nw; vb.h = nh;
+    applyVb();
+  }
+  root.querySelector('[data-act="zin"]').onclick = function(){ zoomBy(0.82); };
+  root.querySelector('[data-act="zout"]').onclick = function(){ zoomBy(1.22); };
+  root.querySelector('[data-act="reset"]').onclick = function(){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); };
+  root.querySelector('[data-act="replay"]').onclick = function(){
+    var clone = svg.cloneNode(true);
+    svg.parentNode.replaceChild(clone, svg);
+    svg = clone;
+    bindSvg();
+  };
+  root.querySelector('[data-act="svg"]').onclick = function(){
+    var blob = new Blob([svg.outerHTML], {type:'image/svg+xml'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'up_plot.svg';
+    a.click();
+  };
+  root.querySelector('[data-act="png"]').onclick = function(){
+    var img = new Image();
+    var blob = new Blob([svg.outerHTML], {type:'image/svg+xml;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    img.onload = function(){
+      var c = document.createElement('canvas');
+      c.width = baseW * 2; c.height = baseH * 2;
+      var ctx = c.getContext('2d');
+      ctx.scale(2, 2);
+      ctx.drawImage(img, 0, 0, baseW, baseH);
+      URL.revokeObjectURL(url);
+      var a = document.createElement('a');
+      a.href = c.toDataURL('image/png');
+      a.download = 'up_plot.png';
+      a.click();
+    };
+    img.src = url;
+  };
+  var dragging = false, sx = 0, sy = 0;
+  stage.onmousedown = function(ev){ dragging = true; sx = ev.clientX; sy = ev.clientY; stage.style.cursor = 'grabbing'; };
+  window.addEventListener('mouseup', function(){ dragging = false; stage.style.cursor = 'grab'; });
+  stage.onwheel = function(ev){ ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.1 : 0.9); };
+  var crosshair = null;
+  function placeTip(ev, text){
+    var r = stage.getBoundingClientRect();
+    tip.textContent = text;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(r.width - tip.offsetWidth - 10, Math.max(8, ev.clientX - r.left + 14)) + 'px';
+    tip.style.top = Math.max(8, ev.clientY - r.top - 34) + 'px';
+  }
+  function bindSvg(){
+    var hidden = {};
+    var legs = svg.querySelectorAll('.up-legend-item');
+    for (var i = 0; i < legs.length; i++){
+      (function(el){
+        el.onclick = function(){
+          var idx = el.getAttribute('data-series-idx');
+          hidden[idx] = !hidden[idx];
+          el.style.opacity = hidden[idx] ? '0.35' : '1';
+          var grp = svg.querySelector('[data-series-group="' + idx + '"]');
+          if (grp) grp.style.display = hidden[idx] ? 'none' : '';
+        };
+      })(legs[i]);
+    }
+    var plotBox = svg.querySelector('.up-plot-area');
+    if (plotBox) {
+      crosshair = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      crosshair.setAttribute('y1', plotBox.getAttribute('data-mt'));
+      crosshair.setAttribute('y2', String(Number(plotBox.getAttribute('data-mt')) + Number(plotBox.getAttribute('data-ph'))));
+      crosshair.setAttribute('stroke', '""" + th.axis + """');
+      crosshair.setAttribute('stroke-width', '1');
+      crosshair.setAttribute('stroke-dasharray', '3 3');
+      crosshair.style.display = 'none';
+      crosshair.style.pointerEvents = 'none';
+      svg.appendChild(crosshair);
+    }
+  }
+  bindSvg();
+  stage.onmousemove = function(ev){
+    var r = stage.getBoundingClientRect();
+    if (dragging){
+      var dx = (ev.clientX - sx) * (vb.w / Math.max(1, r.width));
+      var dy = (ev.clientY - sy) * (vb.h / Math.max(1, r.height));
+      vb.x -= dx; vb.y -= dy; sx = ev.clientX; sy = ev.clientY;
+      applyVb();
+      return;
+    }
+    var target = ev.target && ev.target.closest ? ev.target.closest('.up-mark') : null;
+    if (target){
+      var sName = target.getAttribute('data-series') || '';
+      var lbl = target.getAttribute('data-label') || '';
+      var val = target.getAttribute('data-value') || '';
+      placeTip(ev, (sName ? sName + ' · ' : '') + (lbl ? lbl + ': ' : '') + val);
+      return;
+    }
+    var plotBox = svg.querySelector('.up-plot-area');
+    if (plotBox && data.length && data[0].ys.length){
+      var ml = Number(plotBox.getAttribute('data-ml'));
+      var pw = Number(plotBox.getAttribute('data-pw'));
+      var svgX = vb.x + ((ev.clientX - r.left) / Math.max(1, r.width)) * vb.w;
+      if (svgX >= ml && svgX <= ml + pw){
+        if (crosshair){ crosshair.setAttribute('x1', svgX.toFixed(1)); crosshair.setAttribute('x2', svgX.toFixed(1)); crosshair.style.display = ''; }
+        var frac = (svgX - ml) / Math.max(1, pw);
+        var s0 = data[0];
+        var idx = Math.min(s0.ys.length - 1, Math.max(0, Math.round(frac * (s0.ys.length - 1))));
+        var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
+        var parts = data.map(function(s){ return (s.label || 'series') + ': ' + (idx < s.ys.length ? s.ys[idx] : ''); });
+        placeTip(ev, 'x=' + xv + '  |  ' + parts.join('  ·  '));
+        return;
+      }
+    }
+    if (crosshair) crosshair.style.display = 'none';
+    tip.style.display = 'none';
+  };
+  stage.onmouseleave = function(){ if (crosshair) crosshair.style.display = 'none'; tip.style.display = 'none'; };
+})();
+</script>
+"""
+}
+
+## Save a self-contained interactive HTML embed snippet for web pages or docs.
+##
+## @param path Output .html path.
+## @param fig Figure to export.
+func saveEmbed(path: str, fig: Figure) {
+    _ = file.writeAll(path, renderEmbed(fig))
+}
+
+## Render a Figure as a standalone interactive HTML document with hover tooltips, crosshair, zoom/pan, legend toggle, animation replay, and SVG/PNG export.
 ##
 ## @param fig Figure to export.
 ## @return Standalone interactive HTML document string.
 func renderHtml(fig: Figure) -> str {
     th = fig.theme
-    svgMarkup = renderSvg(fig)
-    dataJson = plotSeriesDataJson(fig)
     t = svgEscape(fig.title)
     if len(t) == 0 { t = "up.plot figure" }
     return """<!doctype html>
@@ -162,70 +338,11 @@ func renderHtml(fig: Figure) -> str {
 <title>""" + t + """</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; }
-  .up-shell { width: min(920px, 100%); display: flex; flex-direction: column; gap: 12px; }
-  .up-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .up-controls { display: flex; gap: 6px; }
-  .up-btn { background: """ + th.panelBg + """; color: """ + th.fg + """; border: 1px solid """ + th.border + """; border-radius: 6px; padding: 6px 10px; font-family: """ + th.monoFamily + """; font-size: 11px; cursor: pointer; }
-  .up-btn:hover { border-color: """ + th.fg + """; }
-  .up-stage { position: relative; overflow: hidden; border-radius: 10px; }
-  .up-stage svg { max-width: 100%; height: auto; display: block; transform-origin: center center; transition: transform 0.14s ease-out; }
-  .up-tip { position: absolute; pointer-events: none; background: """ + th.bg + """; color: """ + th.fg + """; border: 1px solid """ + th.border + """; border-radius: 6px; padding: 6px 8px; font-family: """ + th.monoFamily + """; font-size: 11px; display: none; }
+  body { margin: 0; padding: 28px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; }
 </style>
 </head>
 <body>
-<div class="up-shell">
-  <div class="up-toolbar">
-    <div style="font-family:""" + th.monoFamily + """;font-size:11px;color:""" + th.muted + """">up.plot interactive view</div>
-    <div class="up-controls">
-      <button class="up-btn" id="zIn">+</button>
-      <button class="up-btn" id="zOut">-</button>
-      <button class="up-btn" id="zReset">Reset</button>
-      <button class="up-btn" id="dlSvg">Download SVG</button>
-    </div>
-  </div>
-  <div class="up-stage" id="stage">
-    """ + svgMarkup + """
-    <div class="up-tip" id="tip"></div>
-  </div>
-</div>
-<script>
-(function(){
-  var data = """ + dataJson + """;
-  var stage = document.getElementById('stage');
-  var svg = stage.querySelector('svg');
-  var tip = document.getElementById('tip');
-  var scale = 1.0;
-  function applyScale(){ svg.style.transform = 'scale(' + scale.toFixed(2) + ')'; }
-  document.getElementById('zIn').onclick = function(){ scale = Math.min(2.5, scale + 0.15); applyScale(); };
-  document.getElementById('zOut').onclick = function(){ scale = Math.max(0.6, scale - 0.15); applyScale(); };
-  document.getElementById('zReset').onclick = function(){ scale = 1.0; applyScale(); };
-  document.getElementById('dlSvg').onclick = function(){
-    var blob = new Blob([svg.outerHTML], {type:'image/svg+xml'});
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'figure.svg';
-    a.click();
-  };
-  stage.onmousemove = function(ev){
-    if (!data.length || !data[0].ys.length) return;
-    var r = stage.getBoundingClientRect();
-    var frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / Math.max(1, r.width)));
-    var s0 = data[0];
-    var idx = Math.min(s0.ys.length - 1, Math.round(frac * (s0.ys.length - 1)));
-    var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
-    var lines = data.map(function(s){
-      var yv = idx < s.ys.length ? s.ys[idx] : '';
-      return (s.label || 'series') + ': ' + yv;
-    });
-    tip.textContent = 'x=' + xv + '  ' + lines.join(' | ');
-    tip.style.display = 'block';
-    tip.style.left = Math.min(r.width - 180, Math.max(8, ev.clientX - r.left + 12)) + 'px';
-    tip.style.top = Math.max(8, ev.clientY - r.top - 28) + 'px';
-  };
-  stage.onmouseleave = function(){ tip.style.display = 'none'; };
-})();
-</script>
+""" + renderEmbed(fig) + """
 </body>
 </html>
 """
@@ -239,14 +356,52 @@ func saveHtml(path: str, fig: Figure) {
     _ = file.writeAll(path, renderHtml(fig))
 }
 
+## Render a multi-panel Subplots grid as a standalone interactive HTML document.
+##
+## @param sp Subplots container to export.
+## @return Standalone HTML document string.
+func renderSubplotsHtml(sp: Subplots) -> str {
+    th = sp.theme
+    svgMarkup = renderSubplotsSvg(sp)
+    t = svgEscape(sp.title)
+    if len(t) == 0 { t = "up.plot subplots" }
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>""" + t + """</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; }
+  .up-sub-wrap { width: min(1160px, 100%); }
+  .up-sub-wrap svg { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<div class="up-sub-wrap">""" + svgMarkup + """</div>
+</body>
+</html>
+"""
+}
+
+## Save a multi-panel Subplots grid as a standalone interactive HTML file.
+##
+## @param path Output .html path.
+## @param sp Subplots container to export.
+func saveSubplotsHtml(path: str, sp: Subplots) {
+    _ = file.writeAll(path, renderSubplotsHtml(sp))
+}
+
 ## Serialize a Figure into the rich MIME envelope consumed by upnote and upterm notebooks.
 ##
 ## @param fig Figure instance.
-## @return JSON string representing an application/vnd.up.plot+json payload with SVG and interactive series data.
+## @return JSON string representing an application/vnd.up.plot+json payload with SVG, embedHtml, and interactive series data.
 func toUpnotePlotJson(fig: Figure) -> str {
     svgMarkup = renderSvg(fig)
+    embedMarkup = renderEmbed(fig)
     dataJson = plotSeriesDataJson(fig)
-    return "{\"mime\":\"application/vnd.up.plot+json\",\"interactive\":true,\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"series\":" + dataJson + ",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\"}"
+    return "{\"mime\":\"application/vnd.up.plot+json\",\"interactive\":true,\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"series\":" + dataJson + ",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\",\"embedHtml\":\"" + plotJsonEscape(embedMarkup) + "\"}"
 }
 
 ## Encode a Figure as an upterm OSC 7770 rich-output protocol sequence for web-grade inline terminal rendering.
@@ -291,10 +446,10 @@ func renderTerminal(fig: Figure, mode: str) -> str {
     return sb.str()
 }
 
-## Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone HTML file).
+## Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone interactive HTML file).
 ##
 ## @param fig Figure to display.
-## @return Descriptor of the emitted channel or saved interactive HTML path.
+## @return Descriptor of the emitted channel ("upnote", "upterm") or saved interactive HTML file path.
 func show(fig: Figure) -> str {
     if os.env("UPNOTE_SESSION") == "1" {
         payload = "UPNOTE_MIME:application/vnd.up.plot+json:" + toUpnotePlotJson(fig)

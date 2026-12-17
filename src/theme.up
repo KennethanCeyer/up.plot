@@ -1,4 +1,4 @@
-# up.plot: Flat monochrome and editorial Light/Dark themes, palettes, and color utilities
+# up.plot: Design-system aligned Light/Dark themes, curated palettes, perceptual colormaps, and color utilities
 
 ## RGBA color record with 0..255 channel values.
 class Rgba {
@@ -47,6 +47,24 @@ func hexToRgba(hex: str) -> Rgba {
     return Rgba(r, g, b, 255)
 }
 
+## Compute perceived luminance in [0, 1] for a "#RRGGBB" hex color using Rec. 709 weights.
+##
+## @param hex Hex color string.
+## @return Perceived luminance in [0.0, 1.0].
+func hexLuminance(hex: str) -> float {
+    c = hexToRgba(hex)
+    return (0.2126 * float(c.r) + 0.7152 * float(c.g) + 0.0722 * float(c.b)) / 255.0
+}
+
+## Pick a high-contrast foreground color ("#ffffff" or "#101216") for text placed over a filled hex color.
+##
+## @param bgHex Background fill hex color.
+## @return Readable ink hex color ("#101216" on light fills, "#ffffff" on dark fills).
+func contrastTextColor(bgHex: str) -> str {
+    if hexLuminance(bgHex) > 0.56 { return "#101216" }
+    return "#ffffff"
+}
+
 ## Linearly interpolate between two RGB colors at t in [0, 1] and return a "#RRGGBB" hex string.
 ##
 ## @param c0 Start hex color.
@@ -74,42 +92,64 @@ func lerpHexColor(c0: str, c1: str, t: float) -> str {
     return sb.str()
 }
 
-## Sample a sequential or diverging colormap at normalized position t in [0, 1].
+## Sample a multi-stop color ramp cleanly at normalized position t in [0, 1].
 ##
-## @param mapName Colormap name: "slate", "ink", "sage", or "diverging".
+## @param stops Ordered list of at least 2 hex stop colors.
+## @param t Normalized scalar in [0, 1].
+## @return Interpolated hex color string.
+func sampleColorRamp(stops: List<str>, t: float) -> str {
+    n = len(stops)
+    if n == 0 { return "#71717a" }
+    if n == 1 { return stops[0] }
+    u = t
+    if u < 0.0 { u = 0.0 }
+    if u > 1.0 { u = 1.0 }
+    scaled = u * float(n - 1)
+    idx = int(scaled)
+    if idx >= n - 1 { return stops[n - 1] }
+    localT = scaled - float(idx)
+    return lerpHexColor(stops[idx], stops[idx + 1], localT)
+}
+
+## Sample a calibrated perceptual sequential or diverging colormap at t in [0, 1].
+##
+## @param mapName Colormap name: "cobalt" (or "slate"), "ink", "emerald" (or "sage"), "amber", or "diverging".
 ## @param t Normalized scalar in [0, 1].
 ## @param isDark True when rendering on a dark canvas.
 ## @return Hex color string.
 func colormapColor(mapName: str, t: float, isDark: bool) -> str {
-    u = t
-    if u < 0.0 { u = 0.0 }
-    if u > 1.0 { u = 1.0 }
     if mapName == "diverging" {
-        mid = "#18181b"
-        lo = "#5b7fa6"
-        hi = "#b86b5e"
-        if !isDark {
-            mid = "#f4f4f5"
-            lo = "#3b6088"
-            hi = "#a14e42"
+        if isDark {
+            return sampleColorRamp(["#3b82f6", "#1e3a5f", "#18181b", "#5b1f33", "#fb7185"], t)
         }
-        if u < 0.5 { return lerpHexColor(lo, mid, u * 2.0) }
-        return lerpHexColor(mid, hi, (u - 0.5) * 2.0)
+        return sampleColorRamp(["#1d4ed8", "#93c5fd", "#f4f4f5", "#fda4af", "#e11d48"], t)
     }
-    if mapName == "sage" {
-        if isDark { return lerpHexColor("#141816", "#6aa88d", u) }
-        return lerpHexColor("#f2f6f4", "#2f6e54", u)
+    if mapName == "emerald" || mapName == "sage" {
+        if isDark {
+            return sampleColorRamp(["#0f1916", "#065f46", "#10b981", "#6ee7b7"], t)
+        }
+        return sampleColorRamp(["#ecfdf5", "#a7f3d0", "#10b981", "#047857"], t)
+    }
+    if mapName == "amber" {
+        if isDark {
+            return sampleColorRamp(["#181512", "#78350f", "#f59e0b", "#fde68a"], t)
+        }
+        return sampleColorRamp(["#fffbeb", "#fde68a", "#f59e0b", "#b45309"], t)
     }
     if mapName == "ink" {
-        if isDark { return lerpHexColor("#161618", "#f4f4f5", u) }
-        return lerpHexColor("#f4f4f5", "#101216", u)
+        if isDark {
+            return sampleColorRamp(["#141416", "#3f3f46", "#a1a1aa", "#ffffff"], t)
+        }
+        return sampleColorRamp(["#f4f4f5", "#a1a1aa", "#3f3f46", "#101216"], t)
     }
-    # Default "slate": refined monochrome-slate sequential ramp
-    if isDark { return lerpHexColor("#14161a", "#93aec9", u) }
-    return lerpHexColor("#f3f5f8", "#2d4c6e", u)
+    # Default "cobalt" / "slate": crisp architectural cobalt sequential ramp
+    if isDark {
+        return sampleColorRamp(["#11131a", "#1d3b66", "#3b82f6", "#93c5fd"], t)
+    }
+    return sampleColorRamp(["#f1f5fb", "#bfdbfe", "#3b82f6", "#1d4ed8"], t)
 }
 
-## Visual theme specification controlling background, typography, axes, gridlines, semantic tones, and series palette.
+## Visual theme specification controlling canvas, typography, axes, gridlines, semantic tones, and series palette.
 class PlotTheme {
     name: str
     bg: str
@@ -127,19 +167,19 @@ class PlotTheme {
 
     ## Initialize a PlotTheme.
     ##
-    ## @param name Theme identifier ("dark", "light", "mono-dark", "mono-light", or custom).
+    ## @param name Theme identifier ("dark", "light", "mono-dark", "mono-light", "editorial-dark", "editorial-light", or custom).
     ## @param bg Outer canvas background hex color.
-    ## @param panelBg Inner plot area background hex color.
+    ## @param panelBg Subtle elevated surface hex color (tooltips, badges, secondary panels).
     ## @param fg Primary title and label foreground hex color.
     ## @param muted Secondary tick and subtitle foreground hex color.
-    ## @param grid Gridline stroke hex color.
-    ## @param axis Axis line stroke hex color.
-    ## @param border Frame border hex color.
-    ## @param positive Muted positive semantic color (for gains, up candles, positive deltas).
-    ## @param negative Muted negative semantic color (for losses, down candles, negative deltas).
+    ## @param grid Hairline gridline stroke hex color.
+    ## @param axis Baseline axis line stroke hex color.
+    ## @param border Card frame border hex color.
+    ## @param positive Semantic positive color (gains, bullish candles, upward deltas).
+    ## @param negative Semantic negative color (losses, bearish candles, downward deltas).
     ## @param palette Ordered list of series stroke/fill hex colors.
     ## @param fontFamily Primary sans-serif font stack.
-    ## @param monoFamily Monospace font stack for numeric ticks and legends.
+    ## @param monoFamily Monospace font stack for tabular ticks and legends.
     func init(name: str, bg: str, panelBg: str, fg: str, muted: str, grid: str, axis: str, border: str, positive: str, negative: str, palette: List<str>, fontFamily: str, monoFamily: str) {
         this.name = name
         this.bg = bg
@@ -170,48 +210,48 @@ class PlotTheme {
     ##
     ## @return True for dark themes.
     func isDark() -> bool {
-        return this.name.contains("dark")
+        return this.name.contains("dark") || hexLuminance(this.bg) < 0.35
     }
 }
 
-## Return the default dark theme aligned with the uplang.dev flat minimalist design system.
+## Return the default dark theme locked to the wrapup v0.2.4 design system tokens.
 ##
-## @return Dark PlotTheme with high-contrast monochrome primary and muted architectural accents.
+## @return Dark PlotTheme with pure black canvas, pure white primary anchor, and crisp modern accents.
 func themeDark() -> PlotTheme {
     return PlotTheme(
         "dark",
         "#000000",
-        "#0c0c0e",
+        "#111111",
         "#ffffff",
-        "#8e8e93",
+        "#a1a1aa",
         "#1f1f23",
-        "#38383d",
-        "#26262a",
-        "#5da689",
-        "#c9756b",
-        ["#ffffff", "#8da6c4", "#5da689", "#c8a361", "#9d86c2", "#c9756b", "#a1a1aa", "#6c86a3"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "#3f3f46",
+        "#262626",
+        "#34d399",
+        "#fb7185",
+        ["#ffffff", "#60a5fa", "#34d399", "#fbbf24", "#c084fc", "#fb7185", "#22d3ee", "#a1a1aa"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
 
-## Return the default light theme aligned with the uplang.dev flat minimalist design system.
+## Return the default light theme locked to the wrapup v0.2.4 design system tokens.
 ##
-## @return Light PlotTheme with crisp ink primary and understated editorial accents.
+## @return Light PlotTheme with pure white canvas, deep ink primary anchor, and crisp Swiss accents.
 func themeLight() -> PlotTheme {
     return PlotTheme(
         "light",
         "#ffffff",
         "#fafafa",
         "#101216",
-        "#6e6e73",
+        "#52525b",
         "#ececef",
-        "#b4b4bc",
-        "#e4e4e7",
-        "#3b8266",
-        "#b05248",
-        ["#101216", "#46688f", "#3b8266", "#9f7836", "#745b9c", "#b05248", "#64748b", "#3f3f46"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "#d4d4d8",
+        "#eaeaea",
+        "#059669",
+        "#e11d48",
+        ["#101216", "#2563eb", "#059669", "#d97706", "#7c3aed", "#e11d48", "#0891b2", "#71717a"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -223,16 +263,16 @@ func themeMonochromeDark() -> PlotTheme {
     return PlotTheme(
         "mono-dark",
         "#000000",
-        "#0a0a0a",
+        "#111111",
         "#ffffff",
-        "#8c8c8c",
-        "#1d1d1f",
-        "#3a3a3d",
+        "#a1a1aa",
+        "#1f1f23",
+        "#3f3f46",
         "#262626",
-        "#e4e4e7",
+        "#ffffff",
         "#71717a",
-        ["#ffffff", "#a1a1aa", "#71717a", "#d4d4d8", "#52525b", "#e4e4e7"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        ["#ffffff", "#a1a1aa", "#71717a", "#e4e4e7", "#52525b", "#d4d4d8"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -246,14 +286,56 @@ func themeMonochromeLight() -> PlotTheme {
         "#ffffff",
         "#fafafa",
         "#101216",
-        "#6e6e73",
+        "#52525b",
         "#ececef",
-        "#a1a1aa",
-        "#e4e4e7",
+        "#d4d4d8",
+        "#eaeaea",
         "#101216",
         "#71717a",
-        ["#101216", "#52525b", "#8c8c8c", "#27272a", "#a1a1aa", "#3f3f46"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        ["#101216", "#52525b", "#8b8b94", "#27272a", "#a1a1aa", "#3f3f46"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Return a refined editorial dark theme inspired by financial and scientific publications.
+##
+## @return Editorial dark PlotTheme with high-contrast zinc surfaces and curated mineral pigments.
+func themeEditorialDark() -> PlotTheme {
+    return PlotTheme(
+        "editorial-dark",
+        "#09090b",
+        "#141417",
+        "#fafafa",
+        "#a1a1aa",
+        "#222227",
+        "#3f3f46",
+        "#27272a",
+        "#4ade80",
+        "#f87171",
+        ["#fafafa", "#818cf8", "#2dd4bf", "#f59e0b", "#f472b6", "#38bdf8", "#a3e635", "#94a3b8"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Return a refined editorial light theme with warm paper canvas and restrained mineral pigments.
+##
+## @return Editorial light PlotTheme.
+func themeEditorialLight() -> PlotTheme {
+    return PlotTheme(
+        "editorial-light",
+        "#fcfcfb",
+        "#f5f5f3",
+        "#111317",
+        "#57534e",
+        "#e7e5e4",
+        "#d6d3d1",
+        "#e5e5e2",
+        "#15803d",
+        "#dc2626",
+        ["#111317", "#4f46e5", "#0d9488", "#d97706", "#db2777", "#0284c7", "#65a30d", "#64748b"],
+        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -272,6 +354,29 @@ func themeCustom(base: PlotTheme, name: str, bg: str, fg: str, palette: List<str
         bg,
         base.panelBg,
         fg,
+        base.muted,
+        base.grid,
+        base.axis,
+        base.border,
+        base.positive,
+        base.negative,
+        palette,
+        base.fontFamily,
+        base.monoFamily
+    )
+}
+
+## Return a copy of an existing PlotTheme with a custom series color palette.
+##
+## @param base Base theme to preserve canvas, borders, and typography from.
+## @param palette Ordered list of custom series hex colors.
+## @return PlotTheme using the supplied palette.
+func themeWithPalette(base: PlotTheme, palette: List<str>) -> PlotTheme {
+    return PlotTheme(
+        base.name,
+        base.bg,
+        base.panelBg,
+        base.fg,
         base.muted,
         base.grid,
         base.axis,

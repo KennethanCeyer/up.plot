@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Service Tail Latency Spread (p10 to p99)">
+<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>
+<rect width="820" height="460" rx="12" fill="#ffffff" stroke="#eaeaea" stroke-width="1" />
+<text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Service Tail Latency Spread (p10 to p99)</text>
+<text x="28" y="53" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Horizontal dumbbell range intervals with span delta</text>
+<line x1="148.0" y1="82.0" x2="148.0" y2="408.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
+<text x="148.0" y="428.0" text-anchor="middle" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
+<line x1="299.5" y1="82.0" x2="299.5" y2="408.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
+<text x="299.5" y="428.0" text-anchor="middle" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
+<line x1="451.0" y1="82.0" x2="451.0" y2="408.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
+<text x="451.0" y="428.0" text-anchor="middle" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">20</text>
+<line x1="602.5" y1="82.0" x2="602.5" y2="408.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
+<text x="602.5" y="428.0" text-anchor="middle" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">30</text>
+<line x1="754.0" y1="82.0" x2="754.0" y2="408.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
+<text x="754.0" y="428.0" text-anchor="middle" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">40</text>
+<line x1="148.0" y1="408.0" x2="754.0" y2="408.0" stroke="#d4d4d8" stroke-width="1" />
+<line x1="148.0" y1="114.6" x2="754.0" y2="114.6" stroke="#ececef" stroke-width="1" opacity="0.5" />
+<text x="134.0" y="118.6" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">API Gateway</text>
+<line class="up-mark" data-series="p10-p99" data-label="API Gateway" data-value="4.2 .. 18.6" x1="211.6" y1="114.6" x2="429.8" y2="114.6" stroke="#101216" stroke-width="3.2" stroke-linecap="round"><title>API Gateway: 4.2 .. 18.6</title></line>
+<circle class="up-mark" data-series="p10-p99" data-label="API Gateway low" data-value="4.2" cx="211.6" cy="114.6" r="4.8" fill="#ffffff" stroke="#101216" stroke-width="2.2"><title>4.2</title></circle>
+<circle class="up-mark" data-series="p10-p99" data-label="API Gateway high" data-value="18.6" cx="429.8" cy="114.6" r="5.0" fill="#101216" stroke="#ffffff" stroke-width="1.4"><title>18.6</title></circle>
+<text x="439.8" y="118.1" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">+14.4</text>
+<line x1="148.0" y1="179.8" x2="754.0" y2="179.8" stroke="#ececef" stroke-width="1" opacity="0.5" />
+<text x="134.0" y="183.8" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Auth Verify</text>
+<line class="up-mark" data-series="p10-p99" data-label="Auth Verify" data-value="2.8 .. 11.2" x1="190.4" y1="179.8" x2="317.7" y2="179.8" stroke="#101216" stroke-width="3.2" stroke-linecap="round"><title>Auth Verify: 2.8 .. 11.2</title></line>
+<circle class="up-mark" data-series="p10-p99" data-label="Auth Verify low" data-value="2.8" cx="190.4" cy="179.8" r="4.8" fill="#ffffff" stroke="#101216" stroke-width="2.2"><title>2.8</title></circle>
+<circle class="up-mark" data-series="p10-p99" data-label="Auth Verify high" data-value="11.2" cx="317.7" cy="179.8" r="5.0" fill="#101216" stroke="#ffffff" stroke-width="1.4"><title>11.2</title></circle>
+<text x="327.7" y="183.3" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">+8.4</text>
+<line x1="148.0" y1="245.0" x2="754.0" y2="245.0" stroke="#ececef" stroke-width="1" opacity="0.5" />
+<text x="134.0" y="249.0" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Vector Search</text>
+<line class="up-mark" data-series="p10-p99" data-label="Vector Search" data-value="11.5 .. 34" x1="322.2" y1="245.0" x2="663.1" y2="245.0" stroke="#101216" stroke-width="3.2" stroke-linecap="round"><title>Vector Search: 11.5 .. 34</title></line>
+<circle class="up-mark" data-series="p10-p99" data-label="Vector Search low" data-value="11.5" cx="322.2" cy="245.0" r="4.8" fill="#ffffff" stroke="#101216" stroke-width="2.2"><title>11.5</title></circle>
+<circle class="up-mark" data-series="p10-p99" data-label="Vector Search high" data-value="34" cx="663.1" cy="245.0" r="5.0" fill="#101216" stroke="#ffffff" stroke-width="1.4"><title>34</title></circle>
+<text x="673.1" y="248.5" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">+22.5</text>
+<line x1="148.0" y1="310.2" x2="754.0" y2="310.2" stroke="#ececef" stroke-width="1" opacity="0.5" />
+<text x="134.0" y="314.2" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">SQL Read</text>
+<line class="up-mark" data-series="p10-p99" data-label="SQL Read" data-value="6.4 .. 26.8" x1="245.0" y1="310.2" x2="554.0" y2="310.2" stroke="#101216" stroke-width="3.2" stroke-linecap="round"><title>SQL Read: 6.4 .. 26.8</title></line>
+<circle class="up-mark" data-series="p10-p99" data-label="SQL Read low" data-value="6.4" cx="245.0" cy="310.2" r="4.8" fill="#ffffff" stroke="#101216" stroke-width="2.2"><title>6.4</title></circle>
+<circle class="up-mark" data-series="p10-p99" data-label="SQL Read high" data-value="26.8" cx="554.0" cy="310.2" r="5.0" fill="#101216" stroke="#ffffff" stroke-width="1.4"><title>26.8</title></circle>
+<text x="564.0" y="313.7" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">+20.4</text>
+<line x1="148.0" y1="375.4" x2="754.0" y2="375.4" stroke="#ececef" stroke-width="1" opacity="0.5" />
+<text x="134.0" y="379.4" text-anchor="end" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Edge Cache</text>
+<line class="up-mark" data-series="p10-p99" data-label="Edge Cache" data-value="0.8 .. 3.6" x1="160.1" y1="375.4" x2="202.5" y2="375.4" stroke="#101216" stroke-width="3.2" stroke-linecap="round"><title>Edge Cache: 0.8 .. 3.6</title></line>
+<circle class="up-mark" data-series="p10-p99" data-label="Edge Cache low" data-value="0.8" cx="160.1" cy="375.4" r="4.8" fill="#ffffff" stroke="#101216" stroke-width="2.2"><title>0.8</title></circle>
+<circle class="up-mark" data-series="p10-p99" data-label="Edge Cache high" data-value="3.6" cx="202.5" cy="375.4" r="5.0" fill="#101216" stroke="#ffffff" stroke-width="1.4"><title>3.6</title></circle>
+<text x="212.5" y="378.9" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">+2.8</text>
+<text x="451.0" y="446.0" text-anchor="middle" fill="#52525b" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Latency (ms)</text>
+</svg>

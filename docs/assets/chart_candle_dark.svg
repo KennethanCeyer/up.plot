@@ -1,42 +1,65 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Equity OHLC and Volume">
-<rect width="820" height="460" rx="10" fill="#000000" stroke="#26262a" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" letter-spacing="-0.01em">Equity OHLC and Volume</text>
-<text x="28" y="52" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Muted semantic gain and loss palette</text>
-<line x1="72.0" y1="311.8" x2="792.0" y2="311.8" stroke="#1f1f23" stroke-width="1" />
-<text x="62.0" y="315.8" text-anchor="end" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100</text>
-<line x1="72.0" y1="194.9" x2="792.0" y2="194.9" stroke="#1f1f23" stroke-width="1" />
-<text x="62.0" y="198.9" text-anchor="end" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">120</text>
-<line x1="72.0" y1="78.0" x2="792.0" y2="78.0" stroke="#1f1f23" stroke-width="1" />
-<text x="62.0" y="82.0" text-anchor="end" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">140</text>
-<line x1="72.0" y1="319.8" x2="792.0" y2="319.8" stroke="#26262a" stroke-width="1" />
-<line x1="108.0" y1="265.0" x2="108.0" y2="308.9" stroke="#5da689" stroke-width="1.4" />
-<rect x="100.0" y="276.7" width="16.0" height="23.4" rx="1.5" fill="#5da689" />
-<rect x="100.0" y="363.3" width="16.0" height="48.7" rx="1" fill="#5da689" fill-opacity="0.38" />
-<line x1="180.0" y1="259.2" x2="180.0" y2="294.3" stroke="#c9756b" stroke-width="1.4" />
-<rect x="172.0" y="276.7" width="16.0" height="8.8" rx="1.5" fill="#c9756b" />
-<rect x="172.0" y="373.1" width="16.0" height="38.9" rx="1" fill="#c9756b" fill-opacity="0.38" />
-<line x1="252.0" y1="253.3" x2="252.0" y2="294.3" stroke="#5da689" stroke-width="1.4" />
-<rect x="244.0" y="265.0" width="16.0" height="20.5" rx="1.5" fill="#5da689" />
-<rect x="244.0" y="354.6" width="16.0" height="57.4" rx="1" fill="#5da689" fill-opacity="0.38" />
-<line x1="324.0" y1="227.0" x2="324.0" y2="273.8" stroke="#5da689" stroke-width="1.4" />
-<rect x="316.0" y="241.7" width="16.0" height="23.4" rx="1.5" fill="#5da689" />
-<rect x="316.0" y="339.0" width="16.0" height="73.0" rx="1" fill="#5da689" fill-opacity="0.38" />
-<line x1="396.0" y1="224.1" x2="396.0" y2="259.2" stroke="#c9756b" stroke-width="1.4" />
-<rect x="388.0" y="241.7" width="16.0" height="8.8" rx="1.5" fill="#c9756b" />
-<rect x="388.0" y="359.2" width="16.0" height="52.8" rx="1" fill="#c9756b" fill-opacity="0.38" />
-<line x1="468.0" y1="212.4" x2="468.0" y2="259.2" stroke="#5da689" stroke-width="1.4" />
-<rect x="460.0" y="224.1" width="16.0" height="26.3" rx="1.5" fill="#5da689" />
-<rect x="460.0" y="346.3" width="16.0" height="65.7" rx="1" fill="#5da689" fill-opacity="0.38" />
-<line x1="540.0" y1="192.0" x2="540.0" y2="232.9" stroke="#5da689" stroke-width="1.4" />
-<rect x="532.0" y="203.7" width="16.0" height="20.5" rx="1.5" fill="#5da689" />
-<rect x="532.0" y="330.7" width="16.0" height="81.3" rx="1" fill="#5da689" fill-opacity="0.38" />
-<line x1="612.0" y1="183.2" x2="612.0" y2="224.1" stroke="#c9756b" stroke-width="1.4" />
-<rect x="604.0" y="203.7" width="16.0" height="14.6" rx="1.5" fill="#c9756b" />
-<rect x="604.0" y="350.1" width="16.0" height="61.9" rx="1" fill="#c9756b" fill-opacity="0.38" />
-<line x1="684.0" y1="177.4" x2="684.0" y2="227.0" stroke="#5da689" stroke-width="1.4" />
-<rect x="676.0" y="189.1" width="16.0" height="29.2" rx="1.5" fill="#5da689" />
-<rect x="676.0" y="340.7" width="16.0" height="71.3" rx="1" fill="#5da689" fill-opacity="0.38" />
-<line x1="756.0" y1="159.8" x2="756.0" y2="197.8" stroke="#5da689" stroke-width="1.4" />
-<rect x="748.0" y="168.6" width="16.0" height="20.5" rx="1.5" fill="#5da689" />
-<rect x="748.0" y="325.8" width="16.0" height="86.2" rx="1" fill="#5da689" fill-opacity="0.38" />
+<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>
+<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
+<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Equity OHLC and Volume</text>
+<text x="28" y="53" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Dual-pane candlesticks, volume bars, and last-close reference badge</text>
+<line x1="68.0" y1="313.0" x2="758.0" y2="313.0" stroke="#1f1f23" stroke-width="1" stroke-dasharray="2 3" />
+<text x="58.0" y="317.0" text-anchor="end" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100</text>
+<line x1="68.0" y1="197.5" x2="758.0" y2="197.5" stroke="#1f1f23" stroke-width="1" stroke-dasharray="2 3" />
+<text x="58.0" y="201.5" text-anchor="end" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">120</text>
+<line x1="68.0" y1="82.0" x2="758.0" y2="82.0" stroke="#1f1f23" stroke-width="1" stroke-dasharray="2 3" />
+<text x="58.0" y="86.0" text-anchor="end" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">140</text>
+<line x1="68.0" y1="321.0" x2="758.0" y2="321.0" stroke="#262626" stroke-width="1" />
+<text x="58.0" y="339.0" text-anchor="end" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" opacity="0.8">VOL</text>
+<line x1="68.0" y1="154.2" x2="758.0" y2="154.2" stroke="#34d399" stroke-width="1" stroke-dasharray="3 3" opacity="0.7" />
+<rect x="762.0" y="145.2" width="50" height="18" rx="4" fill="#34d399" />
+<text x="787.0" y="157.7" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600">127.5</text>
+<line x1="96.8" y1="266.8" x2="96.8" y2="310.1" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M01" data-value="O:102 H:108 L:100.5 C:106" x="87.8" y="278.4" width="18.0" height="23.1" rx="2" fill="#34d399"><title>M01 O:102 H:108 L:100.5 C:106</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M01" data-value="1400" x="87.8" y="368.6" width="18.0" height="43.4" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 1400</title></rect>
+<text x="96.8" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M01</text>
+<line x1="154.2" y1="261.0" x2="154.2" y2="295.7" stroke="#fb7185" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M02" data-value="O:106 H:109 L:103 C:104.5" x="145.2" y="278.4" width="18.0" height="8.7" rx="2" fill="#fb7185"><title>M02 O:106 H:109 L:103 C:104.5</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M02" data-value="1120" x="145.2" y="377.3" width="18.0" height="34.7" rx="1.5" fill="#fb7185" fill-opacity="0.34"><title>Vol: 1120</title></rect>
+<text x="154.2" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M02</text>
+<line x1="211.8" y1="255.2" x2="211.8" y2="295.7" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M03" data-value="O:104.5 H:110 L:103 C:108" x="202.8" y="266.8" width="18.0" height="20.2" rx="2" fill="#34d399"><title>M03 O:104.5 H:110 L:103 C:108</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M03" data-value="1650" x="202.8" y="360.9" width="18.0" height="51.1" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 1650</title></rect>
+<text x="211.8" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M03</text>
+<line x1="269.2" y1="229.3" x2="269.2" y2="275.5" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M04" data-value="O:108 H:114.5 L:106.5 C:112" x="260.2" y="243.7" width="18.0" height="23.1" rx="2" fill="#34d399"><title>M04 O:108 H:114.5 L:106.5 C:112</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M04" data-value="2100" x="260.2" y="347.0" width="18.0" height="65.0" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 2100</title></rect>
+<text x="269.2" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M04</text>
+<line x1="326.8" y1="226.4" x2="326.8" y2="261.0" stroke="#fb7185" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M05" data-value="O:112 H:115 L:109 C:110.5" x="317.8" y="243.7" width="18.0" height="8.7" rx="2" fill="#fb7185"><title>M05 O:112 H:115 L:109 C:110.5</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M05" data-value="1520" x="317.8" y="364.9" width="18.0" height="47.1" rx="1.5" fill="#fb7185" fill-opacity="0.34"><title>Vol: 1520</title></rect>
+<text x="326.8" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M05</text>
+<line x1="384.2" y1="214.8" x2="384.2" y2="261.0" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M06" data-value="O:110.5 H:117 L:109 C:115" x="375.2" y="226.4" width="18.0" height="26.0" rx="2" fill="#34d399"><title>M06 O:110.5 H:117 L:109 C:115</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M06" data-value="1890" x="375.2" y="353.5" width="18.0" height="58.5" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 1890</title></rect>
+<text x="384.2" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M06</text>
+<line x1="441.8" y1="194.6" x2="441.8" y2="235.0" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M07" data-value="O:115 H:120.5 L:113.5 C:118.5" x="432.8" y="206.2" width="18.0" height="20.2" rx="2" fill="#34d399"><title>M07 O:115 H:120.5 L:113.5 C:118.5</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M07" data-value="2340" x="432.8" y="339.5" width="18.0" height="72.5" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 2340</title></rect>
+<text x="441.8" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M07</text>
+<line x1="499.2" y1="185.9" x2="499.2" y2="226.4" stroke="#fb7185" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M08" data-value="O:118.5 H:122 L:115 C:116" x="490.2" y="206.2" width="18.0" height="14.4" rx="2" fill="#fb7185"><title>M08 O:118.5 H:122 L:115 C:116</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M08" data-value="1780" x="490.2" y="356.9" width="18.0" height="55.1" rx="1.5" fill="#fb7185" fill-opacity="0.34"><title>Vol: 1780</title></rect>
+<text x="499.2" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M08</text>
+<line x1="556.8" y1="180.2" x2="556.8" y2="229.3" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M09" data-value="O:116 H:123 L:114.5 C:121" x="547.8" y="191.7" width="18.0" height="28.9" rx="2" fill="#34d399"><title>M09 O:116 H:123 L:114.5 C:121</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M09" data-value="2050" x="547.8" y="348.5" width="18.0" height="63.5" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 2050</title></rect>
+<text x="556.8" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M09</text>
+<line x1="614.2" y1="162.9" x2="614.2" y2="200.4" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M10" data-value="O:121 H:126 L:119.5 C:124.5" x="605.2" y="171.5" width="18.0" height="20.2" rx="2" fill="#34d399"><title>M10 O:121 H:126 L:119.5 C:124.5</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M10" data-value="2480" x="605.2" y="335.2" width="18.0" height="76.8" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 2480</title></rect>
+<text x="614.2" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M10</text>
+<line x1="671.8" y1="154.2" x2="671.8" y2="191.7" stroke="#fb7185" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M11" data-value="O:124.5 H:127.5 L:121 C:122" x="662.8" y="171.5" width="18.0" height="14.4" rx="2" fill="#fb7185"><title>M11 O:124.5 H:127.5 L:121 C:122</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M11" data-value="1940" x="662.8" y="351.9" width="18.0" height="60.1" rx="1.5" fill="#fb7185" fill-opacity="0.34"><title>Vol: 1940</title></rect>
+<text x="671.8" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M11</text>
+<line x1="729.2" y1="145.5" x2="729.2" y2="194.6" stroke="#34d399" stroke-width="1.5" />
+<rect class="up-mark" data-series="UPX" data-label="M12" data-value="O:122 H:129 L:120.5 C:127.5" x="720.2" y="154.2" width="18.0" height="31.8" rx="2" fill="#34d399"><title>M12 O:122 H:129 L:120.5 C:127.5</title></rect>
+<rect class="up-mark" data-series="Volume" data-label="M12" data-value="2680" x="720.2" y="329.0" width="18.0" height="83.0" rx="1.5" fill="#34d399" fill-opacity="0.34"><title>Vol: 2680</title></rect>
+<text x="729.2" y="430.0" text-anchor="middle" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">M12</text>
 </svg>

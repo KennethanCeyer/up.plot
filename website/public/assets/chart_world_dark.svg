@@ -1,41 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Global Node Distribution">
-<rect width="820" height="460" rx="10" fill="#000000" stroke="#26262a" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" letter-spacing="-0.01em">Global Node Distribution</text>
-<text x="28" y="52" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Regional choropleth with slate ramp</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Global Edge Node Distribution">
+<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>
+<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
+<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Global Edge Node Distribution</text>
+<text x="28" y="53" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Multi-polygon choropleth map with ocean graticule and cobalt ramp</text>
+<defs><linearGradient id="upMapGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#11131a" /><stop offset="25%" stop-color="#1a3153" /><stop offset="50%" stop-color="#2c5eae" /><stop offset="75%" stop-color="#5192f7" /><stop offset="100%" stop-color="#93c5fd" /></linearGradient></defs>
 <g transform="scale(1.000,1.000)">
-<path d="M 90 120 L 230 110 L 270 165 L 220 225 L 165 245 L 125 205 Z" fill="#8ba5bf" stroke="#26262a" stroke-width="1.4" stroke-linejoin="round" />
-<text x="180.0" y="176.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">NA</text>
-<path d="M 210 260 L 275 268 L 295 320 L 250 400 L 218 380 L 200 310 Z" fill="#293038" stroke="#26262a" stroke-width="1.4" stroke-linejoin="round" />
-<text x="245.0" y="326.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">SA</text>
-<path d="M 375 112 L 465 108 L 485 162 L 430 185 L 372 170 Z" fill="#758ba1" stroke="#26262a" stroke-width="1.4" stroke-linejoin="round" />
-<text x="425.0" y="150.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">EU</text>
-<path d="M 380 202 L 468 202 L 505 270 L 458 372 L 408 355 L 368 265 Z" fill="#14161a" stroke="#26262a" stroke-width="1.4" stroke-linejoin="round" />
-<text x="434.0" y="286.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">AF</text>
-<path d="M 495 110 L 695 118 L 725 205 L 655 258 L 560 250 L 495 182 Z" fill="#93aec9" stroke="#26262a" stroke-width="1.4" stroke-linejoin="round" />
-<text x="608.0" y="184.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">AS</text>
-<path d="M 638 308 L 732 304 L 748 362 L 670 378 L 635 348 Z" fill="#434e5b" stroke="#26262a" stroke-width="1.4" stroke-linejoin="round" />
-<text x="690.0" y="346.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">OC</text>
-<rect x="560.0" y="416" width="10.5" height="8" fill="#14161a" />
-<rect x="570.0" y="416" width="10.5" height="8" fill="#1a1e23" />
-<rect x="580.0" y="416" width="10.5" height="8" fill="#21262c" />
-<rect x="590.0" y="416" width="10.5" height="8" fill="#282e35" />
-<rect x="600.0" y="416" width="10.5" height="8" fill="#2e363e" />
-<rect x="610.0" y="416" width="10.5" height="8" fill="#353e48" />
-<rect x="620.0" y="416" width="10.5" height="8" fill="#3c4651" />
-<rect x="630.0" y="416" width="10.5" height="8" fill="#424e5a" />
-<rect x="640.0" y="416" width="10.5" height="8" fill="#495663" />
-<rect x="650.0" y="416" width="10.5" height="8" fill="#505e6c" />
-<rect x="660.0" y="416" width="10.5" height="8" fill="#566676" />
-<rect x="670.0" y="416" width="10.5" height="8" fill="#5d6e7f" />
-<rect x="680.0" y="416" width="10.5" height="8" fill="#647688" />
-<rect x="690.0" y="416" width="10.5" height="8" fill="#6a7e91" />
-<rect x="700.0" y="416" width="10.5" height="8" fill="#71869a" />
-<rect x="710.0" y="416" width="10.5" height="8" fill="#788ea4" />
-<rect x="720.0" y="416" width="10.5" height="8" fill="#7e96ad" />
-<rect x="730.0" y="416" width="10.5" height="8" fill="#859eb6" />
-<rect x="740.0" y="416" width="10.5" height="8" fill="#8ca6bf" />
-<rect x="750.0" y="416" width="10.5" height="8" fill="#93aec9" />
-<text x="554" y="424" text-anchor="end" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">22</text>
-<text x="766" y="424" fill="#8e8e93" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">92</text>
+<line x1="172.0" y1="76" x2="172.0" y2="408" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="296.0" y1="76" x2="296.0" y2="408" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="420.0" y1="76" x2="420.0" y2="408" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="544.0" y1="76" x2="544.0" y2="408" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="668.0" y1="76" x2="668.0" y2="408" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="48" y1="158.0" x2="778" y2="158.0" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="48" y1="240.0" x2="778" y2="240.0" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<line x1="48" y1="322.0" x2="778" y2="322.0" stroke="#1f1f23" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.7" />
+<path class="up-mark" data-series="World Map" data-label="North America (NA)" data-value="88" d="M 64 128 L 96 106 L 146 98 L 210 102 L 246 116 L 266 144 L 244 170 L 222 182 L 202 204 L 184 218 L 196 238 L 178 242 L 154 220 L 128 198 L 106 168 L 76 154 Z M 248 84 L 298 78 L 314 102 L 284 122 L 254 114 Z" fill="#83b9fb" stroke="#000000" stroke-width="1.6" stroke-linejoin="round"><title>North America: 88</title></path>
+<text x="166.0" y="160.0" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">NA</text>
+<text x="166.0" y="173.0" text-anchor="middle" fill="#101216" fill-opacity="0.82" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">88</text>
+<path class="up-mark" data-series="World Map" data-label="South America (SA)" data-value="34" d="M 196 246 L 236 248 L 274 274 L 296 308 L 276 350 L 246 392 L 226 410 L 216 390 L 212 346 L 194 306 L 186 270 Z" fill="#172741" stroke="#000000" stroke-width="1.6" stroke-linejoin="round"><title>South America: 34</title></path>
+<text x="238.0" y="316.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">SA</text>
+<text x="238.0" y="329.0" text-anchor="middle" fill="#ffffff" fill-opacity="0.82" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">34</text>
+<path class="up-mark" data-series="World Map" data-label="Europe (EU)" data-value="76" d="M 366 156 L 380 132 L 398 112 L 424 98 L 456 100 L 478 118 L 474 146 L 458 164 L 434 176 L 414 174 L 394 180 L 372 174 Z M 356 132 L 370 124 L 374 142 L 360 148 Z" fill="#5697f8" stroke="#000000" stroke-width="1.6" stroke-linejoin="round"><title>Europe: 76</title></path>
+<text x="424.0" y="144.0" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">EU</text>
+<text x="424.0" y="157.0" text-anchor="middle" fill="#101216" fill-opacity="0.82" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">76</text>
+<path class="up-mark" data-series="World Map" data-label="Africa (AF)" data-value="22" d="M 366 196 L 416 188 L 456 202 L 482 232 L 502 258 L 486 296 L 470 338 L 444 374 L 418 370 L 404 330 L 388 286 L 362 252 L 354 222 Z M 498 318 L 510 314 L 512 344 L 498 348 Z" fill="#11131a" stroke="#000000" stroke-width="1.6" stroke-linejoin="round"><title>Africa: 22</title></path>
+<text x="428.0" y="276.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">AF</text>
+<text x="428.0" y="289.0" text-anchor="middle" fill="#ffffff" fill-opacity="0.82" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">22</text>
+<path class="up-mark" data-series="World Map" data-label="Asia (AS)" data-value="92" d="M 476 114 L 538 100 L 616 102 L 686 116 L 732 134 L 716 168 L 692 192 L 672 222 L 642 246 L 626 274 L 606 266 L 594 236 L 568 256 L 548 232 L 520 218 L 490 216 L 468 188 L 472 152 Z M 716 168 L 732 162 L 736 188 L 718 198 Z M 632 284 L 664 282 L 670 296 L 636 298 Z" fill="#93c5fd" stroke="#000000" stroke-width="1.6" stroke-linejoin="round"><title>Asia: 92</title></path>
+<text x="594.0" y="174.0" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">AS</text>
+<text x="594.0" y="187.0" text-anchor="middle" fill="#101216" fill-opacity="0.82" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">92</text>
+<path class="up-mark" data-series="World Map" data-label="Oceania (OC)" data-value="48" d="M 636 318 L 678 308 L 724 318 L 740 348 L 722 378 L 686 382 L 648 368 L 630 346 Z M 752 368 L 766 362 L 772 384 L 756 392 Z" fill="#204376" stroke="#000000" stroke-width="1.6" stroke-linejoin="round"><title>Oceania: 48</title></path>
+<text x="686.0" y="348.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">OC</text>
+<text x="686.0" y="361.0" text-anchor="middle" fill="#ffffff" fill-opacity="0.82" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">48</text>
+<rect x="556" y="418" width="200" height="8" rx="4" fill="url(#upMapGrad)" stroke="#262626" stroke-width="0.8" />
+<text x="548" y="426" text-anchor="end" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">22</text>
+<text x="764" y="426" fill="#a1a1aa" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">92</text>
 </g>
 </svg>

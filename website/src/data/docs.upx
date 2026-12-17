@@ -1,0 +1,157 @@
+// Structured documentation chapters for plot.uplang.dev (up.plot).
+
+export const DOC_GROUPS = [
+    "Getting Started",
+    "Chart Families",
+    "Themes & Exports"
+]
+
+export const DOC_CHAPTERS = [
+    {
+        slug: "quick-start",
+        group: "Getting Started",
+        title: "Quick Start",
+        subtitle: "Install up.plot and render your first SVG/PNG figure",
+        description: "Install `up.plot` via `upkg` and generate publication-grade vector SVG, pure-up PNG, and interactive HTML charts.",
+        sections: [
+            {
+                id: "install",
+                heading: "Installation",
+                body: "Add `up.plot` directly from `upkg.uplang.dev`.",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `up pkg add up.plot
+up pkg install`
+            },
+            {
+                id: "first-figure",
+                heading: "Your First Figure",
+                body: "Build a scatter figure with statistical guides, trendlines, and flat dark theme tokens, then export to SVG or display inline.",
+                codeTitle: "quickstart.up",
+                codeLang: "up",
+                code: `import up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8]
+    fig = figure()
+        .setTitle("Batch Size vs Latency")
+        .setXLabel("Batch Size (k)").setYLabel("Latency (ms)")
+        .setTheme(themeDark())
+        .addScatter("Runs", xs, ys, "")
+        .setStatGuides(true, true, true, false)
+        .setTrendline(true)
+
+    saveSvg("chart.svg", fig)
+    print(show(fig))
+}`
+            }
+        ]
+    },
+    {
+        slug: "stat-guides",
+        group: "Chart Families",
+        title: "Statistical Guides & Diff Charts",
+        subtitle: "Min/Max/Mean/Median guides, orientation toggles, and diverging diffs",
+        description: "Overlay min, max, mean, median reference lines, confidence bands, trendlines, and diverging v2-vs-v1 diff bars.",
+        sections: [
+            {
+                id: "diff-charts",
+                heading: "Horizontal & Vertical Diff Charts",
+                body: "Combine `addDiff`, `setHorizontal(true)` / `setVertical(true)`, and `setStatGuides(min, max, mean, median)` for latency and benchmark comparisons.",
+                codeTitle: "diff_stats.up",
+                codeLang: "up",
+                code: `import up.plot
+
+func main() {
+    cats = ["Parser", "Planner", "Cache", "Codec", "Vector"]
+    v1 = [18.4, 24.0, 9.5, 31.2, 42.0]
+    v2 = [12.2, 27.6, 6.1, 21.8, 29.4]
+    fig = figure()
+        .setTitle("Engine Latency Diff (v2 vs v1)")
+        .setTheme(themeDark())
+        .addDiff("v2 vs v1", cats, v1, v2)
+        .setHorizontal(true)
+        .setStatGuides(true, true, true, false)
+    saveSvg("diff.svg", fig)
+}`
+            }
+        ]
+    },
+    {
+        slug: "data-tables",
+        group: "Chart Families",
+        title: "Styled Data Tables",
+        subtitle: "Vector SVG/PNG tables with tabular numerals and +/- deltas",
+        description: "Render structured metric tables via `addTable(headers, rows)` with automatic tabular alignment and semantic gain/loss coloring.",
+        sections: [
+            {
+                id: "add-table",
+                heading: "Rendering Styled Tables",
+                body: "Embed telemetry tables directly into standalone SVG/PNG exports or multi-panel `Subplots` dashboards.",
+                codeTitle: "telemetry_table.up",
+                codeLang: "up",
+                code: `import up.plot
+
+func main() {
+    fig = figureSize(820, 340)
+        .setTitle("Regional Telemetry Summary")
+        .setTheme(themeDark())
+        .addTable(
+            ["Region", "Requests", "P95 Latency", "QoQ Delta"],
+            [
+                ["North America", "4.82M", "11.4 ms", "+14.2%"],
+                ["Europe", "3.41M", "13.8 ms", "+9.6%"]
+            ]
+        )
+    saveSvg("table.svg", fig)
+}`
+            }
+        ]
+    },
+    {
+        slug: "custom-marks",
+        group: "Chart Families",
+        title: "Custom Marks & Subplots",
+        subtitle: "Normalized [0, 1] primitives and multi-panel dashboards",
+        description: "Author custom visualizations with `addCustomRect`/`Circle`/`Line`/`Path`/`Text` and compose multi-panel layouts with `subplots(rows, cols, w, h)`.",
+        sections: [
+            {
+                id: "normalized-marks",
+                heading: "Normalized CustomMark Primitives",
+                body: "Draw KPI bullet meters, Gantt spans, and domain diagrams in normalized `[0, 1]` coordinates so figures scale cleanly to any aspect ratio."
+            },
+            {
+                id: "subplots-grid",
+                heading: "Multi-Panel Subplots Dashboards",
+                body: "Combine independent `Figure` objects into synchronized SVG or interactive HTML dashboards via `subplots(2, 2, 960, 650).addPanel(...)`."
+            }
+        ]
+    },
+    {
+        slug: "themes-exports",
+        group: "Themes & Exports",
+        title: "Themes & Interactive Embeds",
+        subtitle: "wrapup Dark/Light/Monochrome/Editorial themes, PNG, upnote, and upterm",
+        description: "Match `wrapup` design-system palettes automatically and export to SVG, pure-up PNG, interactive HTML embeds, `upnote` MIME, and `upterm` OSC 7770.",
+        sections: [
+            {
+                id: "theme-presets",
+                heading: "Built-In Theme Presets",
+                body: "Choose from `themeDark()`, `themeLight()`, `themeMonochromeDark()`, `themeMonochromeLight()`, `themeEditorialDark()`, and `themeEditorialLight()` with WCAG auto-contrast text."
+            },
+            {
+                id: "export-targets",
+                heading: "SVG, Pure-up PNG, and Terminal Output",
+                body: "Call `saveSvg`, `savePng`, `saveHtml`, or `show(fig)` for zero-dependency rendering across web, notebooks, and terminal emulators."
+            }
+        ]
+    }
+]
+
+export func findDocChapter(slug) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+        if DOC_CHAPTERS[i].slug === slug { return DOC_CHAPTERS[i] }
+    }
+    return DOC_CHAPTERS[0]
+}

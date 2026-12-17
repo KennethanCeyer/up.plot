@@ -34,7 +34,7 @@ export func BenchmarksPage({ theme }) {
         <section className="sec" style={{ borderBottom: "none" }}>
             <div className="bench-page-head">
                 <div>
-                    <div className="bench-eyebrow">GCP {BENCH_ENV.machineType} · {BENCH_ENV.cpuPlatform} · Run #{BENCH_ENV.runId}</div>
+                    <div className="bench-eyebrow">GCP {BENCH_ENV.machineType} | {BENCH_ENV.cpuPlatform} | Run #{BENCH_ENV.runId}</div>
                     <h1 style={{ margin: "6px 0 10px" }}>{BENCH_META.headline}</h1>
                     <p className="sec-sub" style={{ marginBottom: 0 }}>
                         Head-to-head fair audit comparing <strong>up.plot (-O3)</strong> against <strong>Rust plotters (--release)</strong>, <strong>Matplotlib 3.11</strong>, <strong>Seaborn 0.13</strong>, and <strong>Plotly 7.2 + Kaleido</strong>. All runs execute on an isolated ephemeral GCP {BENCH_ENV.machineType} VM with OS page caches dropped, 1 warmup + median of {BENCH_ENV.repeats} runs, and verified SVG/PNG outputs.
@@ -120,10 +120,10 @@ export func BenchmarksPage({ theme }) {
                     <tbody>
                         <tr><th>Machine Type</th><td>GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone})</td></tr>
                         <tr><th>CPU / Memory</th><td>{BENCH_ENV.cpu} ({BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</td></tr>
-                        <tr><th>OS / Kernel</th><td>{BENCH_ENV.os} · Linux {BENCH_ENV.kernel}</td></tr>
+                        <tr><th>OS / Kernel</th><td>{BENCH_ENV.os} | Linux {BENCH_ENV.kernel}</td></tr>
                         <tr><th>up Compiler</th><td>{BENCH_ENV.versions.up} (commit <code>{BENCH_ENV.upCommit}</code>)</td></tr>
-                        <tr><th>Peer Toolchains</th><td>{BENCH_ENV.versions.rust} · {BENCH_ENV.versions.python} · {BENCH_ENV.versions.matplotlib} · {BENCH_ENV.versions.seaborn} · {BENCH_ENV.versions.plotly}</td></tr>
-                        <tr><th>Run Metadata</th><td>UTC {BENCH_ENV.timestampUtc} · Workflow Run <code>#{BENCH_ENV.runId}</code> · Target <code>up.plot@{BENCH_ENV.targetCommit}</code></td></tr>
+                        <tr><th>Peer Toolchains</th><td>{BENCH_ENV.versions.rust} | {BENCH_ENV.versions.python} | {BENCH_ENV.versions.matplotlib} | {BENCH_ENV.versions.seaborn} | {BENCH_ENV.versions.plotly}</td></tr>
+                        <tr><th>Run Metadata</th><td>UTC {BENCH_ENV.timestampUtc} | Workflow Run <code>#{BENCH_ENV.runId}</code> | Target <code>up.plot@{BENCH_ENV.targetCommit}</code></td></tr>
                     </tbody>
                 </table>
             </div>

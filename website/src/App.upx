@@ -2,13 +2,17 @@ import { useEffect, useState, useMemo } from 'react'
 import {
     SiteHeader,
     SiteFooter,
+    DocsLayout,
+    HeadingAnchor,
     ScrollToTop,
     highlightCode,
     normalizePath,
+    scrollToCurrentHash,
     resolveInitialTheme,
     applyTheme,
     toggleThemeValue
 } from 'wrapup'
+import { DOC_CHAPTERS, DOC_GROUPS, findDocChapter } from './data/docs.upx'
 import { REFERENCE_ITEMS, REFERENCE_MODULES, REFERENCE_STATS } from './data/reference.upx'
 import { BrandMark } from './components/BrandMark.upx'
 import { CodeBlock } from './components/CodeBlock.upx'
@@ -171,6 +175,11 @@ const MARK_ROWS = [
 
 export func getRouteMeta(route) {
     const p = normalizePath(route)
+    if p === "/docs" || p.startsWith("/docs/") {
+        const slug = p === "/docs" ? "quick-start" : p.slice(6)
+        const ch = findDocChapter(slug)
+        return { path: p, title: ch.title + " | up.plot Docs", description: ch.description }
+    }
     if p === "/reference" {
         return { path: "/reference", title: "API Reference | up.plot", description: "Complete 100% docstring API reference for up.plot." }
     }
@@ -238,13 +247,19 @@ export func App({ initialPath = "/" }) {
         try { localStorage.setItem("up-plot-theme", next) } catch (e) {}
     }
 
+    useEffect(() => {
+        if route === "/reference" || route === "/guide" {
+            setTimeout(() => { scrollToCurrentHash(88) }, 40)
+        }
+    }, [route])
+
     const navItems = [
-        { label: "Overview", href: "/", active: route === "/" },
-        { label: "Chart Editor", href: "/editor", active: route === "/editor" },
-        { label: "Live Demos", href: "/playground", active: route === "/playground" },
-        { label: "Guide", href: "/guide", active: route === "/guide" },
-        { label: "Benchmarks", href: "/benchmarks", active: route === "/benchmarks" },
-        { label: "Reference", href: "/reference", active: route === "/reference" }
+        { label: "Docs", href: "/docs", isDocs: true },
+        { label: "Chart Editor", href: "/editor" },
+        { label: "Live Demos", href: "/playground" },
+        { label: "Guide", href: "/guide" },
+        { label: "Benchmarks", href: "/benchmarks" },
+        { label: "Reference", href: "/reference" }
     ]
 
     const filteredRefs = useMemo(() => {
@@ -254,27 +269,48 @@ export func App({ initialPath = "/" }) {
     }, [query])
 
     const suffix = theme === "light" ? "light" : "dark"
+    const isDocsRoute = route === "/docs" || route.startsWith("/docs/")
+    const docSlug = route === "/docs" ? "quick-start" : (route.startsWith("/docs/") ? route.slice(6) : "quick-start")
 
     return (
         <div>
             <SiteHeader
-                brand="up.plot"
-                brandHref="/"
-                brandMark={<BrandMark />}
+                brand={{ name: "up.plot", href: "/", logoNode: <BrandMark /> }}
                 navItems={navItems}
-                onNavigate={navigate}
+                docsChapters={DOC_CHAPTERS}
+                docsGroups={DOC_GROUPS}
+                defaultDocSlug="quick-start"
+                extraDocsLinks={[
+                    { slug: "guide-link", title: "Cookbook & Custom Charts", subtitle: "Copy-paste recipes & palettes", href: "/guide" },
+                    { slug: "editor-link", title: "Visual Chart Editor", subtitle: "Interactive chart builder", href: "/editor" }
+                ]}
+                route={route}
+                navigate={navigate}
                 theme={theme}
-                onToggleTheme={onToggleTheme}
-                githubHref="https://github.com/KennethanCeyer/up.plot"
+                toggleTheme={onToggleTheme}
+                repoUrl="https://github.com/KennethanCeyer/up.plot"
+                repoTitle="GitHub: KennethanCeyer/up.plot"
             />
             <main className="site-main">
-                {route === "/reference" ? (
+                {isDocsRoute ? (
+                    <DocsLayout
+                        chapters={DOC_CHAPTERS}
+                        groups={DOC_GROUPS}
+                        activeSlug={docSlug}
+                        navigate={navigate}
+                        theme={theme}
+                        editUrl="https://github.com/KennethanCeyer/up.plot/edit/main/website/src/data/docs.upx"
+                    />
+                ) : route === "/reference" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
                         <h1>API Reference</h1>
                         <p className="sec-sub">{REFERENCE_STATS.totalSymbols} exported symbols across {REFERENCE_STATS.moduleCount} modules (100% docstring coverage).</p>
                         <input className="search-input" type="search" placeholder="Filter symbols..." value={query} onChange={(e) => setQuery(e.target.value)} />
                         {filteredRefs.map((sym) => (
                             <div className="ref-item" key={sym.id}>
+                                <HeadingAnchor id={sym.id} as="h3" title={sym.name} className="ref-sig-heading">
+                                    <code>{sym.name}</code>
+                                </HeadingAnchor>
                                 <div className="ref-sig">{highlightCode(sym.signature, "up")}</div>
                                 <p className="ref-desc">{sym.summary} <span style={{ opacity: 0.65 }}>({sym.file}:{sym.line})</span></p>
                             </div>
@@ -300,7 +336,7 @@ export func App({ initialPath = "/" }) {
                         <p className="sec-sub">Concise, copy-paste recipes for themes, styled tables, custom marks, and multi-panel dashboards.</p>
 
                         <div className="guide-block">
-                            <h2>1. Design-System Palettes and Colormaps</h2>
+                            <HeadingAnchor id="palettes-colormaps" as="h2">1. Design-System Palettes and Colormaps</HeadingAnchor>
                             <p className="sec-sub">Built natively on wrapup v0.2.4 tokens with WCAG automatic text contrast.</p>
                             <img className="guide-img" src={`/assets/custom_palettes_${suffix}.svg`} alt="Design-system color palettes and colormaps" />
                             <table className="nb-tbl">
@@ -320,21 +356,21 @@ export func App({ initialPath = "/" }) {
                         </div>
 
                         <div className="guide-block">
-                            <h2>2. Recipe: Statistical Guides, Orientation &amp; Diff Charts</h2>
+                            <HeadingAnchor id="stat-guides-diff" as="h2">2. Recipe: Statistical Guides, Orientation &amp; Diff Charts</HeadingAnchor>
                             <p className="sec-sub">Combine setStatGuides(min, max, mean, median), setStatBand(true), setTrendline(true), and setHorizontal(true) / setVertical(true) on scatter, bar, range, and diverging diff charts. Click Run below to execute live.</p>
                             <img className="guide-img" src={`/assets/chart_diff_${suffix}.webp`} alt="Diverging diff chart with statistical guides" />
                             <CodeBlock code={STAT_DIFF_CODE} title="diff_horizontal_stats.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
                         </div>
 
                         <div className="guide-block">
-                            <h2>3. Recipe: Styled Data Tables (addTable)</h2>
+                            <HeadingAnchor id="styled-data-tables" as="h2">3. Recipe: Styled Data Tables (addTable)</HeadingAnchor>
                             <p className="sec-sub">Render structured metrics directly as vector SVG, PNG, interactive embeds, or Subplots panels with automatic tabular alignment and semantic +/- deltas.</p>
                             <img className="guide-img" src={`/assets/chart_table_${suffix}.webp`} alt="Styled data table recipe" />
                             <CodeBlock code={TABLE_CODE} title="telemetry_table.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
                         </div>
 
                         <div className="guide-block">
-                            <h2>4. Recipe: Custom KPI Bullet Chart (CustomMark)</h2>
+                            <HeadingAnchor id="custom-kpi-bullet" as="h2">4. Recipe: Custom KPI Bullet Chart (CustomMark)</HeadingAnchor>
                             <p className="sec-sub">Author custom domain visualizations in normalized [0, 1] plot space so resizing scales every mark automatically.</p>
                             <img className="guide-img" src={`/assets/custom_bullet_${suffix}.webp`} alt="Custom KPI bullet chart recipe" />
                             <CodeBlock code={CUSTOM_BULLET_CODE} title="bullet_chart.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
@@ -353,7 +389,7 @@ export func App({ initialPath = "/" }) {
                         </div>
 
                         <div className="guide-block" style={{ marginBottom: 0 }}>
-                            <h2>5. Recipe: Multi-Panel Executive Dashboard (Subplots)</h2>
+                            <HeadingAnchor id="subplots-dashboard" as="h2">5. Recipe: Multi-Panel Executive Dashboard (Subplots)</HeadingAnchor>
                             <p className="sec-sub">Compose independent Figures, tables, and custom charts into a synchronized SVG or interactive HTML page.</p>
                             <img className="guide-img" src={`/assets/custom_dashboard_${suffix}.webp`} alt="Multi-panel Subplots executive dashboard" />
                             <CodeBlock code={CUSTOM_DASH_CODE} title="executive_dashboard.up" lang="up" runnable={false} theme={theme} />
@@ -428,10 +464,19 @@ export func App({ initialPath = "/" }) {
                 )}
             </main>
             <SiteFooter
-                brand="up.plot"
-                license="Apache-2.0"
-                githubHref="https://github.com/KennethanCeyer/up.plot"
-                ecosystem={ECOSYSTEM}
+                brandName="up.plot"
+                metaText="Apache-2.0. Native data visualization for up."
+                links={[
+                    { label: "Docs", href: "/docs" },
+                    { label: "Chart Editor", href: "/editor" },
+                    { label: "Live Demos", href: "/playground" },
+                    { label: "Guide", href: "/guide" },
+                    { label: "Benchmarks", href: "/benchmarks" },
+                    { label: "Reference", href: "/reference" },
+                    { label: "GitHub", href: "https://github.com/KennethanCeyer/up.plot", external: true }
+                ]}
+                ecosystemCurrent="up.plot"
+                navigate={navigate}
             />
             <ScrollToTop />
         </div>

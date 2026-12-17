@@ -21,8 +21,20 @@
 
 ## Install
 
+Requires `up` v0.3.0 or newer (see [uplang.dev](https://uplang.dev)):
+
 ```bash
 up pkg add up.plot
+```
+
+Or declare it in `upkg.toml` and run `up pkg install`:
+
+```toml
+[toolchain]
+up = "0.3.0"
+
+[dependencies]
+"up.plot" = "0.2.0"
 ```
 
 ## Quick Start (30 Seconds)

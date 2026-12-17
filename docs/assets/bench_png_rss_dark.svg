@@ -20,19 +20,19 @@
     <line x1="148" y1="24" x2="148" y2="146" stroke="#ffffff" stroke-width="1.5"/>
     <text x="138" y="40.5" text-anchor="end" class="lbl-hi">up.plot (LLVM -O3)</text>
     <rect x="148" y="30" width="4.0" height="14" rx="3" ry="3" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
-    <text x="160.0" y="40.5" class="val-hi">13.1 ms</text>
+    <text x="160.0" y="40.5" class="val-hi">2.14 ms</text>
     <text x="138" y="64.5" text-anchor="end" class="lbl">Rust (plotters)</text>
     <rect x="148" y="54" width="4.0" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="160.0" y="64.5" class="val">2.60 ms</text>
+    <text x="160.0" y="64.5" class="val">2.34 ms</text>
     <text x="138" y="88.5" text-anchor="end" class="lbl">Matplotlib 3.11</text>
-    <rect x="148" y="78" width="7.4" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="163.4" y="88.5" class="val">57.5 ms</text>
+    <rect x="148" y="78" width="7.5" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
+    <text x="163.5" y="88.5" class="val">52.6 ms</text>
     <text x="138" y="112.5" text-anchor="end" class="lbl">Seaborn 0.13</text>
-    <rect x="148" y="102" width="9.6" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="165.6" y="112.5" class="val">74.7 ms</text>
+    <rect x="148" y="102" width="9.5" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
+    <text x="165.5" y="112.5" class="val">66.5 ms</text>
     <text x="138" y="136.5" text-anchor="end" class="lbl">Plotly + Kaleido</text>
     <rect x="148" y="126" width="218.0" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="374.0" y="136.5" class="val">1.69 s</text>
+    <text x="374.0" y="136.5" class="val">1.52 s</text>
   </g>
   <g transform="translate(498,80)">
     <text x="0" y="14" class="panel">10k-point scatter PNG 820x460 (lower is faster)</text>
@@ -43,19 +43,19 @@
     <line x1="148" y1="24" x2="148" y2="146" stroke="#ffffff" stroke-width="1.5"/>
     <text x="138" y="40.5" text-anchor="end" class="lbl-hi">up.plot (LLVM -O3)</text>
     <rect x="148" y="30" width="4.0" height="14" rx="3" ry="3" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
-    <text x="160.0" y="40.5" class="val-hi">25.2 ms</text>
+    <text x="160.0" y="40.5" class="val-hi">2.80 ms</text>
     <text x="138" y="64.5" text-anchor="end" class="lbl">Rust (plotters)</text>
     <rect x="148" y="54" width="4.0" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="160.0" y="64.5" class="val">7.68 ms</text>
+    <text x="160.0" y="64.5" class="val">7.42 ms</text>
     <text x="138" y="88.5" text-anchor="end" class="lbl">Matplotlib 3.11</text>
     <rect x="148" y="78" width="6.1" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="162.1" y="88.5" class="val">60.9 ms</text>
+    <text x="162.1" y="88.5" class="val">55.2 ms</text>
     <text x="138" y="112.5" text-anchor="end" class="lbl">Seaborn 0.13</text>
-    <rect x="148" y="102" width="7.7" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="163.7" y="112.5" class="val">77.3 ms</text>
+    <rect x="148" y="102" width="7.6" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
+    <text x="163.6" y="112.5" class="val">69.1 ms</text>
     <text x="138" y="136.5" text-anchor="end" class="lbl">Plotly + Kaleido</text>
     <rect x="148" y="126" width="218.0" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="374.0" y="136.5" class="val">2.18 s</text>
+    <text x="374.0" y="136.5" class="val">1.97 s</text>
   </g>
   <g transform="translate(24,248)">
     <text x="0" y="14" class="panel">Cold start spawn -&gt; 1k SVG (lower is faster)</text>
@@ -66,19 +66,19 @@
     <line x1="148" y1="24" x2="148" y2="146" stroke="#ffffff" stroke-width="1.5"/>
     <text x="138" y="40.5" text-anchor="end" class="lbl-hi">up.plot (LLVM -O3)</text>
     <rect x="148" y="30" width="4.0" height="14" rx="3" ry="3" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
-    <text x="160.0" y="40.5" class="val-hi">1.58 ms</text>
+    <text x="160.0" y="40.5" class="val-hi">1.11 ms</text>
     <text x="138" y="64.5" text-anchor="end" class="lbl">Rust (plotters)</text>
     <rect x="148" y="54" width="4.0" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="160.0" y="64.5" class="val">11.4 ms</text>
+    <text x="160.0" y="64.5" class="val">10.3 ms</text>
     <text x="138" y="88.5" text-anchor="end" class="lbl">Matplotlib 3.11</text>
-    <rect x="148" y="78" width="69.2" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="225.2" y="88.5" class="val">635.6 ms</text>
+    <rect x="148" y="78" width="62.9" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
+    <text x="218.9" y="88.5" class="val">513.5 ms</text>
     <text x="138" y="112.5" text-anchor="end" class="lbl">Seaborn 0.13</text>
-    <rect x="148" y="102" width="107.2" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="263.2" y="112.5" class="val">984.0 ms</text>
+    <rect x="148" y="102" width="99.6" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
+    <text x="255.6" y="112.5" class="val">813.5 ms</text>
     <text x="138" y="136.5" text-anchor="end" class="lbl">Plotly + Kaleido</text>
     <rect x="148" y="126" width="218.0" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="374.0" y="136.5" class="val">2.00 s</text>
+    <text x="374.0" y="136.5" class="val">1.78 s</text>
   </g>
   <g transform="translate(498,248)">
     <text x="0" y="14" class="panel">Peak process RSS (lower is better)</text>
@@ -88,19 +88,19 @@
     <line x1="366.0" y1="24" x2="366.0" y2="146" stroke="#262626" stroke-width="1"/>
     <line x1="148" y1="24" x2="148" y2="146" stroke="#ffffff" stroke-width="1.5"/>
     <text x="138" y="40.5" text-anchor="end" class="lbl-hi">up.plot (LLVM -O3)</text>
-    <rect x="148" y="30" width="11.8" height="14" rx="3" ry="3" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
-    <text x="167.8" y="40.5" class="val-hi">11.8 MB</text>
+    <rect x="148" y="30" width="11.5" height="14" rx="3" ry="3" fill="#ffffff" stroke="#ffffff" stroke-width="1"/>
+    <text x="167.5" y="40.5" class="val-hi">11.5 MB</text>
     <text x="138" y="64.5" text-anchor="end" class="lbl">Rust (plotters)</text>
     <rect x="148" y="54" width="13.5" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="169.5" y="64.5" class="val">13.6 MB</text>
+    <text x="169.5" y="64.5" class="val">13.5 MB</text>
     <text x="138" y="88.5" text-anchor="end" class="lbl">Matplotlib 3.11</text>
-    <rect x="148" y="78" width="106.8" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="262.8" y="88.5" class="val">107.5 MB</text>
+    <rect x="148" y="78" width="107.7" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
+    <text x="263.7" y="88.5" class="val">107.6 MB</text>
     <text x="138" y="112.5" text-anchor="end" class="lbl">Seaborn 0.13</text>
     <rect x="148" y="102" width="218.0" height="14" rx="3" ry="3" fill="#1c1c1e" stroke="#71717a" stroke-width="1"/>
-    <text x="374.0" y="112.5" class="val">219.3 MB</text>
+    <text x="374.0" y="112.5" class="val">217.8 MB</text>
     <text x="138" y="136.5" text-anchor="end" class="lbl">Plotly + Kaleido</text>
-    <rect x="148" y="126" width="191.8" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
-    <text x="347.8" y="136.5" class="val">193.0 MB</text>
+    <rect x="148" y="126" width="193.4" height="14" rx="3" ry="3" fill="#111111" stroke="#71717a" stroke-width="1"/>
+    <text x="349.4" y="136.5" class="val">193.1 MB</text>
   </g>
 </svg>

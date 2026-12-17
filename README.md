@@ -111,11 +111,11 @@ Every preview below is an animated WebP rendered directly from native `up.plot` 
 ## Benchmarks
 
 > [!NOTE]
-> **Benchmarking environment:** Collected on an isolated, fixed-spec **GCP `n2-standard-8` (Intel Ice Lake Xeon @ 2.60 GHz, 8 vCPU, 31.3 GiB RAM, Ubuntu 24.04 LTS)** provisioned solely for benchmarking and torn down afterward. Linux page caches (`sync && echo 3 > /proc/sys/vm/drop_caches`) are cleared before runs; every workload measures 1 warmup + median of 5 runs with verified SVG/PNG outputs (`all_valid = true`). Full harness, raw JSON baselines, and [CI Run #49962046011](https://github.com/KennethanCeyer/up/actions/runs/49962046011) live in [benchmarks/](./benchmarks/).
+> **Benchmarking environment:** Collected on an isolated, fixed-spec **GCP `n2-standard-8` (Intel Ice Lake Xeon @ 2.60 GHz, 8 vCPU, 31.3 GiB RAM, Ubuntu 24.04 LTS)** provisioned solely for benchmarking and torn down afterward. Linux page caches (`sync && echo 3 > /proc/sys/vm/drop_caches`) are cleared before runs; every workload measures 1 warmup + median of 5 runs with verified SVG/PNG outputs (`all_valid = true`). Full harness, raw JSON baselines, and [CI Run #50088493800](https://github.com/KennethanCeyer/up/actions/runs/50088493800) live in [benchmarks/](./benchmarks/).
 >
 > **Empirical validation posture:** Performance numbers reflect these specific isolated workloads and toolchains; we encourage running the reproducible harness on your own chart densities and reporting edge cases via [issues](https://github.com/KennethanCeyer/up.plot/issues).
 
-Toolchains compared: **`up.plot`** (LLVM 18 `-O3`), **Rust `plotters 0.3.7`** (`rustc 1.100.1 --release`), **Matplotlib `3.11.2`**, **Seaborn `0.13.2`**, and **Plotly `7.2.0` + Kaleido**.
+Toolchains compared: **`up.plot`** (`up 0.3.0`, LLVM 18 `-O3`), **Rust `plotters 0.3.7`** (`rustc 1.100.1 --release`), **Matplotlib `3.11.2`**, **Seaborn `0.13.2`**, and **Plotly `7.2.0` + Kaleido**.
 
 ![Vector SVG Rendering Time](./docs/assets/bench_svg_dark.svg#gh-dark-mode-only)
 ![Vector SVG Rendering Time](./docs/assets/bench_svg_light.svg#gh-light-mode-only)
@@ -128,15 +128,15 @@ Toolchains compared: **`up.plot`** (LLVM 18 `-O3`), **Rust `plotters 0.3.7`** (`
 
 | Workload (Lower is better) | `up.plot` (`-O3`) | Rust `plotters` | Matplotlib `3.11` | Seaborn `0.13` | Plotly + Kaleido |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **100k-Point Line (SVG)** | **12.49 ms** | 8.77 ms | 42.28 ms | 90.73 ms | 1,835.56 ms |
-| **25k-Point Scatter (SVG)** | **2.46 ms** | 11.07 ms | 254.43 ms | 275.56 ms | 2,808.75 ms |
-| **Multi-Series Bar 12×4 (SVG)** | **0.29 ms** | 0.15 ms | 85.92 ms | 136.16 ms | 1,653.11 ms |
-| **20×20 Heatmap (SVG)** | **1.70 ms** | 0.27 ms | 80.74 ms | 210.02 ms | 1,683.56 ms |
-| **2×2 Subplots Dashboard (SVG)** | **7.57 ms** | 1.57 ms | 168.39 ms | 353.64 ms | 1,829.21 ms |
-| **10k-Point Line (PNG 820×460)** | **13.07 ms** | 2.60 ms | 57.48 ms | 74.70 ms | 1,687.60 ms |
-| **10k-Point Scatter (PNG 820×460)** | **25.24 ms** | 7.68 ms | 60.86 ms | 77.32 ms | 2,178.95 ms |
-| **Cold Start (Spawn → 1k SVG)** | **1.58 ms** | 11.39 ms | 635.57 ms | 983.97 ms | 2,001.39 ms |
-| **Peak Process RSS (Suite)** | **11.8 MB** | 13.6 MB | 107.5 MB | 219.3 MB | 193.0 MB |
+| **100k-Point Line (SVG)** | **3.07 ms** | 8.20 ms | 37.89 ms | 77.50 ms | 1,657.23 ms |
+| **25k-Point Scatter (SVG)** | **1.01 ms** | 10.59 ms | 246.90 ms | 266.85 ms | 2,623.70 ms |
+| **Multi-Series Bar 12×4 (SVG)** | **0.03 ms** | 0.15 ms | 80.06 ms | 123.85 ms | 1,522.57 ms |
+| **20×20 Heatmap (SVG)** | **0.12 ms** | 0.26 ms | 72.13 ms | 194.22 ms | 1,508.25 ms |
+| **2×2 Subplots Dashboard (SVG)** | **0.68 ms** | 1.55 ms | 152.56 ms | 319.19 ms | 1,656.18 ms |
+| **10k-Point Line (PNG 820×460)** | **2.14 ms** | 2.34 ms | 52.63 ms | 66.47 ms | 1,521.60 ms |
+| **10k-Point Scatter (PNG 820×460)** | **2.80 ms** | 7.42 ms | 55.25 ms | 69.11 ms | 1,973.02 ms |
+| **Cold Start (Spawn → 1k SVG)** | **1.11 ms** | 10.33 ms | 513.47 ms | 813.53 ms | 1,779.85 ms |
+| **Peak Process RSS (Suite)** | **11.5 MB** | 13.5 MB | 107.6 MB | 217.8 MB | 193.1 MB |
 
 ```bash
 gh workflow run bench-n2-gcp.yml -R KennethanCeyer/up --ref main \

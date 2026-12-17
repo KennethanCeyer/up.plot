@@ -84,6 +84,7 @@ export func BenchmarksPage({ theme }) {
                                 <th style={{ textAlign: "right" }}>Matplotlib</th>
                                 <th style={{ textAlign: "right" }}>Seaborn</th>
                                 <th style={{ textAlign: "right" }}>Plotly + Kaleido</th>
+                                <th style={{ textAlign: "right" }}>vs Rust plotters</th>
                                 <th style={{ textAlign: "right" }}>vs Matplotlib</th>
                             </tr>
                         </thead>
@@ -94,7 +95,9 @@ export func BenchmarksPage({ theme }) {
                                 const m = findRow(s.rows, "Matplotlib")
                                 const sb = findRow(s.rows, "Seaborn")
                                 const pl = findRow(s.rows, "Plotly")
+                                const vsRust = u > 0 ? (r / u) : 0
                                 const speedup = u > 0 ? (m / u) : 0
+                                const suffixLabel = s.unit === "MB" ? "x leaner" : "x faster"
                                 return (
                                     <tr key={s.id}>
                                         <td><strong>{s.label}</strong></td>
@@ -104,7 +107,10 @@ export func BenchmarksPage({ theme }) {
                                         <td style={{ textAlign: "right" }}>{fmtCell(sb, s.unit)}</td>
                                         <td style={{ textAlign: "right" }}>{fmtCell(pl, s.unit)}</td>
                                         <td style={{ textAlign: "right", fontWeight: 600 }}>
-                                            {speedup >= 10 ? Math.round(speedup) + "x faster" : speedup.toFixed(1) + "x faster"}
+                                            {vsRust >= 10 ? vsRust.toFixed(1) + suffixLabel : vsRust.toFixed(2) + suffixLabel}
+                                        </td>
+                                        <td style={{ textAlign: "right", fontWeight: 600 }}>
+                                            {speedup >= 10 ? Math.round(speedup) + suffixLabel : speedup.toFixed(1) + suffixLabel}
                                         </td>
                                     </tr>
                                 )

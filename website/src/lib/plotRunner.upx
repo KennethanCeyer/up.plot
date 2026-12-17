@@ -366,7 +366,7 @@ func renderFigureToSvg(fig) {
     let body = ""
     body = body + `<rect width="${W}" height="${H}" rx="12" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />\n`
     if fig.title {
-        body = body + `<text x="28" y="34" fill="${th.fg}" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="16" font-weight="600">${escXml(fig.title)}</text>\n`
+        body = body + `<text x="28" y="34" fill="${th.fg}" font-family="Gilroy, system-ui, sans-serif" font-size="16" font-weight="600">${escXml(fig.title)}</text>\n`
     }
     if fig.subtitle {
         body = body + `<text x="28" y="52" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fig.subtitle)}</text>\n`
@@ -418,7 +418,7 @@ func renderFigureToSvg(fig) {
             for (let c = 0; c < nCols; c = c + 1) {
                 const cell = String((rows[r] && rows[r][c]) != null ? rows[r][c] : "")
                 const col = cell.startsWith("+") ? th.positive : (cell.startsWith("-") ? th.negative : (c === 0 ? th.fg : th.muted))
-                body = body + `<text x="${(ml + c * colW + 14).toFixed(1)}" y="${(ry + rowH * 0.64).toFixed(1)}" fill="${col}" font-family="${c === 0 ? "Plus Jakarta Sans, sans-serif" : "Roboto Mono, monospace"}" font-size="12" font-weight="${c === 0 || cell.startsWith("+") || cell.startsWith("-") ? "600" : "400"}">${escXml(cell)}</text>\n`
+                body = body + `<text x="${(ml + c * colW + 14).toFixed(1)}" y="${(ry + rowH * 0.64).toFixed(1)}" fill="${col}" font-family="${c === 0 ? "Gilroy, sans-serif" : "Roboto Mono, monospace"}" font-size="12" font-weight="${c === 0 || cell.startsWith("+") || cell.startsWith("-") ? "600" : "400"}">${escXml(cell)}</text>\n`
             }
         }
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
@@ -484,7 +484,7 @@ func renderFigureToSvg(fig) {
             const bh = Math.max(10, (vals[i] / vMax) * (ph - 44))
             const by = baseY - bh
             const fill = i === 0 ? th.fg : lerpHex(th.palette[1], th.border, i / Math.max(1, n))
-            body = body + `<text x="${(bx + colW * 0.5).toFixed(1)}" y="${mt + 8}" text-anchor="middle" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600">${escXml(stages[i])}</text>\n`
+            body = body + `<text x="${(bx + colW * 0.5).toFixed(1)}" y="${mt + 8}" text-anchor="middle" fill="${th.fg}" font-family="Gilroy, sans-serif" font-size="11.5" font-weight="600">${escXml(stages[i])}</text>\n`
             body = body + `<text x="${(bx + colW * 0.5).toFixed(1)}" y="${mt + 25}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(vals[i]))}</text>\n`
             body = body + `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${colW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}"><title>${escXml(stages[i] + ": " + fmtTick(vals[i]))}</title></rect>\n`
             if i < n - 1 {
@@ -613,7 +613,7 @@ func renderFigureToSvg(fig) {
                 const bx = d >= 0 ? zX : vx; const bw = Math.max(2, Math.abs(vx - zX))
                 const col = d >= 0 ? th.positive : th.negative
                 const lbl = (d >= 0 ? "+" : "") + fmtTick(d)
-                body = body + `<text x="${ml - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="500">${escXml(cats[i])}</text>`
+                body = body + `<text x="${ml - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Gilroy, sans-serif" font-size="12" font-weight="500">${escXml(cats[i])}</text>`
                 body = body + `<rect x="${bx.toFixed(1)}" y="${(cy - bh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${escXml(cats[i] + ": " + lbl)}</title></rect>`
                 body = body + `<text x="${(d >= 0 ? vx + 8 : vx - 8).toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="${d >= 0 ? "start" : "end"}" fill="${col}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(lbl)}</text>\n`
             }
@@ -641,7 +641,7 @@ func renderFigureToSvg(fig) {
                 body = body + `<rect x="${(cx - bw * 0.5).toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${escXml(cats[i] + ": " + lbl)}</title></rect>`
                 const ly = Math.max(mt + 12, Math.min(mt + ph - 4, d >= 0 ? vy - 7 : vy + 14))
                 body = body + `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(lbl)}</text>`
-                body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5">${escXml(cats[i])}</text>\n`
+                body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.fg}" font-family="Gilroy, sans-serif" font-size="11.5">${escXml(cats[i])}</text>\n`
             }
         }
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
@@ -680,7 +680,7 @@ func renderFigureToSvg(fig) {
                 body = body + `<circle cx="${cx.toFixed(1)}" cy="${y0.toFixed(1)}" r="4.6" fill="${th.panelBg}" stroke="${col}" stroke-width="2.2" />`
                 body = body + `<circle cx="${cx.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${col}" />`
                 body = body + `<text x="${cx.toFixed(1)}" y="${(Math.min(y0, y1) - 10).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(fmtTick(highs[i]))}</text>`
-                body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${i === focal ? th.fg : th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="${i === focal ? "600" : "500"}">${escXml(cats[i])}</text>\n`
+                body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${i === focal ? th.fg : th.muted}" font-family="Gilroy, sans-serif" font-size="11.5" font-weight="${i === focal ? "600" : "500"}">${escXml(cats[i])}</text>\n`
             }
         } else {
             const ml = 140; const mr = 86; const mt = 80; const mb = 52
@@ -699,7 +699,7 @@ func renderFigureToSvg(fig) {
                 const x0 = ml + ((lows[i] - tks.min) / (tks.max - tks.min)) * pw
                 const x1 = ml + ((highs[i] - tks.min) / (tks.max - tks.min)) * pw
                 const col = i === focal ? th.fg : th.palette[1]
-                body = body + `<text x="${ml - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${i === focal ? th.fg : th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="${i === focal ? "600" : "500"}">${escXml(cats[i])}</text>`
+                body = body + `<text x="${ml - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${i === focal ? th.fg : th.muted}" font-family="Gilroy, sans-serif" font-size="12" font-weight="${i === focal ? "600" : "500"}">${escXml(cats[i])}</text>`
                 body = body + `<line x1="${x0.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${i === focal ? "3.4" : "2.4"}" stroke-linecap="round" />`
                 body = body + `<circle cx="${x0.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.6" fill="${th.panelBg}" stroke="${col}" stroke-width="2.2" />`
                 body = body + `<circle cx="${x1.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${col}" />`
@@ -738,7 +738,7 @@ func renderFigureToSvg(fig) {
         const barH = (groupH * 0.62) / Math.max(1, ns)
         for (let ci = 0; ci < n; ci = ci + 1) {
             const gy = mt + ci * groupH + groupH * 0.19
-            body = body + `<text x="${ml - 12}" y="${(mt + (ci + 0.56) * groupH).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="500">${escXml(cats[ci])}</text>`
+            body = body + `<text x="${ml - 12}" y="${(mt + (ci + 0.56) * groupH).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Gilroy, sans-serif" font-size="12" font-weight="500">${escXml(cats[ci])}</text>`
             for (let si = 0; si < ns; si = si + 1) {
                 const s = fig.series[si]
                 const v = s.ys[ci] || 0
@@ -899,10 +899,10 @@ func renderFigureToSvg(fig) {
     }
 
     if fig.xLabel {
-        body = body + `<text x="${(ml + pw * 0.5).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="${th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="12">${escXml(fig.xLabel)}</text>\n`
+        body = body + `<text x="${(ml + pw * 0.5).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="${th.muted}" font-family="Gilroy, sans-serif" font-size="12">${escXml(fig.xLabel)}</text>\n`
     }
     if fig.yLabel {
-        body = body + `<text x="18" y="${(mt + ph * 0.5).toFixed(1)}" text-anchor="middle" transform="rotate(-90 18 ${(mt + ph * 0.5).toFixed(1)})" fill="${th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="12">${escXml(fig.yLabel)}</text>\n`
+        body = body + `<text x="18" y="${(mt + ph * 0.5).toFixed(1)}" text-anchor="middle" transform="rotate(-90 18 ${(mt + ph * 0.5).toFixed(1)})" fill="${th.muted}" font-family="Gilroy, sans-serif" font-size="12">${escXml(fig.yLabel)}</text>\n`
     }
 
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`

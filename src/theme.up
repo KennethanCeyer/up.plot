@@ -230,7 +230,7 @@ func themeDark() -> PlotTheme {
         "#68a88b",
         "#c9767b",
         ["#ffffff", "#8590a2", "#7593b5", "#5a6270", "#68a88b", "#c49b6c", "#9a8fb8", "#c9767b"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -251,7 +251,7 @@ func themeLight() -> PlotTheme {
         "#2e6e54",
         "#a8464c",
         ["#101216", "#8c94a3", "#436082", "#b8c0cd", "#2e6e54", "#9e7240", "#6c618c", "#a8464c"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -272,7 +272,7 @@ func themeMonochromeDark() -> PlotTheme {
         "#ffffff",
         "#71717a",
         ["#ffffff", "#9ca3af", "#6b7280", "#d4d4d8", "#4b5563", "#e4e4e7"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -293,7 +293,7 @@ func themeMonochromeLight() -> PlotTheme {
         "#101216",
         "#71717a",
         ["#101216", "#6b7280", "#9ca3af", "#374151", "#c5cad3", "#4b5563"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -314,7 +314,7 @@ func themeEditorialDark() -> PlotTheme {
         "#6ca88b",
         "#c97a7e",
         ["#f4f4f6", "#8391b0", "#6da398", "#c29f6d", "#b58599", "#7ea2ba", "#8ca374", "#717682"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }
@@ -335,7 +335,7 @@ func themeEditorialLight() -> PlotTheme {
         "#2d6a4f",
         "#a4464a",
         ["#111317", "#485e82", "#357268", "#9c7238", "#8f4e68", "#3a6b8a", "#5d7340", "#78716c"],
-        "'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
         "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
     )
 }

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" width="820" height="360" role="img" aria-label="Design-System Color Palettes and Colormaps">
 <style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
 <rect width="820" height="360" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Design-System Color Palettes and Colormaps</text>
+<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Design-System Color Palettes and Colormaps</text>
 <text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Flat monochrome-anchored wrapup tokens and 5 restrained editorial ramps</text>
 <text class="up-custom-mark" data-idx="0" x="48.0" y="81.8" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">Series Palette (themeDark / themeLight)</text>
 <rect class="up-custom-mark" data-idx="1" x="48.0" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#ffffff" fill-opacity="0.92" stroke="#262626" stroke-width="1.2" />

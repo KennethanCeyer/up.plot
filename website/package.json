@@ -6,7 +6,8 @@
   "description": "Native data visualization for up with publication-grade vector SVG, pure-up PNG rasterization, interactive HTML, and inline upterm rendering.",
   "scripts": {
     "gen-docs": "node ../scripts/gen-docs.mjs",
-    "build": "node ../scripts/gen-docs.mjs && node scripts/build.mjs"
+    "check-entities": "node scripts/check-entities.mjs",
+    "build": "node ../scripts/gen-docs.mjs && node scripts/build.mjs && node scripts/check-entities.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

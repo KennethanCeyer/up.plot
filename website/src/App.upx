@@ -318,7 +318,7 @@ export func App({ initialPath = "/" }) {
                     </section>
                 ) : route === "/editor" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Visual Chart Editor &amp; Live Code Runner</h1>
+                        <h1>Visual Chart Editor & Live Code Runner</h1>
                         <p className="sec-sub">Design charts visually with orientation toggles (Vertical/Horizontal), min/max/mean/median statistical guides, and Natural Earth 50m world maps — or edit the generated up.plot code directly and press Run (Ctrl+Enter).</p>
                         <ChartEditor key={`${editorType}-${editorCode.length}`} theme={theme} initialType={editorType} initialCode={editorCode} />
                     </section>
@@ -332,7 +332,7 @@ export func App({ initialPath = "/" }) {
                     <BenchmarksPage theme={theme} />
                 ) : route === "/guide" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Cookbook, Themes &amp; Custom Chart Authoring</h1>
+                        <h1>Cookbook, Themes & Custom Chart Authoring</h1>
                         <p className="sec-sub">Concise, copy-paste recipes for themes, styled tables, custom marks, and multi-panel dashboards.</p>
 
                         <div className="guide-block">
@@ -356,7 +356,7 @@ export func App({ initialPath = "/" }) {
                         </div>
 
                         <div className="guide-block">
-                            <HeadingAnchor id="stat-guides-diff" as="h2">2. Recipe: Statistical Guides, Orientation &amp; Diff Charts</HeadingAnchor>
+                            <HeadingAnchor id="stat-guides-diff" as="h2">2. Recipe: Statistical Guides, Orientation & Diff Charts</HeadingAnchor>
                             <p className="sec-sub">Combine setStatGuides(min, max, mean, median), setStatBand(true), setTrendline(true), and setHorizontal(true) / setVertical(true) on scatter, bar, range, and diverging diff charts. Click Run below to execute live.</p>
                             <img className="guide-img" src={`/assets/chart_diff_${suffix}.webp`} alt="Diverging diff chart with statistical guides" />
                             <CodeBlock code={STAT_DIFF_CODE} title="diff_horizontal_stats.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
@@ -400,12 +400,12 @@ export func App({ initialPath = "/" }) {
                         <section className="hero">
                             <div>
                                 <h1>up.plot</h1>
-                                <p>Publication-grade SVG, pure-up PNG, interactive embeds for web &amp; upnote, styled data tables, and 25 chart geometries locked to the wrapup design system.</p>
+                                <p>Publication-grade SVG, pure-up PNG, interactive embeds for web & upnote, styled data tables, and 26 chart & table geometries locked to the wrapup design system.</p>
                                 <div className="install-pill"><code>$ up pkg add up.plot</code></div>
                                 <div className="btn-row">
                                     <a className="btn-primary" href="/editor" onClick={(e) => { e.preventDefault(); navigate("/editor") }}>Open Chart Editor</a>
                                     <a className="btn-ghost" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Live Demos</a>
-                                    <a className="btn-ghost" href="/guide" onClick={(e) => { e.preventDefault(); navigate("/guide") }}>Cookbook &amp; Guide</a>
+                                    <a className="btn-ghost" href="/guide" onClick={(e) => { e.preventDefault(); navigate("/guide") }}>Cookbook & Guide</a>
                                     <a className="btn-ghost" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks") }}>Benchmarks</a>
                                     <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API ({REFERENCE_STATS.totalSymbols})</a>
                                 </div>

@@ -1,6 +1,6 @@
 # up.plot: Grammar-of-Graphics Figure, PlotSeries, Subplots, and CustomMark builder API
 
-import { PlotTheme, themeDark } from theme
+import { PlotTheme, themeByName, themeDark } from theme
 import { BoxSummary, computeBoxStats, computeHistogram, computeKde } from scale
 
 ## Chart geometry kind: polyline or smooth spline.
@@ -264,6 +264,13 @@ class Figure {
     showStatMedian: bool
     showStatBand: bool
     showTrendline: bool
+    showValueLabels: bool
+    hasXDomain: bool
+    xDomainMin: float
+    xDomainMax: float
+    hasYDomain: bool
+    yDomainMin: float
+    yDomainMax: float
     donutRatio: float
     categories: List<str>
     yCategories: List<str>
@@ -301,6 +308,13 @@ class Figure {
         this.showStatMedian = false
         this.showStatBand = false
         this.showTrendline = false
+        this.showValueLabels = false
+        this.hasXDomain = false
+        this.xDomainMin = 0.0
+        this.xDomainMax = 1.0
+        this.hasYDomain = false
+        this.yDomainMin = 0.0
+        this.yDomainMax = 1.0
         this.donutRatio = 0.0
         this.categories = List<str>()
         this.yCategories = List<str>()
@@ -362,6 +376,59 @@ class Figure {
     ## @return This Figure for chaining.
     func setTheme(th: PlotTheme) -> Figure {
         this.theme = th
+        return this
+    }
+
+    ## Apply a built-in theme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", or "editorial-light").
+    ##
+    ## @param name Built-in theme identifier.
+    ## @return This Figure for chaining.
+    func setThemeByName(name: str) -> Figure {
+        this.theme = themeByName(name)
+        return this
+    }
+
+    ## Resize the output canvas dimensions in pixels.
+    ##
+    ## @param width Output width in pixels (>= 120).
+    ## @param height Output height in pixels (>= 100).
+    ## @return This Figure for chaining.
+    func setSize(width: int, height: int) -> Figure {
+        this.width = max(120, width)
+        this.height = max(100, height)
+        return this
+    }
+
+    ## Lock explicit X-axis domain bounds [minVal, maxVal] instead of auto-scaling from data.
+    ##
+    ## @param minVal Lower X bound.
+    ## @param maxVal Upper X bound.
+    ## @return This Figure for chaining.
+    func setXDomain(minVal: float, maxVal: float) -> Figure {
+        this.hasXDomain = true
+        this.xDomainMin = minVal
+        this.xDomainMax = maxVal
+        return this
+    }
+
+    ## Lock explicit Y-axis domain bounds [minVal, maxVal] instead of auto-scaling from data.
+    ##
+    ## @param minVal Lower Y bound.
+    ## @param maxVal Upper Y bound.
+    ## @return This Figure for chaining.
+    func setYDomain(minVal: float, maxVal: float) -> Figure {
+        this.hasYDomain = true
+        this.yDomainMin = minVal
+        this.yDomainMax = maxVal
+        return this
+    }
+
+    ## Toggle direct numeric value labels above bars in vertical and stacked bar charts.
+    ##
+    ## @param on Display value labels when true.
+    ## @return This Figure for chaining.
+    func setValueLabels(on: bool) -> Figure {
+        this.showValueLabels = on
         return this
     }
 

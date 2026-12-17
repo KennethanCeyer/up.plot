@@ -616,7 +616,7 @@ export func ChartEditor({ theme, initialType = "scatter", initialCode = "" }) {
                 <div className="editor-inspector">
                     <div className="up-tab-strip" style={{ marginBottom: "14px", width: "100%" }}>
                         <button type="button" className={inspectorTab === "data" ? "up-tab-btn is-active" : "up-tab-btn"} onClick={() => setInspectorTab("data")}>Data</button>
-                        <button type="button" className={inspectorTab === "style" ? "up-tab-btn is-active" : "up-tab-btn"} onClick={() => setInspectorTab("style")}>Style &amp; Stats</button>
+                        <button type="button" className={inspectorTab === "style" ? "up-tab-btn is-active" : "up-tab-btn"} onClick={() => setInspectorTab("style")}>Style & Stats</button>
                         <button type="button" className={inspectorTab === "export" ? "up-tab-btn is-active" : "up-tab-btn"} onClick={() => setInspectorTab("export")}>Export</button>
                     </div>
 

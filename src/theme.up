@@ -65,6 +65,34 @@ func contrastTextColor(bgHex: str) -> str {
     return "#ffffff"
 }
 
+## Convert a 0..15 nibble into its lowercase ASCII hex byte ('0'..'9', 'a'..'f').
+##
+## @param n Integer in [0, 15].
+## @return ASCII byte value.
+func plotHexDigitByte(n: int) -> int {
+    v = n & 15
+    if v < 10 { return 48 + v }
+    return 87 + v
+}
+
+## Format RGB channel integers (0..255) into a lowercase "#rrggbb" hex string without slice allocations.
+##
+## @param r Red channel (0..255).
+## @param g Green channel (0..255).
+## @param b Blue channel (0..255).
+## @return 7-character "#rrggbb" hex color string.
+func rgbToHex(r: int, g: int, b: int) -> str {
+    sb = StrBuf()
+    sb.appendByte(35)
+    sb.appendByte(plotHexDigitByte((r >> 4) & 15))
+    sb.appendByte(plotHexDigitByte(r & 15))
+    sb.appendByte(plotHexDigitByte((g >> 4) & 15))
+    sb.appendByte(plotHexDigitByte(g & 15))
+    sb.appendByte(plotHexDigitByte((b >> 4) & 15))
+    sb.appendByte(plotHexDigitByte(b & 15))
+    return sb.str()
+}
+
 ## Linearly interpolate between two RGB colors at t in [0, 1] and return a "#RRGGBB" hex string.
 ##
 ## @param c0 Start hex color.
@@ -80,16 +108,7 @@ func lerpHexColor(c0: str, c1: str, t: float) -> str {
     r = int(float(a.r) + (float(b.r) - float(a.r)) * u)
     g = int(float(a.g) + (float(b.g) - float(a.g)) * u)
     bl = int(float(a.b) + (float(b.b) - float(a.b)) * u)
-    digits = "0123456789abcdef"
-    sb = StrBuf()
-    sb.append("#")
-    sb.append(digits.readN((r / 16) % 16, 1))
-    sb.append(digits.readN(r % 16, 1))
-    sb.append(digits.readN((g / 16) % 16, 1))
-    sb.append(digits.readN(g % 16, 1))
-    sb.append(digits.readN((bl / 16) % 16, 1))
-    sb.append(digits.readN(bl % 16, 1))
-    return sb.str()
+    return rgbToHex(r, g, bl)
 }
 
 ## Sample a multi-stop color ramp cleanly at normalized position t in [0, 1].
@@ -111,6 +130,78 @@ func sampleColorRamp(stops: List<str>, t: float) -> str {
     return lerpHexColor(stops[idx], stops[idx + 1], localT)
 }
 
+## Return the ordered hex stop list for a named calibrated colormap.
+##
+## @param mapName Colormap name ("slate", "cobalt", "ink", "sage", "emerald", "amber", or "diverging").
+## @param isDark True when targeting a dark canvas.
+## @return Ordered hex stop color list.
+func colormapStops(mapName: str, isDark: bool) -> List<str> {
+    if mapName == "diverging" {
+        if isDark {
+            return ["#6d8eb5", "#2d3c4f", "#181a20", "#4d2f33", "#bf7378"]
+        }
+        return ["#3b5c82", "#acc0d6", "#f2f3f5", "#dfb9bc", "#9c474e"]
+    }
+    if mapName == "emerald" || mapName == "sage" {
+        if isDark {
+            return ["#171f1c", "#2a473d", "#4f7e6c", "#9ec4b5"]
+        }
+        return ["#eef4f1", "#c5ddd3", "#5c8c79", "#224a3b"]
+    }
+    if mapName == "amber" {
+        if isDark {
+            return ["#1f1b16", "#4d3e2b", "#8f744e", "#d1bb96"]
+        }
+        return ["#f7f3ec", "#e4d4ba", "#ab8956", "#5e4622"]
+    }
+    if mapName == "ink" {
+        if isDark {
+            return ["#1d1f25", "#434752", "#888e9a", "#eef0f4"]
+        }
+        return ["#eff1f4", "#c5cad3", "#686f7c", "#101216"]
+    }
+    if isDark {
+        return ["#1c202a", "#303b4d", "#516684", "#849dba", "#cad8e8"]
+    }
+    return ["#eef1f5", "#cfd8e3", "#8ea3bc", "#4a627d", "#182330"]
+}
+
+## Build a pre-interpolated 256-entry hex color lookup table for O(1) heatmap and choropleth color lookups.
+##
+## @param mapName Colormap name ("slate", "cobalt", "ink", "sage", "emerald", "amber", or "diverging").
+## @param isDark True when targeting a dark canvas.
+## @return 256-element list of "#rrggbb" hex strings indexed by 0..255.
+func colormapLut(mapName: str, isDark: bool) -> List<str> {
+    stops = colormapStops(mapName, isDark)
+    ns = len(stops)
+    sr = listFill(ns, 0)
+    sg = listFill(ns, 0)
+    sb = listFill(ns, 0)
+    for k in range(ns) {
+        c = hexToRgba(stops[k])
+        sr[k] = c.r
+        sg[k] = c.g
+        sb[k] = c.b
+    }
+    lut = listFill(256, "#71717a")
+    segMax = ns - 1
+    for i in range(256) {
+        u = float(i) / 255.0
+        scaled = u * float(segMax)
+        idx = int(scaled)
+        if idx >= segMax {
+            lut[i] = stops[segMax]
+        } else {
+            lt = scaled - float(idx)
+            r = int(float(sr[idx]) + (float(sr[idx + 1] - sr[idx]) * lt))
+            g = int(float(sg[idx]) + (float(sg[idx + 1] - sg[idx]) * lt))
+            bl = int(float(sb[idx]) + (float(sb[idx + 1] - sb[idx]) * lt))
+            lut[i] = rgbToHex(r, g, bl)
+        }
+    }
+    return lut
+}
+
 ## Sample a calibrated, restrained editorial sequential or diverging colormap at t in [0, 1].
 ##
 ## @param mapName Colormap name: "slate" (or "cobalt"), "ink", "sage" (or "emerald"), "amber", or "diverging".
@@ -118,35 +209,7 @@ func sampleColorRamp(stops: List<str>, t: float) -> str {
 ## @param isDark True when rendering on a dark canvas.
 ## @return Hex color string.
 func colormapColor(mapName: str, t: float, isDark: bool) -> str {
-    if mapName == "diverging" {
-        if isDark {
-            return sampleColorRamp(["#6d8eb5", "#2d3c4f", "#181a20", "#4d2f33", "#bf7378"], t)
-        }
-        return sampleColorRamp(["#3b5c82", "#acc0d6", "#f2f3f5", "#dfb9bc", "#9c474e"], t)
-    }
-    if mapName == "emerald" || mapName == "sage" {
-        if isDark {
-            return sampleColorRamp(["#171f1c", "#2a473d", "#4f7e6c", "#9ec4b5"], t)
-        }
-        return sampleColorRamp(["#eef4f1", "#c5ddd3", "#5c8c79", "#224a3b"], t)
-    }
-    if mapName == "amber" {
-        if isDark {
-            return sampleColorRamp(["#1f1b16", "#4d3e2b", "#8f744e", "#d1bb96"], t)
-        }
-        return sampleColorRamp(["#f7f3ec", "#e4d4ba", "#ab8956", "#5e4622"], t)
-    }
-    if mapName == "ink" {
-        if isDark {
-            return sampleColorRamp(["#1d1f25", "#434752", "#888e9a", "#eef0f4"], t)
-        }
-        return sampleColorRamp(["#eff1f4", "#c5cad3", "#686f7c", "#101216"], t)
-    }
-    # Default "slate" / "cobalt": calm architectural steel-slate ramp (no neon glare)
-    if isDark {
-        return sampleColorRamp(["#1c202a", "#303b4d", "#516684", "#849dba", "#cad8e8"], t)
-    }
-    return sampleColorRamp(["#eef1f5", "#cfd8e3", "#8ea3bc", "#4a627d", "#182330"], t)
+    return sampleColorRamp(colormapStops(mapName, isDark), t)
 }
 
 ## Visual theme specification controlling canvas, typography, axes, gridlines, semantic tones, and series palette.
@@ -387,4 +450,17 @@ func themeWithPalette(base: PlotTheme, palette: List<str>) -> PlotTheme {
         base.fontFamily,
         base.monoFamily
     )
+}
+
+## Resolve a built-in PlotTheme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", or "editorial-light").
+##
+## @param name Built-in theme identifier.
+## @return Matching PlotTheme (defaults to themeDark() if unrecognized).
+func themeByName(name: str) -> PlotTheme {
+    if name == "light" { return themeLight() }
+    if name == "mono-dark" { return themeMonochromeDark() }
+    if name == "mono-light" { return themeMonochromeLight() }
+    if name == "editorial-dark" { return themeEditorialDark() }
+    if name == "editorial-light" { return themeEditorialLight() }
+    return themeDark()
 }

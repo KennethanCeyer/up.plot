@@ -65,7 +65,7 @@ export func BenchmarksPage({ theme }) {
                         <img className="chart-img" src={`/assets/bench_svg_${suffix}.svg`} alt="up.plot vs peers vector SVG benchmark" />
                     </div>
                     <div className="card">
-                        <h3>PNG Raster Export, Cold Start &amp; Peak Memory (RSS)</h3>
+                        <h3>PNG Raster Export, Cold Start & Peak Memory (RSS)</h3>
                         <img className="chart-img" src={`/assets/bench_png_rss_${suffix}.svg`} alt="up.plot vs peers PNG, cold start and RSS benchmark" />
                     </div>
                 </div>
@@ -115,7 +115,7 @@ export func BenchmarksPage({ theme }) {
             </div>
 
             <div className="guide-block">
-                <h2>Recorded Hardware &amp; Software Environment ($BENCH_ENV_JSON)</h2>
+                <h2>Recorded Hardware & Software Environment ($BENCH_ENV_JSON)</h2>
                 <table className="nb-tbl">
                     <tbody>
                         <tr><th>Machine Type</th><td>GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone})</td></tr>

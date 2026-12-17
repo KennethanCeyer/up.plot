@@ -1,21 +1,27 @@
 # up.plot: PNG raster export, interactive embeddable HTML viewer, show(), upterm OSC 7770 rich protocol, and upnote MIME JSON
 
+import math
 import file
 import os
 import path
 import bytes
 import { hexToRgba } from theme
-import { RasterCanvas, encodeKittyGraphics, pngEncodeCanvas, renderBraillePlot } from raster
-import { Figure, KIND_BAR, KIND_BUBBLE, KIND_HIST, KIND_SCATTER, KIND_STACKED_BAR, Subplots } from chart
+import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot } from raster
+import { Figure, KIND_AREA, KIND_BAR, KIND_BUBBLE, KIND_DIFF, KIND_HBAR, KIND_HIST, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, ORIENT_HORIZONTAL, ORIENT_VERTICAL, Subplots } from chart
 import { renderSubplotsSvg, renderSvg, svgEscape } from svg
 
-## Rasterize a Cartesian Figure onto an RGBA RasterCanvas and encode it as a pure-up PNG.
+## Rasterize a Figure onto a lossless palette-indexed framebuffer (with crisp axes, ticks, gridlines, and pre-stamped circle sprites) and encode it as a pure-up RFC 2083 PNG.
 ##
 ## @param fig Configured Figure instance.
 ## @return Valid PNG image bytes.
 func renderPng(fig: Figure) -> Bytes {
     th = fig.theme
-    canvas = RasterCanvas(fig.width, fig.height, hexToRgba(th.bg))
+    canvas = IndexedCanvas(fig.width, fig.height, hexToRgba(th.bg))
+    cPanel = canvas.addColor(hexToRgba(th.panelBg))
+    cBorder = canvas.addColor(hexToRgba(th.border))
+    cGrid = canvas.addColor(hexToRgba(th.grid))
+    cAxis = canvas.addColor(hexToRgba(th.axis))
+
     ml = 56
     mr = 24
     mt = 40
@@ -24,10 +30,13 @@ func renderPng(fig: Figure) -> Bytes {
     ph = fig.height - mt - mb
     if pw < 16 { pw = 16 }
     if ph < 16 { ph = 16 }
-    canvas.fillRect(ml, mt, pw, ph, hexToRgba(th.panelBg))
-    canvas.strokeRect(ml, mt, pw, ph, hexToRgba(th.border))
+
+    canvas.fillRectIdx(ml, mt, pw, ph, cPanel)
+    canvas.strokeRectIdx(ml, mt, pw, ph, cBorder)
 
     if len(fig.series) > 0 {
+        firstKind = fig.series[0].kind
+        isHBar = (firstKind == KIND_HBAR && fig.orientation != ORIENT_VERTICAL) || ((firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR) && fig.orientation == ORIENT_HORIZONTAL)
         xMin = 0.0
         xMax = 1.0
         yMin = 0.0
@@ -36,53 +45,172 @@ func renderPng(fig: Figure) -> Bytes {
         hasY = false
         for si in range(len(fig.series)) {
             s = fig.series[si]
-            for i in range(len(s.xs)) {
-                if !hasX { xMin = s.xs[i]; xMax = s.xs[i]; hasX = true }
-                if s.xs[i] < xMin { xMin = s.xs[i] }
-                if s.xs[i] > xMax { xMax = s.xs[i] }
+            nxs = len(s.xs)
+            if nxs > 0 {
+                if !hasX { xMin = s.xs[0]; xMax = s.xs[0]; hasX = true }
+                for i in range(nxs) {
+                    xv = s.xs[i]
+                    if xv < xMin { xMin = xv }
+                    if xv > xMax { xMax = xv }
+                }
             }
-            for i in range(len(s.ys)) {
-                if !hasY { yMin = s.ys[i]; yMax = s.ys[i]; hasY = true }
-                if s.ys[i] < yMin { yMin = s.ys[i] }
-                if s.ys[i] > yMax { yMax = s.ys[i] }
+            if s.kind == KIND_DIFF {
+                for i in range(len(s.extraA)) {
+                    dv = s.extraA[i]
+                    if !hasY { yMin = dv; yMax = dv; hasY = true }
+                    if dv < yMin { yMin = dv }
+                    if dv > yMax { yMax = dv }
+                }
+            } else {
+                nys = len(s.ys)
+                if nys > 0 {
+                    if !hasY { yMin = s.ys[0]; yMax = s.ys[0]; hasY = true }
+                    for i in range(nys) {
+                        yv = s.ys[i]
+                        if yv < yMin { yMin = yv }
+                        if yv > yMax { yMax = yv }
+                    }
+                }
             }
+        }
+        if firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_HIST || firstKind == KIND_HBAR || firstKind == KIND_AREA {
+            if yMin > 0.0 { yMin = 0.0 }
+        }
+        if firstKind == KIND_DIFF {
+            if yMin > 0.0 { yMin = 0.0 }
+            if yMax < 0.0 { yMax = 0.0 }
+        }
+        if fig.hasXDomain {
+            xMin = fig.xDomainMin
+            xMax = fig.xDomainMax
+        }
+        if fig.hasYDomain {
+            yMin = fig.yDomainMin
+            yMax = fig.yDomainMax
         }
         if xMax - xMin < 1e-12 { xMax = xMin + 1.0 }
         if yMax - yMin < 1e-12 { yMax = yMin + 1.0 }
-        gridCol = hexToRgba(th.grid)
-        for g in range(1, 4) {
-            gy = mt + (ph * g) / 4
-            canvas.drawLine(ml, gy, ml + pw, gy, 1, gridCol)
+
+        # Hairline horizontal & vertical gridlines + outward ticks
+        if fig.showGrid {
+            for g in range(1, 4) {
+                gy = mt + (ph * g) / 4
+                canvas.fillRectIdx(ml + 1, gy, pw - 2, 1, cGrid)
+                canvas.fillRectIdx(ml - 4, gy, 4, 1, cAxis)
+                gx = ml + (pw * g) / 4
+                canvas.fillRectIdx(gx, mt + 1, 1, ph - 2, cGrid)
+                canvas.fillRectIdx(gx, mt + ph, 1, 4, cAxis)
+            }
         }
+        # Crisp left Y and bottom X axis spines
+        canvas.fillRectIdx(ml, mt, 1, ph + 1, cAxis)
+        canvas.fillRectIdx(ml, mt + ph, pw + 1, 1, cAxis)
+
+        invX = float(pw) / (xMax - xMin)
+        invY = float(ph) / (yMax - yMin)
+        xOffBase = float(ml) - xMin * invX
+        yOffBase = float(mt + ph) + yMin * invY
+
         for si in range(len(fig.series)) {
             s = fig.series[si]
-            col = hexToRgba(s.color)
+            cIdx = canvas.addColor(hexToRgba(s.color))
             n = len(s.ys)
-            if s.kind == KIND_BAR || s.kind == KIND_STACKED_BAR || s.kind == KIND_HIST {
+            if isHBar {
+                bh = max(3, (ph / max(1, n)) - 4)
+                for i in range(n) {
+                    by = mt + (i * ph) / max(1, n) + 2
+                    bw = int(((s.ys[i] - yMin) / (yMax - yMin)) * float(pw))
+                    if bw < 1 { bw = 1 }
+                    canvas.fillRectIdx(ml + 1, by, bw, bh, cIdx)
+                }
+            } else if s.kind == KIND_BAR || s.kind == KIND_STACKED_BAR || s.kind == KIND_HIST {
                 bw = max(2, (pw / max(1, n)) - 4)
                 for i in range(n) {
                     bx = ml + (i * pw) / max(1, n) + 2
-                    by = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
-                    canvas.fillRect(bx, by, bw, mt + ph - by, col)
+                    by = int(yOffBase - s.ys[i] * invY)
+                    canvas.fillRectIdx(bx, by, bw, mt + ph - by, cIdx)
                 }
-            } else if s.kind == KIND_SCATTER || s.kind == KIND_BUBBLE {
+            } else if s.kind == KIND_DIFF {
+                cPos = canvas.addColor(hexToRgba(th.positive))
+                cNeg = canvas.addColor(hexToRgba(th.negative))
+                nd = len(s.extraA)
+                zeroY = int(yOffBase)
+                canvas.fillRectIdx(ml, zeroY, pw, 1, cAxis)
+                bw = max(4, (pw / max(1, nd)) - 10)
+                for i in range(nd) {
+                    dv = s.extraA[i]
+                    bx = ml + (i * pw) / max(1, nd) + 5
+                    py = int(yOffBase - dv * invY)
+                    if dv >= 0.0 {
+                        canvas.fillRectIdx(bx, py, bw, max(1, zeroY - py), cPos)
+                    } else {
+                        canvas.fillRectIdx(bx, zeroY, bw, max(1, py - zeroY), cNeg)
+                    }
+                }
+            } else if s.kind == KIND_RANGE {
+                rMin = xMin
+                rMax = yMax
+                if yMin < rMin { rMin = yMin }
+                if xMax > rMax { rMax = xMax }
+                if rMax - rMin < 1e-12 { rMax = rMin + 1.0 }
+                rInv = float(pw) / (rMax - rMin)
+                sp7 = bytes.alloc(7)
+                for k in range(7) { sp7.set(k, cIdx) }
+                nr = min(len(s.xs), len(s.ys))
+                for i in range(nr) {
+                    ry = mt + ((i * 2 + 1) * ph) / max(1, nr * 2)
+                    x0 = ml + int((s.xs[i] - rMin) * rInv)
+                    x1 = ml + int((s.ys[i] - rMin) * rInv)
+                    loX = min(x0, x1)
+                    hiX = max(x0, x1)
+                    canvas.fillRectIdx(loX, ry - 1, max(1, hiX - loX), 3, cIdx)
+                    canvas.stampCircle3Idx(loX, ry, cIdx, sp7)
+                    canvas.stampCircle3Idx(hiX, ry, cIdx, sp7)
+                }
+            } else if s.kind == KIND_SCATTER {
+                sp7 = bytes.alloc(7)
+                for k in range(7) { sp7.set(k, cIdx) }
+                hasXs = len(s.xs) >= n
+                if hasXs {
+                    for i in range(n) {
+                        px = int(xOffBase + s.xs[i] * invX)
+                        py = int(yOffBase - s.ys[i] * invY)
+                        canvas.stampCircle3Idx(px, py, cIdx, sp7)
+                    }
+                } else {
+                    for i in range(n) {
+                        px = int(xOffBase + float(i) * invX)
+                        py = int(yOffBase - s.ys[i] * invY)
+                        canvas.stampCircle3Idx(px, py, cIdx, sp7)
+                    }
+                }
+            } else if s.kind == KIND_BUBBLE {
+                sMax = 1.0
+                for i in range(len(s.extraA)) { if s.extraA[i] > sMax { sMax = s.extraA[i] } }
                 for i in range(n) {
                     xv = float(i)
                     if i < len(s.xs) { xv = s.xs[i] }
-                    px = ml + int(((xv - xMin) / (xMax - xMin)) * float(pw))
-                    py = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
-                    canvas.fillCircle(px, py, 3, col)
+                    sv = 1.0
+                    if i < len(s.extraA) { sv = max(0.05, s.extraA[i]) }
+                    rad = 3 + int(math.sqrt(sv / sMax) * 12.0)
+                    px = int(xOffBase + xv * invX)
+                    py = int(yOffBase - s.ys[i] * invY)
+                    canvas.fillCircleIdx(px, py, rad, cIdx)
                 }
             } else {
                 prevX = 0
                 prevY = 0
+                hasXs = len(s.xs) >= n
                 for i in range(n) {
                     xv = float(i)
-                    if i < len(s.xs) { xv = s.xs[i] }
-                    px = ml + int(((xv - xMin) / (xMax - xMin)) * float(pw))
-                    py = mt + ph - int(((s.ys[i] - yMin) / (yMax - yMin)) * float(ph))
-                    if i > 0 {
-                        canvas.drawLine(prevX, prevY, px, py, 2, col)
+                    if hasXs { xv = s.xs[i] }
+                    else if i < len(s.xs) { xv = s.xs[i] }
+                    px = int(xOffBase + xv * invX)
+                    py = int(yOffBase - s.ys[i] * invY)
+                    if i == 0 {
+                        canvas.drawLineIdx(px, py, px, py, 2, cIdx)
+                    } else if px != prevX || py != prevY {
+                        canvas.drawLineIdx(prevX, prevY, px, py, 2, cIdx)
                     }
                     prevX = px
                     prevY = py
@@ -90,7 +218,7 @@ func renderPng(fig: Figure) -> Bytes {
             }
         }
     }
-    return pngEncodeCanvas(canvas)
+    return pngEncodeIndexed(canvas)
 }
 
 ## Save a Figure as a vector SVG file.
@@ -165,9 +293,10 @@ func renderEmbed(fig: Figure) -> str {
       <button type="button" data-act="replay" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Replay</button>
       <button type="button" data-act="svg" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Download SVG</button>
       <button type="button" data-act="png" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">PNG</button>
+      <button type="button" data-act="csv" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">CSV</button>
     </div>
   </div>
-  <div class="up-stage" style="position:relative;overflow:hidden;border-radius:12px;cursor:grab;user-select:none">
+  <div class="up-stage" tabindex="0" style="position:relative;overflow:hidden;border-radius:12px;cursor:grab;user-select:none;outline:none">
     """ + svgMarkup + """
     <div class="up-tip" style="position:absolute;pointer-events:none;background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:7px 10px;font-family:""" + th.monoFamily + """;font-size:11px;line-height:1.45;display:none;white-space:nowrap;z-index:10"></div>
   </div>
@@ -231,7 +360,29 @@ func renderEmbed(fig: Figure) -> str {
     };
     img.src = url;
   };
+  root.querySelector('[data-act="csv"]').onclick = function(){
+    var rows = ['series,index,x,y'];
+    for (var si = 0; si < data.length; si++){
+      var s = data[si];
+      var lbl = (s.label || 'series_' + si).replace(/"/g, '""');
+      for (var i = 0; i < s.ys.length; i++){
+        var xv = i < s.xs.length ? s.xs[i] : i;
+        rows.push('"' + lbl + '",' + i + ',' + xv + ',' + s.ys[i]);
+      }
+    }
+    var blob = new Blob([rows.join('\n') + '\n'], {type:'text/csv;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'up_plot_data.csv';
+    a.click();
+  };
   var dragging = false, sx = 0, sy = 0;
+  stage.ondblclick = function(){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); };
+  stage.onkeydown = function(ev){
+    if (ev.key === '+' || ev.key === '='){ ev.preventDefault(); zoomBy(0.82); }
+    else if (ev.key === '-' || ev.key === '_'){ ev.preventDefault(); zoomBy(1.22); }
+    else if (ev.key === '0' || ev.key === 'Escape'){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); }
+  };
   stage.onmousedown = function(ev){ dragging = true; sx = ev.clientX; sy = ev.clientY; stage.style.cursor = 'grabbing'; };
   window.addEventListener('mouseup', function(){ dragging = false; stage.style.cursor = 'grab'; });
   stage.onwheel = function(ev){ ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.1 : 0.9); };

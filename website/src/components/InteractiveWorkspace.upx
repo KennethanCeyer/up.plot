@@ -687,7 +687,7 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px", marginBottom: "14px" }}>
                             <div>
                                 <div style={{ fontSize: "15.5px", fontWeight: 600, color: p.fg }}>Regional Telemetry Summary (Native Table)</div>
-                                <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: p.muted, marginTop: "3px" }}>Click any column header to sort · automatic tabular alignment &amp; restrained semantic deltas</div>
+                                <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: p.muted, marginTop: "3px" }}>Click any column header to sort · automatic tabular alignment & restrained semantic deltas</div>
                             </div>
                         </div>
                         <table className="nb-tbl" style={{ marginTop: 0 }}>

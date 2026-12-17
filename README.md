@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  Native data visualization for <a href="https://uplang.dev">up</a> — 26 chart &amp; table geometries, min/max/mean/trend statistical guides, vertical/horizontal orientation options, diverging diff charts, interactive <code>show()</code> &amp; web/<code>upnote</code> embeds, and <code>wrapup</code> Light/Dark themes.
+  Native data visualization for <a href="https://uplang.dev">up</a> — 26 chart & table geometries, min/max/mean/trend statistical guides, vertical/horizontal orientation options, diverging diff charts, interactive <code>show()</code> & web/<code>upnote</code> embeds, and <code>wrapup</code> Light/Dark themes.
 </p>
 
 <p align="center">
@@ -71,7 +71,7 @@ Design charts visually with live preview and real-time `up.plot` code at **[plot
 
 Every preview below is an animated WebP rendered directly from native `up.plot` SVG output in Dark and Light themes. See [docs/GUIDE.md](./docs/GUIDE.md) for copy-paste runnable snippets and parameter explanations for every chart.
 
-| Scatter + Stat Guides &amp; Trendline (`setStatGuides` + `setTrendline`) | Diverging Diff Chart (`addDiff` + `setHorizontal`) |
+| Scatter + Stat Guides & Trendline (`setStatGuides` + `setTrendline`) | Diverging Diff Chart (`addDiff` + `setHorizontal`) |
 | :---: | :---: |
 | <img src="./docs/assets/chart_scatter_stats_dark.webp#gh-dark-mode-only" width="400" alt="Scatter chart with min/max/mean guides and OLS trendline" /><img src="./docs/assets/chart_scatter_stats_light.webp#gh-light-mode-only" width="400" alt="Scatter chart with min/max/mean guides and OLS trendline" /> | <img src="./docs/assets/chart_diff_dark.webp#gh-dark-mode-only" width="400" alt="Diverging diff comparison chart" /><img src="./docs/assets/chart_diff_light.webp#gh-light-mode-only" width="400" alt="Diverging diff comparison chart" /> |
 
@@ -88,7 +88,7 @@ Every preview below is an animated WebP rendered directly from native `up.plot` 
 | <img src="./docs/assets/chart_candle_dark.webp#gh-dark-mode-only" width="400" alt="Stock OHLC and volume" /><img src="./docs/assets/chart_candle_light.webp#gh-light-mode-only" width="400" alt="Stock OHLC and volume" /> | <img src="./docs/assets/chart_heatmap_dark.webp#gh-dark-mode-only" width="400" alt="Diverging heatmap" /><img src="./docs/assets/chart_heatmap_light.webp#gh-light-mode-only" width="400" alt="Diverging heatmap" /> |
 
 <details>
-<summary>More charts: Grouped Bar, Bubble, Radar, Range, Tree, Graph, Treemap, Waterfall, Violin &amp; Subplots</summary>
+<summary>More charts: Grouped Bar, Bubble, Radar, Range, Tree, Graph, Treemap, Waterfall, Violin & Subplots</summary>
 
 | Grouped Bar (`addBar`) | Bubble Frontier (`addBubble`) |
 | :---: | :---: |
@@ -124,7 +124,7 @@ Toolchains compared: **`up.plot`** (LLVM 18 `-O3`), **Rust `plotters 0.3.7`** (`
 ![PNG Raster Export, Cold Start, and Peak Memory (RSS)](./docs/assets/bench_png_rss_light.svg#gh-light-mode-only)
 
 <details>
-<summary>Full 9-workload latency &amp; RSS table and GCP reproduction command</summary>
+<summary>Full 9-workload latency & RSS table and GCP reproduction command</summary>
 
 | Workload (Lower is better) | `up.plot` (`-O3`) | Rust `plotters` | Matplotlib `3.11` | Seaborn `0.13` | Plotly + Kaleido |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -149,11 +149,11 @@ gh workflow run bench-n2-gcp.yml -R KennethanCeyer/up --ref main \
 
 | Guide | What it covers |
 | --- | --- |
-| [Visual Chart Editor &amp; Runner](https://plot.uplang.dev/editor) | Visual inspector (Vertical/Horizontal orientation, min/max/mean/trend guides, Natural Earth 50m maps) + runnable `up.plot` code editor (`Ctrl+Enter`) |
+| [Visual Chart Editor & Runner](https://plot.uplang.dev/editor) | Visual inspector (Vertical/Horizontal orientation, min/max/mean/trend guides, Natural Earth 50m maps) + runnable `up.plot` code editor (`Ctrl+Enter`) |
 | [Live Interactive Studio](https://plot.uplang.dev/playground) | Try 13 live interactive charts with runnable `up` snippets and hover inspection |
-| [Cookbook &amp; Chart Guide](./docs/GUIDE.md) | Step-by-step runnable snippets, parameter notes, and animated previews for every chart |
-| [Themes &amp; Custom Charts](./docs/CUSTOMIZATION.md) | Theme tokens, colormaps, `CustomMark` primitives, and `Subplots` dashboards |
-| [Comparison &amp; Benchmarks](./docs/COMPARISON.md) | Feature matrix vs Matplotlib, Seaborn, Plotly, Rust `plotters`, and GCP `n2-standard-8` audit |
+| [Cookbook & Chart Guide](./docs/GUIDE.md) | Step-by-step runnable snippets, parameter notes, and animated previews for every chart |
+| [Themes & Custom Charts](./docs/CUSTOMIZATION.md) | Theme tokens, colormaps, `CustomMark` primitives, and `Subplots` dashboards |
+| [Comparison & Benchmarks](./docs/COMPARISON.md) | Feature matrix vs Matplotlib, Seaborn, Plotly, Rust `plotters`, and GCP `n2-standard-8` audit |
 | [API Reference](./docs/REFERENCE.md) | Auto-generated complete symbol reference (100% docstring coverage) |
 
 ## License

@@ -1,19 +1,19 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 217 exported symbols across 9 modules.
+Complete API reference for `up.plot` covering 241 exported symbols across 9 modules.
 
 ## Modules
 
 | Module | Source | Symbols | Description |
 | --- | --- | ---: | --- |
 | [Package Entry Point](#mod) | `src/mod.up` | 1 | Unified re-export of all up.plot themes, scales, rasterizer, charts, SVG, and exporters. |
-| [Themes & Palettes](#theme) | `src/theme.up` | 21 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
+| [Themes & Palettes](#theme) | `src/theme.up` | 26 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
 | [Scales & Statistics](#scale) | `src/scale.up` | 17 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
-| [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
-| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 112 | Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
+| [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 22 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
+| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 117 | Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
 | [Natural Earth 50m World Geometry](#world_data) | `src/world_data.up` | 9 | Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries. |
 | [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 21 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
-| [Vector SVG Renderer](#svg) | `src/svg.up` | 9 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
+| [Vector SVG Renderer](#svg) | `src/svg.up` | 13 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
 <a id="mod"></a>
@@ -116,6 +116,34 @@ Parameters:
 
 Returns: Readable ink hex color ("#101216" on light fills, "#ffffff" on dark fills).
 
+### `plotHexDigitByte`
+
+```up
+func plotHexDigitByte(n: int) -> int
+```
+
+Convert a 0..15 nibble into its lowercase ASCII hex byte ('0'..'9', 'a'..'f').
+
+Parameters:
+- `n`: Integer in [0, 15].
+
+Returns: ASCII byte value.
+
+### `rgbToHex`
+
+```up
+func rgbToHex(r: int, g: int, b: int) -> str
+```
+
+Format RGB channel integers (0..255) into a lowercase "#rrggbb" hex string without slice allocations.
+
+Parameters:
+- `r`: Red channel (0..255).
+- `g`: Green channel (0..255).
+- `b`: Blue channel (0..255).
+
+Returns: 7-character "#rrggbb" hex color string.
+
 ### `lerpHexColor`
 
 ```up
@@ -144,6 +172,34 @@ Parameters:
 - `t`: Normalized scalar in [0, 1].
 
 Returns: Interpolated hex color string.
+
+### `colormapStops`
+
+```up
+func colormapStops(mapName: str, isDark: bool) -> List<str>
+```
+
+Return the ordered hex stop list for a named calibrated colormap.
+
+Parameters:
+- `mapName`: Colormap name ("slate", "cobalt", "ink", "sage", "emerald", "amber", or "diverging").
+- `isDark`: True when targeting a dark canvas.
+
+Returns: Ordered hex stop color list.
+
+### `colormapLut`
+
+```up
+func colormapLut(mapName: str, isDark: bool) -> List<str>
+```
+
+Build a pre-interpolated 256-entry hex color lookup table for O(1) heatmap and choropleth color lookups.
+
+Parameters:
+- `mapName`: Colormap name ("slate", "cobalt", "ink", "sage", "emerald", "amber", or "diverging").
+- `isDark`: True when targeting a dark canvas.
+
+Returns: 256-element list of "#rrggbb" hex strings indexed by 0..255.
 
 ### `colormapColor`
 
@@ -319,6 +375,19 @@ Parameters:
 - `palette`: Ordered list of custom series hex colors.
 
 Returns: PlotTheme using the supplied palette.
+
+### `themeByName`
+
+```up
+func themeByName(name: str) -> PlotTheme
+```
+
+Resolve a built-in PlotTheme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", or "editorial-light").
+
+Parameters:
+- `name`: Built-in theme identifier.
+
+Returns: Matching PlotTheme (defaults to themeDark() if unrecognized).
 
 <a id="scale"></a>
 ## Scales & Statistics
@@ -588,6 +657,19 @@ Parameters:
 
 Returns: Base64-encoded ASCII string.
 
+### `packRgbaU32`
+
+```up
+func packRgbaU32(col: Rgba) -> int
+```
+
+Pack an Rgba color into a 32-bit little-endian RGBA integer for single-call framebuffer writes.
+
+Parameters:
+- `col`: RGBA color.
+
+Returns: Packed 32-bit RGBA word.
+
 ### `RasterCanvas`
 
 ```up
@@ -663,7 +745,7 @@ Parameters:
 func RasterCanvas.fillCircle(cx: int, cy: int, r: int, col: Rgba) -> nil
 ```
 
-Draw a filled disk centered at (cx, cy) with radius r.
+Draw a filled disk centered at (cx, cy) with radius r using horizontal span blitting.
 
 Parameters:
 - `cx`: Center X pixel.
@@ -677,7 +759,7 @@ Parameters:
 func RasterCanvas.drawLine(x0: int, y0: int, x1: int, y1: int, thickness: int, col: Rgba) -> nil
 ```
 
-Draw a thick Bresenham line segment from (x0, y0) to (x1, y1).
+Draw a fast integer Bresenham line segment from (x0, y0) to (x1, y1).
 
 Parameters:
 - `x0`: Start X pixel.
@@ -686,6 +768,123 @@ Parameters:
 - `y1`: End Y pixel.
 - `thickness`: Stroke thickness in pixels (>= 1).
 - `col`: Stroke RGBA color.
+
+### `IndexedCanvas`
+
+```up
+class IndexedCanvas
+```
+
+High-speed lossless palette-indexed framebuffer (up to 256 exact RGB colors) with pre-aligned PNG scanlines for zero-copy PLTE PNG encoding.
+
+Fields:
+- `width: int`
+- `height: int`
+- `stride: int`
+- `raw: Bytes`
+- `palR: List<int>`
+- `palG: List<int>`
+- `palB: List<int>`
+
+### `IndexedCanvas.init`
+
+```up
+func IndexedCanvas.init(width: int, height: int, bg: Rgba) -> IndexedCanvas
+```
+
+Allocate an IndexedCanvas initialized to background color index 0.
+
+Parameters:
+- `width`: Canvas width in pixels.
+- `height`: Canvas height in pixels.
+- `bg`: Background RGB color stored at palette index 0.
+
+### `IndexedCanvas.addColor`
+
+```up
+func IndexedCanvas.addColor(col: Rgba) -> int
+```
+
+Register an RGB color in the lossless palette (reusing an existing index if already present).
+
+Parameters:
+- `col`: RGB color to register.
+
+Returns: Palette index in [0, 255].
+
+### `IndexedCanvas.fillRectIdx`
+
+```up
+func IndexedCanvas.fillRectIdx(x: int, y: int, w: int, h: int, idx: int) -> nil
+```
+
+Fill an axis-aligned rectangle with palette index idx using horizontal scanline blits.
+
+Parameters:
+- `x`: Left edge pixel coordinate.
+- `y`: Top edge pixel coordinate.
+- `w`: Width in pixels.
+- `h`: Height in pixels.
+- `idx`: Palette color index.
+
+### `IndexedCanvas.strokeRectIdx`
+
+```up
+func IndexedCanvas.strokeRectIdx(x: int, y: int, w: int, h: int, idx: int) -> nil
+```
+
+Draw a 1px outline rectangle with palette index idx.
+
+Parameters:
+- `x`: Left edge.
+- `y`: Top edge.
+- `w`: Width.
+- `h`: Height.
+- `idx`: Palette color index.
+
+### `IndexedCanvas.drawLineIdx`
+
+```up
+func IndexedCanvas.drawLineIdx(x0: int, y0: int, x1: int, y1: int, thickness: int, idx: int) -> nil
+```
+
+Draw a fast integer Bresenham line segment using palette index idx.
+
+Parameters:
+- `x0`: Start X pixel.
+- `y0`: Start Y pixel.
+- `x1`: End X pixel.
+- `y1`: End Y pixel.
+- `thickness`: Line thickness (1 or 2 pixels).
+- `idx`: Palette color index.
+
+### `IndexedCanvas.fillCircleIdx`
+
+```up
+func IndexedCanvas.fillCircleIdx(cx: int, cy: int, r: int, idx: int) -> nil
+```
+
+Draw a filled disk of arbitrary radius r using horizontal span blits.
+
+Parameters:
+- `cx`: Center X pixel.
+- `cy`: Center Y pixel.
+- `r`: Radius in pixels.
+- `idx`: Palette color index.
+
+### `IndexedCanvas.stampCircle3Idx`
+
+```up
+func IndexedCanvas.stampCircle3Idx(cx: int, cy: int, idx: int, sp7: Bytes) -> nil
+```
+
+Blit a pre-stamped radius-3 filled circle sprite onto the canvas in 5 scanline copies + 2 cap pixels.
+
+Parameters:
+- `cx`: Center X pixel.
+- `cy`: Center Y pixel.
+- `idx`: Palette color index.
+- `sp7`: Pre-allocated 7-byte solid strip filled with idx.
 
 ### `pngWriteChunk`
 
@@ -698,7 +897,7 @@ Write a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into 
 Parameters:
 - `out`: Pre-allocated destination Bytes buffer.
 - `offset`: Starting byte offset in out.
-- `chunkType`: 4-character PNG chunk name (for example "IHDR", "IDAT", "IEND").
+- `chunkType`: 4-character PNG chunk name (for example "IHDR", "PLTE", "IDAT", "IEND").
 - `payload`: Chunk data bytes.
 
 Returns: Next byte offset after the written chunk.
@@ -715,6 +914,19 @@ Parameters:
 - `canvas`: RasterCanvas framebuffer.
 
 Returns: Complete PNG file bytes.
+
+### `pngEncodeIndexed`
+
+```up
+func pngEncodeIndexed(canvas: IndexedCanvas) -> Bytes
+```
+
+Encode an IndexedCanvas directly into a compact, bit-exact RFC 2083 8-bit PLTE PNG (zero scanline copy, native zlib deflate).
+
+Parameters:
+- `canvas`: IndexedCanvas framebuffer.
+
+Returns: Complete lossless PNG file bytes.
 
 ### `encodeKittyGraphics`
 
@@ -1195,6 +1407,13 @@ Fields:
 - `showStatMedian: bool`
 - `showStatBand: bool`
 - `showTrendline: bool`
+- `showValueLabels: bool`
+- `hasXDomain: bool`
+- `xDomainMin: float`
+- `xDomainMax: float`
+- `hasYDomain: bool`
+- `yDomainMin: float`
+- `yDomainMax: float`
 - `donutRatio: float`
 - `categories: List<str>`
 - `yCategories: List<str>`
@@ -1291,6 +1510,74 @@ Apply a PlotTheme (for example themeDark(), themeLight(), or themeEditorialDark(
 
 Parameters:
 - `th`: Theme configuration.
+
+Returns: This Figure for chaining.
+
+### `Figure.setThemeByName`
+
+```up
+func Figure.setThemeByName(name: str) -> Figure
+```
+
+Apply a built-in theme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", or "editorial-light").
+
+Parameters:
+- `name`: Built-in theme identifier.
+
+Returns: This Figure for chaining.
+
+### `Figure.setSize`
+
+```up
+func Figure.setSize(width: int, height: int) -> Figure
+```
+
+Resize the output canvas dimensions in pixels.
+
+Parameters:
+- `width`: Output width in pixels (>= 120).
+- `height`: Output height in pixels (>= 100).
+
+Returns: This Figure for chaining.
+
+### `Figure.setXDomain`
+
+```up
+func Figure.setXDomain(minVal: float, maxVal: float) -> Figure
+```
+
+Lock explicit X-axis domain bounds [minVal, maxVal] instead of auto-scaling from data.
+
+Parameters:
+- `minVal`: Lower X bound.
+- `maxVal`: Upper X bound.
+
+Returns: This Figure for chaining.
+
+### `Figure.setYDomain`
+
+```up
+func Figure.setYDomain(minVal: float, maxVal: float) -> Figure
+```
+
+Lock explicit Y-axis domain bounds [minVal, maxVal] instead of auto-scaling from data.
+
+Parameters:
+- `minVal`: Lower Y bound.
+- `maxVal`: Upper Y bound.
+
+Returns: This Figure for chaining.
+
+### `Figure.setValueLabels`
+
+```up
+func Figure.setValueLabels(on: bool) -> Figure
+```
+
+Toggle direct numeric value labels above bars in vertical and stacked bar charts.
+
+Parameters:
+- `on`: Display value labels when true.
 
 Returns: This Figure for chaining.
 
@@ -2615,7 +2902,7 @@ Publication-grade self-contained vector SVG renderer with smooth Beziers, vertic
 func svgEscape(s: str) -> str
 ```
 
-Escape XML special characters for safe SVG text nodes and attributes.
+Escape XML special characters for safe SVG text nodes and attributes (zero-allocation fast path when clean).
 
 Parameters:
 - `s`: Raw text string.
@@ -2635,6 +2922,18 @@ Parameters:
 
 Returns: Formatted coordinate string.
 
+### `svgAppendInt`
+
+```up
+func svgAppendInt(sb: StrBuf, v: int) -> nil
+```
+
+Append a signed integer directly into a StrBuf without heap allocations.
+
+Parameters:
+- `sb`: Output string buffer.
+- `v`: Signed integer value.
+
 ### `svgAppendNum`
 
 ```up
@@ -2646,6 +2945,30 @@ Append a coordinate float rounded to 1 decimal place directly into a StrBuf with
 Parameters:
 - `sb`: Output string buffer.
 - `v`: Pixel coordinate.
+
+### `svgAppendNum2`
+
+```up
+func svgAppendNum2(sb: StrBuf, v: float) -> nil
+```
+
+Append a float rounded to 2 decimal places directly into a StrBuf without intermediate string allocations.
+
+Parameters:
+- `sb`: Output string buffer.
+- `v`: Numeric value.
+
+### `svgAppendTick`
+
+```up
+func svgAppendTick(sb: StrBuf, v: float) -> nil
+```
+
+Append a compact numeric tick value directly into a StrBuf without heap allocations.
+
+Parameters:
+- `sb`: Output string buffer.
+- `v`: Numeric value.
 
 ### `svgBuildCurvePath`
 
@@ -2668,7 +2991,7 @@ Returns: SVG path "d" attribute string.
 func renderSvgHeatmap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a flat heatmap Figure to SVG with WCAG auto-contrast cell readouts and discrete stepped legend swatches.
+Render a flat heatmap Figure to SVG with pre-parsed colormap stops, hoisted row/column geometry, WCAG auto-contrast cell readouts, and discrete stepped legend swatches.
 
 Parameters:
 - `fig`: Figure containing a KIND_HEATMAP series.
@@ -2698,6 +3021,18 @@ Parameters:
 - `fig`: Figure containing KIND_HBAR series.
 - `sb`: Output string buffer.
 
+### `renderSvgInto`
+
+```up
+func renderSvgInto(fig: Figure, sb: StrBuf) -> nil
+```
+
+Render any Figure directly into an existing StrBuf without intermediate document copies.
+
+Parameters:
+- `fig`: Configured Figure instance.
+- `sb`: Output string buffer.
+
 ### `renderSvg`
 
 ```up
@@ -2717,7 +3052,7 @@ Returns: Complete SVG XML markup.
 func renderSubplotsSvg(sp: Subplots) -> str
 ```
 
-Render a multi-panel Subplots grid into a single self-contained SVG document.
+Render a multi-panel Subplots grid into a single self-contained SVG document via direct streaming.
 
 Parameters:
 - `sp`: Configured Subplots container.
@@ -2735,7 +3070,7 @@ Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), u
 func renderPng(fig: Figure) -> Bytes
 ```
 
-Rasterize a Cartesian Figure onto an RGBA RasterCanvas and encode it as a pure-up PNG.
+Rasterize a Figure onto a lossless palette-indexed framebuffer (with crisp axes, ticks, gridlines, and pre-stamped circle sprites) and encode it as a pure-up RFC 2083 PNG.
 
 Parameters:
 - `fig`: Configured Figure instance.

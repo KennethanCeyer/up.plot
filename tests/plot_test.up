@@ -4,7 +4,7 @@ import math
 import file
 import path
 import bytes
-import { ORIENT_HORIZONTAL, colormapColor, computeBoxStats, computeHistogram, computeKde, computeLinearFit, computeNiceTicks, computeStatSummary, contrastTextColor, figure, figureSize, hexLuminance, hexToRgba, lerpHexColor, plotBase64Encode, plotFormatTick, renderPng, renderSubplotsSvg, renderSvg, renderTerminal, sampleColorRamp, saveEmbed, saveHtml, savePng, saveSubplotsHtml, saveSvg, show, subplots, themeCustom, themeDark, themeEditorialDark, themeEditorialLight, themeLight, themeMonochromeDark, themeMonochromeLight, themeWithPalette, toUpnotePlotJson, upPlotVersion } from mod
+import { IndexedCanvas, ORIENT_HORIZONTAL, RasterCanvas, Rgba, colormapColor, colormapLut, computeBoxStats, computeHistogram, computeKde, computeLinearFit, computeNiceTicks, computeStatSummary, contrastTextColor, figure, figureSize, hexLuminance, hexToRgba, lerpHexColor, plotBase64Encode, plotFormatTick, pngEncodeCanvas, pngEncodeIndexed, renderEmbed, renderPng, renderSubplotsSvg, renderSvg, renderTerminal, rgbToHex, sampleColorRamp, saveEmbed, saveHtml, savePng, saveSubplotsHtml, saveSvg, show, subplots, svgEscape, themeByName, themeCustom, themeDark, themeEditorialDark, themeEditorialLight, themeLight, themeMonochromeDark, themeMonochromeLight, themeWithPalette, toUpnotePlotJson, upPlotVersion } from mod
 
 test "theme, colormaps, contrast, scale, ticks, histogram, kde, and box statistics" {
     assertEq(upPlotVersion(), "0.2.0")
@@ -507,8 +507,114 @@ test "stat guides, horizontal/vertical orientation options, and diverging diff c
         .setStatGuides(true, true, true, true)
         .setStatBand(true)
     svgDiffH = renderSvg(fDiffH)
+    assertEq(fDiffH.orientation, ORIENT_HORIZONTAL)
     assert(svgDiffH.contains("up-diff-bar"))
     assert(svgDiffH.contains("+18.4"))
     assert(svgDiffH.contains("-6.5"))
     assert(svgDiffH.contains("up-stat-guide"))
+}
+
+test "ergonomic builders, domain locking, value labels, colormap LUT, dense streaming, rasterizer, indexed PNG, and interactive embed" {
+    # Theme lookup by name & 256-entry colormap LUT
+    assertEq(themeByName("light").name, "light")
+    assertEq(themeByName("mono-dark").name, "mono-dark")
+    assertEq(themeByName("mono-light").name, "mono-light")
+    assertEq(themeByName("editorial-dark").name, "editorial-dark")
+    assertEq(themeByName("editorial-light").name, "editorial-light")
+    assertEq(themeByName("unknown").name, "dark")
+    assertEq(rgbToHex(16, 18, 22), "#101216")
+    lut = colormapLut("diverging", true)
+    assertEq(len(lut), 256)
+    assert(lut[0].startsWith("#"))
+    assert(lut[255].startsWith("#"))
+
+    # svgEscape fast path & XML escaping path
+    assertEq(svgEscape("Clean Label 123"), "Clean Label 123")
+    assertEq(svgEscape("A & B < C > \"D\""), "A &amp; B &lt; C &gt; &quot;D&quot;")
+
+    # setThemeByName, setSize, setXDomain, setYDomain, setValueLabels
+    fErg = figure()
+        .setThemeByName("light")
+        .setSize(640, 360)
+        .setTitle("Q1 & Q2 Comparison")
+        .setYDomain(0.0, 120.0)
+        .setValueLabels(true)
+        .addBar("Actual", ["Jan", "Feb", "Mar"], [42.0, 68.5, 91.0], "")
+    svgErg = renderSvg(fErg)
+    assert(svgErg.contains("width=\"640\" height=\"360\""))
+    assert(svgErg.contains("Q1 &amp; Q2 Comparison"))
+    assert(svgErg.contains("up-val-lbl"))
+    assert(svgErg.contains("68.5"))
+
+    # Dense line (>4000 points) streaming path + explicit X/Y domains
+    nDense = 4100
+    dxs = listFill(nDense, 0.0)
+    dys = listFill(nDense, 0.0)
+    for i in range(nDense) {
+        dxs[i] = float(i) * 0.1
+        dys[i] = math.sin(float(i) * 0.02) * 30.0 + 50.0
+    }
+    fDense = figureSize(820, 460)
+        .setTitle("Dense Line")
+        .setXDomain(0.0, 420.0)
+        .setYDomain(0.0, 100.0)
+        .addLine("Wave", dxs, dys, "")
+    sDense = renderSvg(fDense)
+    assert(sDense.contains("d=\"M "))
+    assert(len(sDense) > 25000)
+
+    # RasterCanvas (RGBA8) opaque + alpha blending + PNG encoding
+    rc = RasterCanvas(64, 48, Rgba(16, 18, 22, 255))
+    rc.setPixel(10, 10, Rgba(255, 255, 255, 255))
+    rc.setPixel(10, 10, Rgba(200, 100, 50, 128))
+    rc.fillRect(4, 4, 20, 16, Rgba(50, 100, 150, 255))
+    rc.fillRect(8, 8, 12, 10, Rgba(255, 255, 255, 100))
+    rc.strokeRect(2, 2, 40, 30, Rgba(200, 200, 200, 255))
+    rc.fillCircle(32, 24, 5, Rgba(255, 255, 255, 255))
+    rc.fillCircle(32, 24, 4, Rgba(100, 200, 150, 120))
+    rc.fillCircle(32, 24, 0, Rgba(255, 0, 0, 255))
+    rc.drawLine(0, 0, 60, 40, 1, Rgba(255, 255, 255, 255))
+    rc.drawLine(0, 40, 60, 0, 2, Rgba(255, 255, 255, 255))
+    rc.drawLine(5, 5, 25, 25, 4, Rgba(180, 180, 180, 255))
+    rgbaPng = pngEncodeCanvas(rc)
+    assert(rgbaPng.len() > 64)
+    assertEq(rgbaPng.get(0), 137)
+    assertEq(rgbaPng.readU32Be(16), 64)
+    assertEq(rgbaPng.readU32Be(20), 48)
+
+    # IndexedCanvas + PLTE PNG encoding
+    ic = IndexedCanvas(80, 50, Rgba(0, 0, 0, 255))
+    c1 = ic.addColor(Rgba(255, 255, 255, 255))
+    c1Dup = ic.addColor(Rgba(255, 255, 255, 255))
+    assertEq(c1, c1Dup)
+    ic.fillRectIdx(5, 5, 30, 20, c1)
+    ic.strokeRectIdx(2, 2, 70, 44, c1)
+    ic.drawLineIdx(0, 0, 79, 49, 2, c1)
+    ic.fillCircleIdx(40, 25, 0, c1)
+    ic.fillCircleIdx(40, 25, 4, c1)
+    sp7 = bytes.alloc(7)
+    for k in range(7) { sp7.set(k, c1) }
+    ic.stampCircle3Idx(20, 20, c1, sp7)
+    ic.stampCircle3Idx(1, 1, c1, sp7)
+    idxPng = pngEncodeIndexed(ic)
+    assert(idxPng.len() > 64)
+    assertEq(idxPng.readU32Be(16), 80)
+    assertEq(idxPng.readU32Be(20), 50)
+
+    # Upgraded renderPng across HBar, Diff, Range, Bubble, and domain locking
+    pHbar = renderPng(figureSize(240, 160).addHorizontalBar("m", ["A", "B", "C"], [10.0, 25.0, 18.0], ""))
+    assert(pHbar.len() > 64)
+    pDiff = renderPng(figureSize(240, 160).addDiffDelta("d", ["A", "B", "C"], [8.0, -5.0, 3.0]))
+    assert(pDiff.len() > 64)
+    pRange = renderPng(figureSize(240, 160).addRange("r", ["A", "B"], [2.0, 5.0], [12.0, 20.0], ""))
+    assert(pRange.len() > 64)
+    pBub = renderPng(figureSize(240, 160).setXDomain(0.0, 10.0).setYDomain(0.0, 100.0).addBubble("b", [2.0, 5.0, 8.0], [30.0, 70.0, 55.0], [10.0, 40.0, 25.0], ""))
+    assert(pBub.len() > 64)
+
+    # Interactive embed upgrades: CSV download + dblclick reset + keyboard shortcuts
+    emb = renderEmbed(fErg)
+    assert(emb.contains("data-act=\"csv\""))
+    assert(emb.contains("up_plot_data.csv"))
+    assert(emb.contains("ondblclick"))
+    assert(emb.contains("onkeydown"))
 }

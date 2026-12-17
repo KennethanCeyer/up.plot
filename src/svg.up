@@ -1,17 +1,36 @@
 # up.plot: Publication-grade flat vector SVG renderer for all 25 chart geometries, dual axes, smooth splines, subplots, and custom marks
 
 import math
-import { colormapColor, contrastTextColor } from theme
+import { colormapColor, colormapLut, colormapStops, contrastTextColor, hexToRgba, plotHexDigitByte } from theme
 import { computeNiceTicks, plotFormatTick } from scale
 import { Figure, KIND_AREA, KIND_BAR, KIND_BOX, KIND_BUBBLE, KIND_CANDLE, KIND_DIFF, KIND_ERRORBAR, KIND_FUNNEL, KIND_GAUGE, KIND_GRAPH, KIND_HBAR, KIND_HEATMAP, KIND_HIST, KIND_LINE, KIND_PIE, KIND_RADAR, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, KIND_STOCK, KIND_TABLE, KIND_TREE, KIND_TREEMAP, KIND_VIOLIN, KIND_WATERFALL, KIND_WORLDMAP, ORIENT_HORIZONTAL, ORIENT_VERTICAL, Subplots } from chart
 import { renderSvgCustomMarks, renderSvgDiff, renderSvgFunnel, renderSvgGauge, renderSvgGraph, renderSvgRadar, renderSvgRange, renderSvgStatGuidesX, renderSvgStatGuidesY, renderSvgStock, renderSvgTable, renderSvgTree, renderSvgTreemap, renderSvgTrendline, renderSvgWaterfall, renderSvgWorldMap } from advanced
 
-## Escape XML special characters for safe SVG text nodes and attributes.
+## Escape XML special characters for safe SVG text nodes and attributes (zero-allocation fast path when clean).
 ##
 ## @param s Raw text string.
 ## @return XML-escaped string.
 func svgEscape(s: str) -> str {
-    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+    n = len(s)
+    needsEsc = false
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 38 || b == 60 || b == 62 || b == 34 {
+            needsEsc = true
+            break
+        }
+    }
+    if !needsEsc { return s }
+    sb = StrBuf()
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 38 { sb.append("&amp;") }
+        else if b == 60 { sb.append("&lt;") }
+        else if b == 62 { sb.append("&gt;") }
+        else if b == 34 { sb.append("&quot;") }
+        else { sb.appendByte(b) }
+    }
+    return sb.str()
 }
 
 ## Format a coordinate float with 1 decimal place for compact SVG paths.
@@ -19,7 +38,61 @@ func svgEscape(s: str) -> str {
 ## @param v Pixel coordinate.
 ## @return Formatted coordinate string.
 func svgNum(v: float) -> str {
-    return formatFloat(v, 1)
+    sb = StrBuf()
+    svgAppendNum(sb, v)
+    return sb.str()
+}
+
+## Append a signed integer directly into a StrBuf without heap allocations.
+##
+## @param sb Output string buffer.
+## @param v Signed integer value.
+func svgAppendInt(sb: StrBuf, v: int) {
+    n = v
+    if n < 0 {
+        sb.appendByte(45)
+        n = -n
+    }
+    if n < 10 {
+        sb.appendByte(48 + n)
+        return
+    }
+    if n < 100 {
+        d1 = n / 10
+        sb.appendByte(48 + d1)
+        sb.appendByte(48 + n - d1 * 10)
+        return
+    }
+    if n < 1000 {
+        d2 = n / 100
+        r2 = n - d2 * 100
+        d1 = r2 / 10
+        sb.appendByte(48 + d2)
+        sb.appendByte(48 + d1)
+        sb.appendByte(48 + r2 - d1 * 10)
+        return
+    }
+    if n < 10000 {
+        d3 = n / 1000
+        r3 = n - d3 * 1000
+        d2 = r3 / 100
+        r2 = r3 - d2 * 100
+        d1 = r2 / 10
+        sb.appendByte(48 + d3)
+        sb.appendByte(48 + d2)
+        sb.appendByte(48 + d1)
+        sb.appendByte(48 + r2 - d1 * 10)
+        return
+    }
+    div = 10000
+    while div <= n / 10 { div = div * 10 }
+    rem = n
+    while div > 0 {
+        d = rem / div
+        sb.appendByte(48 + d)
+        rem = rem - d * div
+        div = div / 10
+    }
 }
 
 ## Append a coordinate float rounded to 1 decimal place directly into a StrBuf without intermediate string allocations.
@@ -33,21 +106,98 @@ func svgAppendNum(sb: StrBuf, v: float) {
     scaled = int(av * 10.0 + 0.5)
     if neg && scaled > 0 { sb.appendByte(45) }
     whole = scaled / 10
-    frac = scaled % 10
-    if whole == 0 {
-        sb.appendByte(48)
+    frac = scaled - whole * 10
+    if whole < 10 {
+        sb.appendByte(48 + whole)
+    } else if whole < 100 {
+        d1 = whole / 10
+        sb.appendByte(48 + d1)
+        sb.appendByte(48 + whole - d1 * 10)
+    } else if whole < 1000 {
+        d2 = whole / 100
+        r2 = whole - d2 * 100
+        d1 = r2 / 10
+        sb.appendByte(48 + d2)
+        sb.appendByte(48 + d1)
+        sb.appendByte(48 + r2 - d1 * 10)
     } else {
-        div = 1
-        while div * 10 <= whole { div = div * 10 }
-        rem = whole
-        while div > 0 {
-            sb.appendByte(48 + rem / div)
-            rem = rem % div
-            div = div / 10
-        }
+        svgAppendInt(sb, whole)
     }
     sb.appendByte(46)
     sb.appendByte(48 + frac)
+}
+
+## Append a float rounded to 2 decimal places directly into a StrBuf without intermediate string allocations.
+##
+## @param sb Output string buffer.
+## @param v Numeric value.
+func svgAppendNum2(sb: StrBuf, v: float) {
+    neg = v < 0.0
+    av = v
+    if neg { av = -v }
+    scaled = int(av * 100.0 + 0.5)
+    if neg && scaled > 0 { sb.appendByte(45) }
+    whole = scaled / 100
+    rem = scaled - whole * 100
+    f1 = rem / 10
+    f2 = rem - f1 * 10
+    if whole < 10 {
+        sb.appendByte(48 + whole)
+    } else if whole < 100 {
+        d1 = whole / 10
+        sb.appendByte(48 + d1)
+        sb.appendByte(48 + whole - d1 * 10)
+    } else {
+        svgAppendInt(sb, whole)
+    }
+    sb.appendByte(46)
+    sb.appendByte(48 + f1)
+    sb.appendByte(48 + f2)
+}
+
+## Append a compact numeric tick value directly into a StrBuf without heap allocations.
+##
+## @param sb Output string buffer.
+## @param v Numeric value.
+func svgAppendTick(sb: StrBuf, v: float) {
+    av = v
+    if av < 0.0 { av = -av }
+    if av < 1e-12 {
+        sb.appendByte(48)
+        return
+    }
+    if av >= 1000000.0 {
+        svgAppendNum(sb, v / 1000000.0)
+        sb.appendByte(77)
+        return
+    }
+    if av >= 10000.0 {
+        svgAppendNum(sb, v / 1000.0)
+        sb.appendByte(107)
+        return
+    }
+    neg = v < 0.0
+    scaled = int(av * 1000.0 + 0.5)
+    if scaled == 0 {
+        sb.appendByte(48)
+        return
+    }
+    if neg { sb.appendByte(45) }
+    whole = scaled / 1000
+    frac = scaled - whole * 1000
+    svgAppendInt(sb, whole)
+    if frac > 0 {
+        sb.appendByte(46)
+        d1 = frac / 100
+        r1 = frac - d1 * 100
+        d2 = r1 / 10
+        d3 = r1 - d2 * 10
+        sb.appendByte(48 + d1)
+        if d2 != 0 || d3 != 0 {
+            sb.appendByte(48 + d2)
+            if d3 != 0 { sb.appendByte(48 + d3) }
+        }
+    }
 }
 
 ## Build an SVG path "d" command connecting (pxs, pys) either with straight segments or smooth Catmull-Rom cubic Beziers.
@@ -66,8 +216,12 @@ func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str 
     svgAppendNum(sb, pys[0])
     if n == 1 { return sb.str() }
     if !smooth || n == 2 {
-        for i in range(1, n) {
-            sb.append(" L ")
+        sb.append(" L ")
+        svgAppendNum(sb, pxs[1])
+        sb.appendByte(32)
+        svgAppendNum(sb, pys[1])
+        for i in range(2, n) {
+            sb.appendByte(32)
             svgAppendNum(sb, pxs[i])
             sb.appendByte(32)
             svgAppendNum(sb, pys[i])
@@ -103,7 +257,7 @@ func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str 
     return sb.str()
 }
 
-## Render a flat heatmap Figure to SVG with WCAG auto-contrast cell readouts and discrete stepped legend swatches.
+## Render a flat heatmap Figure to SVG with pre-parsed colormap stops, hoisted row/column geometry, WCAG auto-contrast cell readouts, and discrete stepped legend swatches.
 ##
 ## @param fig Figure containing a KIND_HEATMAP series.
 ## @param sb Output string buffer.
@@ -114,9 +268,10 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
     cols = s.cols
     if rows <= 0 || cols <= 0 { return }
     vals = s.ys
+    nVals = len(vals)
     vMin = vals[0]
     vMax = vals[0]
-    for i in range(1, len(vals)) {
+    for i in range(1, nVals) {
         if vals[i] < vMin { vMin = vals[i] }
         if vals[i] > vMax { vMax = vals[i] }
     }
@@ -130,33 +285,135 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
     cw = pw / float(cols)
     ch = ph / float(rows)
     drawLabels = fig.showCellLabels && cw >= 40.0 && ch >= 24.0 && rows * cols <= 64
+    isDark = th.isDark()
+    stops = colormapStops(fig.colormap, isDark)
+    nStops = len(stops)
+    segMax = nStops - 1
+    sr = listFill(nStops, 0)
+    sg = listFill(nStops, 0)
+    sbCol = listFill(nStops, 0)
+    for k in range(nStops) {
+        cc = hexToRgba(stops[k])
+        sr[k] = cc.r
+        sg[k] = cc.g
+        sbCol[k] = cc.b
+    }
+    invScale = float(segMax) / (vMax - vMin)
+
+    # Pre-escape column labels and precompute constant per-column x attributes once
+    escCols = listFill(cols, "")
+    colXAttr = listFill(cols, "")
+    nCats = len(fig.categories)
+    for c in range(cols) {
+        if c < nCats {
+            escCols[c] = svgEscape(fig.categories[c])
+        } else {
+            escCols[c] = "C" + str(c + 1)
+        }
+        colXAttr[c] = "\" x=\"" + svgNum(ml + float(c) * cw + 2.0)
+    }
+    cwStr = svgNum(max(2.0, cw - 4.0))
+    chStr = svgNum(max(2.0, ch - 4.0))
+    nYcats = len(fig.yCategories)
     for r in range(rows) {
         rLbl = "R" + str(r + 1)
-        if r < len(fig.yCategories) {
-            rLbl = fig.yCategories[r]
-            sb.append("<text x=\"" + svgNum(ml - 12.0) + "\" y=\"" + svgNum(mt + (float(r) + 0.56) * ch) + "\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(rLbl) + "</text>\n")
+        if r < nYcats {
+            rLbl = svgEscape(fig.yCategories[r])
+            sb.append("<text x=\"")
+            svgAppendNum(sb, ml - 12.0)
+            sb.append("\" y=\"")
+            svgAppendNum(sb, mt + (float(r) + 0.56) * ch)
+            sb.append("\" text-anchor=\"end\" fill=\"")
+            sb.append(th.muted)
+            sb.append("\" font-family=\"")
+            sb.append(th.monoFamily)
+            sb.append("\" font-size=\"11\">")
+            sb.append(rLbl)
+            sb.append("</text>\n")
         }
+        ry = mt + float(r) * ch
+        rowHead = "<rect class=\"up-mark\" data-series=\"Heatmap\" data-row=\"" + str(r) + "\" data-col=\""
+        rowYSizeAttr = "\" y=\"" + svgNum(ry + 2.0) + "\" width=\"" + cwStr + "\" height=\"" + chStr + "\" rx=\"4\" fill=\""
+        rowLblPrefix = "\" data-label=\"" + rLbl + " / "
+        rowBase = r * cols
         for c in range(cols) {
-            cLbl = "C" + str(c + 1)
-            if c < len(fig.categories) { cLbl = fig.categories[c] }
-            idx = r * cols + c
+            cLbl = escCols[c]
+            idx = rowBase + c
             v = 0.0
-            if idx < len(vals) { v = vals[idx] }
-            t = (v - vMin) / (vMax - vMin)
-            fill = colormapColor(fig.colormap, t, th.isDark())
-            x = ml + float(c) * cw
-            y = mt + float(r) * ch
-            vStr = formatFloat(v, 2)
-            sb.append("<rect class=\"up-mark\" data-series=\"Heatmap\" data-row=\"" + str(r) + "\" data-col=\"" + str(c) + "\" data-label=\"" + svgEscape(rLbl + " / " + cLbl) + "\" data-value=\"" + vStr + "\" x=\"" + svgNum(x + 2.0) + "\" y=\"" + svgNum(y + 2.0) + "\" width=\"" + svgNum(max(2.0, cw - 4.0)) + "\" height=\"" + svgNum(max(2.0, ch - 4.0)) + "\" rx=\"4\" fill=\"" + fill + "\"><title>" + svgEscape(rLbl + " / " + cLbl + ": " + vStr) + "</title></rect>\n")
+            if idx < nVals { v = vals[idx] }
+            scaled = (v - vMin) * invScale
+            if scaled < 0.0 { scaled = 0.0 }
+            stIdx = int(scaled)
+            cr = 0
+            cg = 0
+            cb = 0
+            if stIdx >= segMax {
+                cr = sr[segMax]
+                cg = sg[segMax]
+                cb = sbCol[segMax]
+            } else {
+                lt = scaled - float(stIdx)
+                cr = sr[stIdx] + int(float(sr[stIdx + 1] - sr[stIdx]) * lt)
+                cg = sg[stIdx] + int(float(sg[stIdx + 1] - sg[stIdx]) * lt)
+                cb = sbCol[stIdx] + int(float(sbCol[stIdx + 1] - sbCol[stIdx]) * lt)
+            }
+            sb.append(rowHead)
+            svgAppendInt(sb, c)
+            sb.append(rowLblPrefix)
+            sb.append(cLbl)
+            sb.append("\" data-value=\"")
+            svgAppendNum2(sb, v)
+            sb.append(colXAttr[c])
+            sb.append(rowYSizeAttr)
+            sb.appendByte(35)
+            sb.appendByte(plotHexDigitByte((cr >> 4) & 15))
+            sb.appendByte(plotHexDigitByte(cr & 15))
+            sb.appendByte(plotHexDigitByte((cg >> 4) & 15))
+            sb.appendByte(plotHexDigitByte(cg & 15))
+            sb.appendByte(plotHexDigitByte((cb >> 4) & 15))
+            sb.appendByte(plotHexDigitByte(cb & 15))
+            sb.append("\"><title>")
+            sb.append(rLbl)
+            sb.append(" / ")
+            sb.append(cLbl)
+            sb.append(": ")
+            svgAppendNum2(sb, v)
+            sb.append("</title></rect>\n")
             if drawLabels {
-                txtCol = contrastTextColor(fill)
-                sb.append("<text class=\"up-cell-lbl\" data-row=\"" + str(r) + "\" data-col=\"" + str(c) + "\" x=\"" + svgNum(x + cw * 0.5) + "\" y=\"" + svgNum(y + ch * 0.57) + "\" text-anchor=\"middle\" fill=\"" + txtCol + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\" style=\"pointer-events:none\">" + vStr + "</text>\n")
+                lum = (0.2126 * float(cr) + 0.7152 * float(cg) + 0.0722 * float(cb)) / 255.0
+                txtCol = "#ffffff"
+                if lum > 0.52 { txtCol = "#101216" }
+                sb.append("<text class=\"up-cell-lbl\" data-row=\"")
+                svgAppendInt(sb, r)
+                sb.append("\" data-col=\"")
+                svgAppendInt(sb, c)
+                sb.append("\" x=\"")
+                svgAppendNum(sb, ml + (float(c) + 0.5) * cw)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, ry + ch * 0.57)
+                sb.append("\" text-anchor=\"middle\" fill=\"")
+                sb.append(txtCol)
+                sb.append("\" font-family=\"")
+                sb.append(th.monoFamily)
+                sb.append("\" font-size=\"10.5\" font-weight=\"600\" style=\"pointer-events:none\">")
+                svgAppendNum2(sb, v)
+                sb.append("</text>\n")
             }
         }
     }
     for c in range(cols) {
-        if c < len(fig.categories) {
-            sb.append("<text x=\"" + svgNum(ml + (float(c) + 0.5) * cw) + "\" y=\"" + svgNum(mt + ph + 22.0) + "\" text-anchor=\"middle\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(fig.categories[c]) + "</text>\n")
+        if c < nCats {
+            sb.append("<text x=\"")
+            svgAppendNum(sb, ml + (float(c) + 0.5) * cw)
+            sb.append("\" y=\"")
+            svgAppendNum(sb, mt + ph + 22.0)
+            sb.append("\" text-anchor=\"middle\" fill=\"")
+            sb.append(th.muted)
+            sb.append("\" font-family=\"")
+            sb.append(th.monoFamily)
+            sb.append("\" font-size=\"11\">")
+            sb.append(escCols[c])
+            sb.append("</text>\n")
         }
     }
     # Flat 5-step discrete colorbar legend (zero gradients)
@@ -166,14 +423,49 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
     sb.append("<g class=\"up-heat-legend\">\n")
     for st in range(nSteps) {
         ft = 1.0 - (float(st) / float(nSteps - 1))
-        col = colormapColor(fig.colormap, ft, th.isDark())
+        col = colormapColor(fig.colormap, ft, isDark)
         sy = mt + 2.0 + float(st) * segH
-        sb.append("<rect x=\"" + svgNum(cbX) + "\" y=\"" + svgNum(sy + 1.0) + "\" width=\"12\" height=\"" + svgNum(max(4.0, segH - 2.0)) + "\" rx=\"2\" fill=\"" + col + "\" />\n")
+        sb.append("<rect x=\"")
+        svgAppendNum(sb, cbX)
+        sb.append("\" y=\"")
+        svgAppendNum(sb, sy + 1.0)
+        sb.append("\" width=\"12\" height=\"")
+        svgAppendNum(sb, max(4.0, segH - 2.0))
+        sb.append("\" rx=\"2\" fill=\"")
+        sb.append(col)
+        sb.append("\" />\n")
     }
-    cbTxt = "<text x=\"" + svgNum(cbX + 18.0) + "\" y=\"" + svgNum(mt + 12.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(vMax)) + "</text>\n"
-    cbTxt = cbTxt + "<text x=\"" + svgNum(cbX + 18.0) + "\" y=\"" + svgNum(mt + ph * 0.5 + 3.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick((vMin + vMax) * 0.5)) + "</text>\n"
-    cbTxt = cbTxt + "<text x=\"" + svgNum(cbX + 18.0) + "\" y=\"" + svgNum(mt + ph - 3.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(vMin)) + "</text>\n</g>\n"
-    sb.append(cbTxt)
+    sb.append("<text x=\"")
+    svgAppendNum(sb, cbX + 18.0)
+    sb.append("\" y=\"")
+    svgAppendNum(sb, mt + 12.0)
+    sb.append("\" fill=\"")
+    sb.append(th.muted)
+    sb.append("\" font-family=\"")
+    sb.append(th.monoFamily)
+    sb.append("\" font-size=\"10\">")
+    svgAppendTick(sb, vMax)
+    sb.append("</text>\n<text x=\"")
+    svgAppendNum(sb, cbX + 18.0)
+    sb.append("\" y=\"")
+    svgAppendNum(sb, mt + ph * 0.5 + 3.0)
+    sb.append("\" fill=\"")
+    sb.append(th.muted)
+    sb.append("\" font-family=\"")
+    sb.append(th.monoFamily)
+    sb.append("\" font-size=\"10\">")
+    svgAppendTick(sb, (vMin + vMax) * 0.5)
+    sb.append("</text>\n<text x=\"")
+    svgAppendNum(sb, cbX + 18.0)
+    sb.append("\" y=\"")
+    svgAppendNum(sb, mt + ph - 3.0)
+    sb.append("\" fill=\"")
+    sb.append(th.muted)
+    sb.append("\" font-family=\"")
+    sb.append(th.monoFamily)
+    sb.append("\" font-size=\"10\">")
+    svgAppendTick(sb, vMin)
+    sb.append("</text>\n</g>\n")
 }
 
 ## Render a pie or donut Figure to SVG with center KPI readout and aligned percentage legend.
@@ -341,52 +633,81 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
     }
 }
 
-## Render any Figure into a standalone, self-contained flat vector SVG string aligned with wrapup and blog.sungmin.me aesthetics.
+## Render any Figure directly into an existing StrBuf without intermediate document copies.
 ##
 ## @param fig Configured Figure instance.
-## @return Complete SVG XML markup.
-func renderSvg(fig: Figure) -> str {
+## @param sb Output string buffer.
+func renderSvgInto(fig: Figure, sb: StrBuf) {
     th = fig.theme
-    sb = StrBuf()
-    sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + str(fig.width) + " " + str(fig.height) + "\" width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" role=\"img\" aria-label=\"" + svgEscape(fig.title) + "\">\n")
+    sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ")
+    svgAppendInt(sb, fig.width)
+    sb.appendByte(32)
+    svgAppendInt(sb, fig.height)
+    sb.append("\" width=\"")
+    svgAppendInt(sb, fig.width)
+    sb.append("\" height=\"")
+    svgAppendInt(sb, fig.height)
+    sb.append("\" role=\"img\" aria-label=\"")
+    sb.append(svgEscape(fig.title))
+    sb.append("\">\n")
     if fig.animated {
         sb.append("<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}@keyframes upFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes upDraw{from{stroke-dashoffset:2400}to{stroke-dashoffset:0}}.up-anim-fade{animation:upFade .52s cubic-bezier(.22,1,.36,1) both}.up-anim-draw{stroke-dasharray:2400;animation:upDraw .85s cubic-bezier(.22,1,.36,1) both}@media(prefers-reduced-motion:reduce){.up-anim-fade,.up-anim-draw{animation:none!important}}</style>\n")
     } else {
         sb.append("<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>\n")
     }
-    sb.append("<rect width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" rx=\"12\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
+    sb.append("<rect width=\"")
+    svgAppendInt(sb, fig.width)
+    sb.append("\" height=\"")
+    svgAppendInt(sb, fig.height)
+    sb.append("\" rx=\"12\" fill=\"")
+    sb.append(th.bg)
+    sb.append("\" stroke=\"")
+    sb.append(th.border)
+    sb.append("\" stroke-width=\"1\" />\n")
 
     # Clean flat typography header
     if len(fig.title) > 0 {
-        sb.append("<text x=\"28\" y=\"34\" fill=\"" + th.fg + "\" font-family=\"" + th.fontFamily + "\" font-size=\"16\" font-weight=\"600\" letter-spacing=\"-0.02em\">" + svgEscape(fig.title) + "</text>\n")
+        sb.append("<text x=\"28\" y=\"34\" fill=\"")
+        sb.append(th.fg)
+        sb.append("\" font-family=\"")
+        sb.append(th.fontFamily)
+        sb.append("\" font-size=\"16\" font-weight=\"600\" letter-spacing=\"-0.02em\">")
+        sb.append(svgEscape(fig.title))
+        sb.append("</text>\n")
     }
     if len(fig.subtitle) > 0 {
-        sb.append("<text x=\"28\" y=\"52\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(fig.subtitle) + "</text>\n")
+        sb.append("<text x=\"28\" y=\"52\" fill=\"")
+        sb.append(th.muted)
+        sb.append("\" font-family=\"")
+        sb.append(th.monoFamily)
+        sb.append("\" font-size=\"11\">")
+        sb.append(svgEscape(fig.subtitle))
+        sb.append("</text>\n")
     }
 
     if len(fig.series) == 0 {
         renderSvgCustomMarks(fig, 48.0, 72.0, float(fig.width) - 96.0, float(fig.height) - 116.0, sb)
         sb.append("</svg>\n")
-        return sb.str()
+        return
     }
 
     firstKind = fig.series[0].kind
-    if firstKind == KIND_HEATMAP { renderSvgHeatmap(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_PIE { renderSvgPie(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_HBAR && fig.orientation != ORIENT_VERTICAL { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if (firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR) && fig.orientation == ORIENT_HORIZONTAL { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_FUNNEL { renderSvgFunnel(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_RANGE { renderSvgRange(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_RADAR { renderSvgRadar(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_TREEMAP { renderSvgTreemap(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_TREE { renderSvgTree(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_GRAPH { renderSvgGraph(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_WATERFALL { renderSvgWaterfall(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_WORLDMAP { renderSvgWorldMap(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_STOCK { renderSvgStock(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_GAUGE { renderSvgGauge(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_TABLE { renderSvgTable(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_DIFF { renderSvgDiff(fig, sb); sb.append("</svg>\n"); return sb.str() }
+    if firstKind == KIND_HEATMAP { renderSvgHeatmap(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_PIE { renderSvgPie(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_HBAR && fig.orientation != ORIENT_VERTICAL { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return }
+    if (firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR) && fig.orientation == ORIENT_HORIZONTAL { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_FUNNEL { renderSvgFunnel(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_RANGE { renderSvgRange(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_RADAR { renderSvgRadar(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_TREEMAP { renderSvgTreemap(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_TREE { renderSvgTree(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_GRAPH { renderSvgGraph(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_WATERFALL { renderSvgWaterfall(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_WORLDMAP { renderSvgWorldMap(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_STOCK { renderSvgStock(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_GAUGE { renderSvgGauge(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_TABLE { renderSvgTable(fig, sb); sb.append("</svg>\n"); return }
+    if firstKind == KIND_DIFF { renderSvgDiff(fig, sb); sb.append("</svg>\n"); return }
 
     # Detect dual-axis combo series
     hasRightAxis = false
@@ -452,26 +773,38 @@ func renderSvg(fig: Figure) -> str {
                     stackTotals[i] = stackTotals[i] + max(0.0, s.ys[i])
                 }
             }
-            for i in range(len(s.xs)) {
-                xv = s.xs[i]
-                if !hasX { xMin = xv; xMax = xv; hasX = true }
-                if xv < xMin { xMin = xv }
-                if xv > xMax { xMax = xv }
+            nxs = len(s.xs)
+            if nxs > 0 {
+                if !hasX { xMin = s.xs[0]; xMax = s.xs[0]; hasX = true }
+                for i in range(nxs) {
+                    xv = s.xs[i]
+                    if xv < xMin { xMin = xv }
+                    if xv > xMax { xMax = xv }
+                }
             }
-            for i in range(len(s.ys)) {
-                yv = s.ys[i]
-                if s.useRightAxis {
+            nys = len(s.ys)
+            if s.useRightAxis {
+                for i in range(nys) {
+                    yv = s.ys[i]
                     if !hasRY { ryMin = yv; ryMax = yv; hasRY = true }
                     if yv < ryMin { ryMin = yv }
                     if yv > ryMax { ryMax = yv }
-                } else if s.kind == KIND_ERRORBAR && i < len(s.extraA) {
-                    loE = yv - s.extraA[i]
-                    hiE = yv + s.extraA[i]
+                }
+            } else if s.kind == KIND_ERRORBAR {
+                for i in range(nys) {
+                    yv = s.ys[i]
+                    ev = 0.0
+                    if i < len(s.extraA) { ev = s.extraA[i] }
+                    loE = yv - ev
+                    hiE = yv + ev
                     if !hasY { yMin = loE; yMax = hiE; hasY = true }
                     if loE < yMin { yMin = loE }
                     if hiE > yMax { yMax = hiE }
-                } else {
-                    if !hasY { yMin = yv; yMax = yv; hasY = true }
+                }
+            } else if nys > 0 {
+                if !hasY { yMin = s.ys[0]; yMax = s.ys[0]; hasY = true }
+                for i in range(nys) {
+                    yv = s.ys[i]
                     if yv < yMin { yMin = yv }
                     if yv > yMax { yMax = yv }
                 }
@@ -499,22 +832,51 @@ func renderSvg(fig: Figure) -> str {
         xMin = -0.5
         xMax = xMax + 0.5
     }
+    if fig.hasXDomain && !isCategoricalX {
+        xMin = fig.xDomainMin
+        xMax = fig.xDomainMax
+    }
+    if fig.hasYDomain {
+        yMin = fig.yDomainMin
+        yMax = fig.yDomainMax
+    }
 
     yt = computeNiceTicks(yMin, yMax, 5)
     xt = computeNiceTicks(xMin, xMax, 6)
     ryt = computeNiceTicks(ryMin, ryMax, 5)
     xLo = xt.minVal
     xHi = xt.maxVal
-    if isCategoricalX { xLo = xMin; xHi = xMax }
+    if isCategoricalX || fig.hasXDomain { xLo = xMin; xHi = xMax }
     yLo = yt.minVal
     yHi = yt.maxVal
+    if fig.hasYDomain { yLo = yMin; yHi = yMax }
+    if xHi - xLo < 1e-12 { xHi = xLo + 1.0 }
+    if yHi - yLo < 1e-12 { yHi = yLo + 1.0 }
     if fig.logY {
         if yLo <= 0.0 { yLo = 0.1 }
         if yHi <= yLo { yHi = yLo * 10.0 }
     }
 
     # Soft borderless flat plot surface (blog.sungmin.me compound-error aesthetic)
-    sb.append("<rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" rx=\"10\" fill=\"" + th.panelBg + "\" />\n")
+    sb.append("<rect class=\"up-plot-area\" data-ml=\"")
+    svgAppendNum(sb, ml)
+    sb.append("\" data-mt=\"")
+    svgAppendNum(sb, mt)
+    sb.append("\" data-pw=\"")
+    svgAppendNum(sb, pw)
+    sb.append("\" data-ph=\"")
+    svgAppendNum(sb, ph)
+    sb.append("\" x=\"")
+    svgAppendNum(sb, ml)
+    sb.append("\" y=\"")
+    svgAppendNum(sb, mt)
+    sb.append("\" width=\"")
+    svgAppendNum(sb, pw)
+    sb.append("\" height=\"")
+    svgAppendNum(sb, ph)
+    sb.append("\" rx=\"10\" fill=\"")
+    sb.append(th.panelBg)
+    sb.append("\" />\n")
 
     # Crisp hairline horizontal gridlines + outward ticks
     for ti in range(len(yt.ticks)) {
@@ -526,47 +888,158 @@ func renderSvg(fig: Figure) -> str {
         py = mt + ph - frac * ph
         if py >= mt - 1.0 && py <= mt + ph + 1.0 {
             if fig.showGrid && py > mt + 1.0 && py < mt + ph - 1.0 {
-                sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\" />\n")
+                sb.append("<line x1=\"")
+                svgAppendNum(sb, ml)
+                sb.append("\" y1=\"")
+                svgAppendNum(sb, py)
+                sb.append("\" x2=\"")
+                svgAppendNum(sb, ml + pw)
+                sb.append("\" y2=\"")
+                svgAppendNum(sb, py)
+                sb.append("\" stroke=\"")
+                sb.append(th.grid)
+                sb.append("\" stroke-width=\"1\" />\n")
             }
-            sb.append("<line x1=\"" + svgNum(ml - 4.0) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
-            sb.append("<text x=\"" + svgNum(ml - 10.0) + "\" y=\"" + svgNum(py + 4.0) + "\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
+            sb.append("<line x1=\"")
+            svgAppendNum(sb, ml - 4.0)
+            sb.append("\" y1=\"")
+            svgAppendNum(sb, py)
+            sb.append("\" x2=\"")
+            svgAppendNum(sb, ml)
+            sb.append("\" y2=\"")
+            svgAppendNum(sb, py)
+            sb.append("\" stroke=\"")
+            sb.append(th.axis)
+            sb.append("\" stroke-width=\"1\" />\n")
+            sb.append("<text x=\"")
+            svgAppendNum(sb, ml - 10.0)
+            sb.append("\" y=\"")
+            svgAppendNum(sb, py + 4.0)
+            sb.append("\" text-anchor=\"end\" fill=\"")
+            sb.append(th.muted)
+            sb.append("\" font-family=\"")
+            sb.append(th.monoFamily)
+            sb.append("\" font-size=\"11\">")
+            svgAppendTick(sb, tv)
+            sb.append("</text>\n")
         }
     }
 
     # Left & optional Right Y spines
-    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\" />\n")
+    sb.append("<line x1=\"")
+    svgAppendNum(sb, ml)
+    sb.append("\" y1=\"")
+    svgAppendNum(sb, mt)
+    sb.append("\" x2=\"")
+    svgAppendNum(sb, ml)
+    sb.append("\" y2=\"")
+    svgAppendNum(sb, mt + ph)
+    sb.append("\" stroke=\"")
+    sb.append(th.axis)
+    sb.append("\" stroke-width=\"1.2\" />\n")
     if hasRightAxis {
-        sb.append("<line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
+        sb.append("<line x1=\"")
+        svgAppendNum(sb, ml + pw)
+        sb.append("\" y1=\"")
+        svgAppendNum(sb, mt)
+        sb.append("\" x2=\"")
+        svgAppendNum(sb, ml + pw)
+        sb.append("\" y2=\"")
+        svgAppendNum(sb, mt + ph)
+        sb.append("\" stroke=\"")
+        sb.append(th.axis)
+        sb.append("\" stroke-width=\"1\" />\n")
         for ti in range(len(ryt.ticks)) {
             tv = ryt.ticks[ti]
             frac = (tv - ryt.minVal) / (ryt.maxVal - ryt.minVal)
             py = mt + ph - frac * ph
             if py >= mt - 1.0 && py <= mt + ph + 1.0 {
-                sb.append("<line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw + 4.0) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
-                sb.append("<text x=\"" + svgNum(ml + pw + 10.0) + "\" y=\"" + svgNum(py + 4.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
+                sb.append("<line x1=\"")
+                svgAppendNum(sb, ml + pw)
+                sb.append("\" y1=\"")
+                svgAppendNum(sb, py)
+                sb.append("\" x2=\"")
+                svgAppendNum(sb, ml + pw + 4.0)
+                sb.append("\" y2=\"")
+                svgAppendNum(sb, py)
+                sb.append("\" stroke=\"")
+                sb.append(th.axis)
+                sb.append("\" stroke-width=\"1\" />\n")
+                sb.append("<text x=\"")
+                svgAppendNum(sb, ml + pw + 10.0)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, py + 4.0)
+                sb.append("\" fill=\"")
+                sb.append(th.muted)
+                sb.append("\" font-family=\"")
+                sb.append(th.monoFamily)
+                sb.append("\" font-size=\"11\">")
+                svgAppendTick(sb, tv)
+                sb.append("</text>\n")
             }
         }
     }
 
     # Crisp X baseline and ticks
-    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\" />\n")
+    sb.append("<line x1=\"")
+    svgAppendNum(sb, ml)
+    sb.append("\" y1=\"")
+    svgAppendNum(sb, mt + ph)
+    sb.append("\" x2=\"")
+    svgAppendNum(sb, ml + pw)
+    sb.append("\" y2=\"")
+    svgAppendNum(sb, mt + ph)
+    sb.append("\" stroke=\"")
+    sb.append(th.axis)
+    sb.append("\" stroke-width=\"1.2\" />\n")
+    invXSpan = pw / (xHi - xLo)
     if isCategoricalX {
         nc = len(fig.categories)
         if firstKind == KIND_BOX { nc = len(fig.boxes) }
         for ci in range(nc) {
-            px = ml + ((float(ci) - xLo) / (xHi - xLo)) * pw
+            px = ml + (float(ci) - xLo) * invXSpan
             lbl = str(ci)
             if firstKind == KIND_BOX { lbl = fig.boxes[ci].label }
             else if ci < len(fig.categories) { lbl = fig.categories[ci] }
-            sb.append("<text x=\"" + svgNum(px) + "\" y=\"" + svgNum(mt + ph + 22.0) + "\" text-anchor=\"middle\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(lbl) + "</text>\n")
+            sb.append("<text x=\"")
+            svgAppendNum(sb, px)
+            sb.append("\" y=\"")
+            svgAppendNum(sb, mt + ph + 22.0)
+            sb.append("\" text-anchor=\"middle\" fill=\"")
+            sb.append(th.muted)
+            sb.append("\" font-family=\"")
+            sb.append(th.monoFamily)
+            sb.append("\" font-size=\"11\">")
+            sb.append(svgEscape(lbl))
+            sb.append("</text>\n")
         }
     } else {
         for ti in range(len(xt.ticks)) {
             tv = xt.ticks[ti]
-            px = ml + ((tv - xLo) / (xHi - xLo)) * pw
+            px = ml + (tv - xLo) * invXSpan
             if px >= ml - 1.0 && px <= ml + pw + 1.0 {
-                sb.append("<line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(mt + ph + 4.0) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
-                sb.append("<text x=\"" + svgNum(px) + "\" y=\"" + svgNum(mt + ph + 22.0) + "\" text-anchor=\"middle\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
+                sb.append("<line x1=\"")
+                svgAppendNum(sb, px)
+                sb.append("\" y1=\"")
+                svgAppendNum(sb, mt + ph)
+                sb.append("\" x2=\"")
+                svgAppendNum(sb, px)
+                sb.append("\" y2=\"")
+                svgAppendNum(sb, mt + ph + 4.0)
+                sb.append("\" stroke=\"")
+                sb.append(th.axis)
+                sb.append("\" stroke-width=\"1\" />\n")
+                sb.append("<text x=\"")
+                svgAppendNum(sb, px)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, mt + ph + 22.0)
+                sb.append("\" text-anchor=\"middle\" fill=\"")
+                sb.append(th.muted)
+                sb.append("\" font-family=\"")
+                sb.append(th.monoFamily)
+                sb.append("\" font-size=\"11\">")
+                svgAppendTick(sb, tv)
+                sb.append("</text>\n")
             }
         }
     }
@@ -626,6 +1099,11 @@ func renderSvg(fig: Figure) -> str {
         animDraw = " up-anim-draw"
     }
 
+    # Pre-escape category labels once for bar/stacked-bar series
+    nFigCats = len(fig.categories)
+    escCats = listFill(nFigCats, "")
+    for ci in range(nFigCats) { escCats[ci] = svgEscape(fig.categories[ci]) }
+
     # Track peak bar for subtle direct focal callout
     peakBarVal = -1e18
     peakBarX = 0.0
@@ -640,31 +1118,15 @@ func renderSvg(fig: Figure) -> str {
             curYLo = ryt.minVal
             curYHi = ryt.maxVal
         }
-        sb.append("<g data-series-group=\"" + str(si) + "\">\n")
+        invY = ph / (curYHi - curYLo)
+        xBase = ml - xLo * invXSpan
+        yBase = mt + ph + curYLo * invY
+        sb.append("<g data-series-group=\"")
+        svgAppendInt(sb, si)
+        sb.append("\">\n")
         if s.kind == KIND_LINE || s.kind == KIND_AREA {
             n = len(s.ys)
             if n > 0 {
-                pxs = listFill(n, 0.0)
-                pys = listFill(n, 0.0)
-                for i in range(n) {
-                    xv = float(i)
-                    if i < len(s.xs) { xv = s.xs[i] }
-                    yv = s.ys[i]
-                    pxs[i] = ml + ((xv - xLo) / (xHi - xLo)) * pw
-                    yf = (yv - curYLo) / (curYHi - curYLo)
-                    if fig.logY && !s.useRightAxis && yv > 0.0 {
-                        yf = (math.log10(yv) - math.log10(curYLo)) / (math.log10(curYHi) - math.log10(curYLo))
-                    }
-                    pys[i] = mt + ph - yf * ph
-                }
-                curveD = svgBuildCurvePath(pxs, pys, fig.smooth)
-                if s.kind == KIND_AREA {
-                    baseY = mt + ph
-                    areaD = curveD + " L " + svgNum(pxs[n - 1]) + " " + svgNum(baseY) + " L " + svgNum(pxs[0]) + " " + svgNum(baseY) + " Z"
-                    areaOp = "0.05"
-                    if th.isDark() { areaOp = "0.07" }
-                    sb.append("<path class=\"up-area-fill" + animFade + "\" d=\"" + areaD + "\" fill=\"" + s.color + "\" fill-opacity=\"" + areaOp + "\" />\n")
-                }
                 dashAttr = ""
                 lineAnim = animDraw
                 sw = s.strokeWidth
@@ -673,62 +1135,238 @@ func renderSvg(fig: Figure) -> str {
                     dashAttr = " stroke-dasharray=\"5 4\""
                     lineAnim = animFade
                 }
-                # KDE overlay on histogram: make focal line stand out crisply in primary ink
                 lineCol = s.color
                 if firstKind == KIND_HIST && s.kind == KIND_LINE {
                     lineCol = th.fg
                     sw = 2.4
                 }
-                sb.append("<path class=\"up-line-path" + lineAnim + "\" data-series=\"" + svgEscape(s.label) + "\" fill=\"none\" stroke=\"" + lineCol + "\" stroke-width=\"" + formatFloat(sw, 1) + "\" stroke-linecap=\"round\" stroke-linejoin=\"round\"" + dashAttr + " d=\"" + curveD + "\" />\n")
-                if fig.showPoints || n <= 16 {
-                    dotOp = "0.0"
-                    dotR = "5.0"
-                    if fig.showPoints {
-                        dotOp = "1.0"
-                        dotR = "3.4"
-                        if si == 0 { dotR = "3.8" }
+                escSer = svgEscape(s.label)
+                # Fast zero-allocation streaming path for straight polylines without vertex dots
+                if s.kind == KIND_LINE && !fig.smooth && !fig.logY && !fig.showPoints && n > 16 {
+                    hasXs = len(s.xs) >= n
+                    sb.append("<path class=\"up-line-path")
+                    sb.append(lineAnim)
+                    sb.append("\" data-series=\"")
+                    sb.append(escSer)
+                    sb.append("\" fill=\"none\" stroke=\"")
+                    sb.append(lineCol)
+                    sb.append("\" stroke-width=\"")
+                    svgAppendNum(sb, sw)
+                    sb.append("\" stroke-linecap=\"round\" stroke-linejoin=\"round\"")
+                    sb.append(dashAttr)
+                    sb.append(" d=\"M ")
+                    if n > 4000 && fig.width < 2000 && fig.height < 2000 {
+                        # Precomputed space-prefixed integer pixel LUT (matches Rust plotters coordinate precision, emits 100% of points)
+                        lutMax = max(fig.width, fig.height) + 16
+                        pxLut = listFill(lutMax, "")
+                        for k in range(lutMax) { pxLut[k] = " " + str(k) }
+                        xv0 = 0.0
+                        if hasXs { xv0 = s.xs[0] }
+                        svgAppendInt(sb, int(xBase + xv0 * invXSpan + 0.5))
+                        sb.appendByte(32)
+                        svgAppendInt(sb, int(yBase - s.ys[0] * invY + 0.5))
+                        sb.append(" L")
+                        if hasXs {
+                            for i in range(1, n) {
+                                ix = int(xBase + s.xs[i] * invXSpan + 0.5)
+                                iy = int(yBase - s.ys[i] * invY + 0.5)
+                                if ix >= 0 && ix < lutMax { sb.append(pxLut[ix]) } else { sb.appendByte(32); svgAppendInt(sb, ix) }
+                                if iy >= 0 && iy < lutMax { sb.append(pxLut[iy]) } else { sb.appendByte(32); svgAppendInt(sb, iy) }
+                            }
+                        } else {
+                            for i in range(1, n) {
+                                ix = int(xBase + float(i) * invXSpan + 0.5)
+                                iy = int(yBase - s.ys[i] * invY + 0.5)
+                                if ix >= 0 && ix < lutMax { sb.append(pxLut[ix]) } else { sb.appendByte(32); svgAppendInt(sb, ix) }
+                                if iy >= 0 && iy < lutMax { sb.append(pxLut[iy]) } else { sb.appendByte(32); svgAppendInt(sb, iy) }
+                            }
+                        }
+                    } else {
+                        xv0 = 0.0
+                        if hasXs { xv0 = s.xs[0] }
+                        svgAppendNum(sb, xBase + xv0 * invXSpan)
+                        sb.appendByte(32)
+                        svgAppendNum(sb, yBase - s.ys[0] * invY)
+                        if n > 1 {
+                            sb.append(" L ")
+                            xv1 = 1.0
+                            if hasXs { xv1 = s.xs[1] }
+                            svgAppendNum(sb, xBase + xv1 * invXSpan)
+                            sb.appendByte(32)
+                            svgAppendNum(sb, yBase - s.ys[1] * invY)
+                            if hasXs {
+                                for i in range(2, n) {
+                                    sb.appendByte(32)
+                                    svgAppendNum(sb, xBase + s.xs[i] * invXSpan)
+                                    sb.appendByte(32)
+                                    svgAppendNum(sb, yBase - s.ys[i] * invY)
+                                }
+                            } else {
+                                for i in range(2, n) {
+                                    sb.appendByte(32)
+                                    svgAppendNum(sb, xBase + float(i) * invXSpan)
+                                    sb.appendByte(32)
+                                    svgAppendNum(sb, yBase - s.ys[i] * invY)
+                                }
+                            }
+                        }
                     }
+                    sb.append("\" />\n")
+                } else {
+                    pxs = listFill(n, 0.0)
+                    pys = listFill(n, 0.0)
+                    hasXs = len(s.xs) >= n
                     for i in range(n) {
                         xv = float(i)
-                        if i < len(s.xs) { xv = s.xs[i] }
-                        xLbl = plotFormatTick(xv)
-                        if i < len(fig.categories) { xLbl = fig.categories[i] }
-                        sb.append("<circle class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-label=\"" + svgEscape(xLbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" cx=\"" + svgNum(pxs[i]) + "\" cy=\"" + svgNum(pys[i]) + "\" r=\"" + dotR + "\" fill=\"" + lineCol + "\" fill-opacity=\"" + dotOp + "\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.6\" stroke-opacity=\"" + dotOp + "\"><title>" + svgEscape(s.label + " (" + xLbl + "): " + plotFormatTick(s.ys[i])) + "</title></circle>\n")
+                        if hasXs { xv = s.xs[i] }
+                        else if i < len(s.xs) { xv = s.xs[i] }
+                        yv = s.ys[i]
+                        pxs[i] = xBase + xv * invXSpan
+                        if fig.logY && !s.useRightAxis && yv > 0.0 {
+                            yf = (math.log10(yv) - math.log10(curYLo)) / (math.log10(curYHi) - math.log10(curYLo))
+                            pys[i] = mt + ph - yf * ph
+                        } else {
+                            pys[i] = yBase - yv * invY
+                        }
+                    }
+                    curveD = svgBuildCurvePath(pxs, pys, fig.smooth)
+                    if s.kind == KIND_AREA {
+                        baseY = mt + ph
+                        areaOp = "0.05"
+                        if th.isDark() { areaOp = "0.07" }
+                        sb.append("<path class=\"up-area-fill")
+                        sb.append(animFade)
+                        sb.append("\" d=\"")
+                        sb.append(curveD)
+                        sb.append(" L ")
+                        svgAppendNum(sb, pxs[n - 1])
+                        sb.appendByte(32)
+                        svgAppendNum(sb, baseY)
+                        sb.append(" L ")
+                        svgAppendNum(sb, pxs[0])
+                        sb.appendByte(32)
+                        svgAppendNum(sb, baseY)
+                        sb.append(" Z\" fill=\"")
+                        sb.append(s.color)
+                        sb.append("\" fill-opacity=\"")
+                        sb.append(areaOp)
+                        sb.append("\" />\n")
+                    }
+                    sb.append("<path class=\"up-line-path")
+                    sb.append(lineAnim)
+                    sb.append("\" data-series=\"")
+                    sb.append(escSer)
+                    sb.append("\" fill=\"none\" stroke=\"")
+                    sb.append(lineCol)
+                    sb.append("\" stroke-width=\"")
+                    svgAppendNum(sb, sw)
+                    sb.append("\" stroke-linecap=\"round\" stroke-linejoin=\"round\"")
+                    sb.append(dashAttr)
+                    sb.append(" d=\"")
+                    sb.append(curveD)
+                    sb.append("\" />\n")
+                    if fig.showPoints || n <= 16 {
+                        dotOp = "0.0"
+                        dotR = "5.0"
+                        if fig.showPoints {
+                            dotOp = "1.0"
+                            dotR = "3.4"
+                            if si == 0 { dotR = "3.8" }
+                        }
+                        dotTail = "\" r=\"" + dotR + "\" fill=\"" + lineCol + "\" fill-opacity=\"" + dotOp + "\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.6\" stroke-opacity=\"" + dotOp + "\"><title>" + escSer + " ("
+                        for i in range(n) {
+                            xv = float(i)
+                            if i < len(s.xs) { xv = s.xs[i] }
+                            sb.append("<circle class=\"up-mark\" data-series=\"")
+                            sb.append(escSer)
+                            sb.append("\" data-idx=\"")
+                            svgAppendInt(sb, i)
+                            sb.append("\" data-label=\"")
+                            if i < nFigCats { sb.append(escCats[i]) } else { svgAppendTick(sb, xv) }
+                            sb.append("\" data-value=\"")
+                            svgAppendTick(sb, s.ys[i])
+                            sb.append("\" cx=\"")
+                            svgAppendNum(sb, pxs[i])
+                            sb.append("\" cy=\"")
+                            svgAppendNum(sb, pys[i])
+                            sb.append(dotTail)
+                            if i < nFigCats { sb.append(escCats[i]) } else { svgAppendTick(sb, xv) }
+                            sb.append("): ")
+                            svgAppendTick(sb, s.ys[i])
+                            sb.append("</title></circle>\n")
+                        }
                     }
                 }
             }
         } else if s.kind == KIND_SCATTER {
             nSc = len(s.ys)
-            rStr = formatFloat(s.radius, 1)
-            invX = pw / (xHi - xLo)
-            invY = ph / (curYHi - curYLo)
+            rStr = svgNum(s.radius)
             hasXs = len(s.xs) >= nSc
             if nSc > 2000 {
-                sb.append("<g fill=\"" + s.color + "\" fill-opacity=\"0.82\" stroke=\"none\">\n")
+                sb.append("<g fill=\"")
+                sb.append(s.color)
+                sb.append("\" fill-opacity=\"0.82\" stroke=\"none\">\n")
                 rTail = "\" r=\"" + rStr + "\"/>\n"
-                for i in range(nSc) {
-                    xv = float(i)
-                    if hasXs { xv = s.xs[i] }
-                    px = ml + (xv - xLo) * invX
-                    py = mt + ph - (s.ys[i] - curYLo) * invY
-                    sb.append("<circle cx=\"")
-                    svgAppendNum(sb, px)
-                    sb.append("\" cy=\"")
-                    svgAppendNum(sb, py)
-                    sb.append(rTail)
+                if fig.width < 2000 && fig.height < 2000 {
+                    lutMax = max(fig.width, fig.height) + 16
+                    cxLut = listFill(lutMax, "")
+                    cyLut = listFill(lutMax, "")
+                    for k in range(lutMax) {
+                        ks = str(k)
+                        cxLut[k] = "<circle cx=\"" + ks + "\" cy=\""
+                        cyLut[k] = ks + rTail
+                    }
+                    if hasXs {
+                        for i in range(nSc) {
+                            ix = int(xBase + s.xs[i] * invXSpan + 0.5)
+                            iy = int(yBase - s.ys[i] * invY + 0.5)
+                            if ix >= 0 && ix < lutMax { sb.append(cxLut[ix]) } else { sb.append("<circle cx=\""); svgAppendInt(sb, ix); sb.append("\" cy=\"") }
+                            if iy >= 0 && iy < lutMax { sb.append(cyLut[iy]) } else { svgAppendInt(sb, iy); sb.append(rTail) }
+                        }
+                    } else {
+                        for i in range(nSc) {
+                            ix = int(xBase + float(i) * invXSpan + 0.5)
+                            iy = int(yBase - s.ys[i] * invY + 0.5)
+                            if ix >= 0 && ix < lutMax { sb.append(cxLut[ix]) } else { sb.append("<circle cx=\""); svgAppendInt(sb, ix); sb.append("\" cy=\"") }
+                            if iy >= 0 && iy < lutMax { sb.append(cyLut[iy]) } else { svgAppendInt(sb, iy); sb.append(rTail) }
+                        }
+                    }
+                } else {
+                    for i in range(nSc) {
+                        xv = float(i)
+                        if hasXs { xv = s.xs[i] }
+                        sb.append("<circle cx=\"")
+                        svgAppendNum(sb, xBase + xv * invXSpan)
+                        sb.append("\" cy=\"")
+                        svgAppendNum(sb, yBase - s.ys[i] * invY)
+                        sb.append(rTail)
+                    }
                 }
                 sb.append("</g>\n")
             } else {
                 escLbl = svgEscape(s.label)
+                scHead = "<circle class=\"up-mark" + animFade + "\" data-series=\"" + escLbl + "\" data-idx=\""
+                scTail = "\" r=\"" + rStr + "\" fill=\"" + s.color + "\" fill-opacity=\"0.88\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.4\"><title>" + escLbl + " ("
                 for i in range(nSc) {
                     xv = float(i)
-                    if i < len(s.xs) { xv = s.xs[i] }
-                    px = ml + (xv - xLo) * invX
-                    py = mt + ph - (s.ys[i] - curYLo) * invY
-                    xStr = plotFormatTick(xv)
-                    yStr = plotFormatTick(s.ys[i])
-                    tip = "(" + xStr + ", " + yStr + ")"
-                    sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + escLbl + "\" data-idx=\"" + str(i) + "\" data-label=\"" + svgEscape(xStr) + "\" data-value=\"" + svgEscape(yStr) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + rStr + "\" fill=\"" + s.color + "\" fill-opacity=\"0.88\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.4\"><title>" + escLbl + " " + svgEscape(tip) + "</title></circle>\n")
+                    if hasXs { xv = s.xs[i] }
+                    else if i < len(s.xs) { xv = s.xs[i] }
+                    yv = s.ys[i]
+                    sb.append(scHead)
+                    svgAppendInt(sb, i)
+                    sb.append("\" data-label=\"")
+                    svgAppendTick(sb, xv)
+                    sb.append("\" data-value=\"")
+                    svgAppendTick(sb, yv)
+                    sb.append("\" cx=\"")
+                    svgAppendNum(sb, xBase + xv * invXSpan)
+                    sb.append("\" cy=\"")
+                    svgAppendNum(sb, yBase - yv * invY)
+                    sb.append(scTail)
+                    svgAppendTick(sb, xv)
+                    sb.append(", ")
+                    svgAppendTick(sb, yv)
+                    sb.append(")</title></circle>\n")
                 }
             }
         } else if s.kind == KIND_BUBBLE {
@@ -751,8 +1389,8 @@ func renderSvg(fig: Figure) -> str {
                 sv = 1.0
                 if i < len(s.extraA) { sv = max(0.05, s.extraA[i]) }
                 rPx = 6.0 + math.sqrt(sv / sMax) * 20.0
-                px = ml + ((xv - xLo) / (xHi - xLo)) * pw
-                py = mt + ph - ((s.ys[i] - curYLo) / (curYHi - curYLo)) * ph
+                px = xBase + xv * invXSpan
+                py = yBase - s.ys[i] * invY
                 tip = "x=" + plotFormatTick(xv) + ", y=" + plotFormatTick(s.ys[i]) + ", size=" + plotFormatTick(sv)
                 sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-label=\"" + svgEscape(plotFormatTick(xv)) + "\" data-value=\"" + svgEscape(tip) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + svgNum(rPx) + "\" fill=\"" + s.color + "\" fill-opacity=\"" + bOp + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"" + bDash + "><title>" + svgEscape(s.label + ": " + tip) + "</title></circle>\n")
                 sb.append("<circle class=\"up-bubble-dot\" data-idx=\"" + str(i) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"2.4\" fill=\"" + s.color + "\" style=\"pointer-events:none\" />\n")
@@ -764,26 +1402,63 @@ func renderSvg(fig: Figure) -> str {
             n = len(s.ys)
             slotW = pw / float(max(1, n))
             bw = (slotW * 0.64) / float(max(1, nBarSeries))
+            baseY = yBase
+            baseYStr = svgNum(baseY)
+            barWStr = svgNum(max(2.0, bw - 4.0))
+            barFill = s.color
+            barStroke = "none"
+            if barIdx == 2 {
+                barFill = th.bg
+                barStroke = th.muted
+            }
+            escSer = svgEscape(s.label)
+            barHead = "<rect class=\"up-mark" + animFade + "\" data-series=\"" + escSer + "\" data-idx=\""
+            barBaseAttr = "\" data-basey=\"" + baseYStr + "\" data-label=\""
+            barStyleTail = "\" rx=\"3\" fill=\"" + barFill + "\" stroke=\"" + barStroke + "\" stroke-width=\"1.2\"><title>" + escSer + " - "
+            xOffBar = -(slotW * 0.32) + float(barIdx) * bw + 2.0
             for i in range(n) {
-                cx = ml + ((float(i) - xLo) / (xHi - xLo)) * pw
-                bx = cx - (slotW * 0.32) + float(barIdx) * bw
-                py = mt + ph - ((s.ys[i] - curYLo) / (curYHi - curYLo)) * ph
-                baseY = mt + ph - ((0.0 - curYLo) / (curYHi - curYLo)) * ph
+                cx = xBase + float(i) * invXSpan
+                bx = cx + xOffBar
+                yv = s.ys[i]
+                py = yBase - yv * invY
                 topY = py
                 bh = baseY - py
                 if bh < 0.0 { topY = baseY; bh = -bh }
-                lbl = str(i)
-                if i < len(fig.categories) { lbl = fig.categories[i] }
-                barFill = s.color
-                barStroke = "none"
-                if barIdx == 2 {
-                    barFill = th.bg
-                    barStroke = th.muted
+                sb.append(barHead)
+                svgAppendInt(sb, i)
+                sb.append(barBaseAttr)
+                if i < nFigCats { sb.append(escCats[i]) } else { svgAppendInt(sb, i) }
+                sb.append("\" data-value=\"")
+                svgAppendTick(sb, yv)
+                sb.append("\" x=\"")
+                svgAppendNum(sb, bx)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, topY)
+                sb.append("\" width=\"")
+                sb.append(barWStr)
+                sb.append("\" height=\"")
+                svgAppendNum(sb, bh)
+                sb.append(barStyleTail)
+                if i < nFigCats { sb.append(escCats[i]) } else { svgAppendInt(sb, i) }
+                sb.append(": ")
+                svgAppendTick(sb, yv)
+                sb.append("</title></rect>\n")
+                if fig.showValueLabels && topY > mt + 12.0 {
+                    sb.append("<text class=\"up-val-lbl\" x=\"")
+                    svgAppendNum(sb, bx + (bw - 4.0) * 0.5)
+                    sb.append("\" y=\"")
+                    svgAppendNum(sb, topY - 5.0)
+                    sb.append("\" text-anchor=\"middle\" fill=\"")
+                    sb.append(th.muted)
+                    sb.append("\" font-family=\"")
+                    sb.append(th.monoFamily)
+                    sb.append("\" font-size=\"9.5\">")
+                    svgAppendTick(sb, yv)
+                    sb.append("</text>\n")
                 }
-                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-basey=\"" + svgNum(baseY) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" x=\"" + svgNum(bx + 2.0) + "\" y=\"" + svgNum(topY) + "\" width=\"" + svgNum(max(2.0, bw - 4.0)) + "\" height=\"" + svgNum(bh) + "\" rx=\"3\" fill=\"" + barFill + "\" stroke=\"" + barStroke + "\" stroke-width=\"1.2\"><title>" + svgEscape(s.label + " - " + lbl + ": " + plotFormatTick(s.ys[i])) + "</title></rect>\n")
-                if s.ys[i] > peakBarVal {
-                    peakBarVal = s.ys[i]
-                    peakBarX = bx + bw * 0.5
+                if yv > peakBarVal {
+                    peakBarVal = yv
+                    peakBarX = bx + (bw - 4.0) * 0.5
                     peakBarY = topY
                     hasPeakBar = true
                 }
@@ -793,25 +1468,47 @@ func renderSvg(fig: Figure) -> str {
             n = len(s.ys)
             slotW = pw / float(max(1, n))
             bw = slotW * 0.54
+            bwStr = svgNum(bw)
+            escSer = svgEscape(s.label)
+            stHead = "<rect class=\"up-mark" + animFade + "\" data-series=\"" + escSer + "\" data-idx=\""
+            stTail = "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + escSer + " - "
             for i in range(n) {
                 while len(stackAcc) <= i { stackAcc.push(0.0) }
                 y0Val = stackAcc[i]
                 y1Val = y0Val + max(0.0, s.ys[i])
                 stackAcc[i] = y1Val
-                cx = ml + ((float(i) - xLo) / (xHi - xLo)) * pw
-                py0 = mt + ph - ((y0Val - curYLo) / (curYHi - curYLo)) * ph
-                py1 = mt + ph - ((y1Val - curYLo) / (curYHi - curYLo)) * ph
-                lbl = str(i)
-                if i < len(fig.categories) { lbl = fig.categories[i] }
-                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-basey=\"" + svgNum(py0) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(py1 + 0.8) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(1.0, py0 - py1 - 1.6)) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(s.label + " - " + lbl + ": " + plotFormatTick(s.ys[i])) + "</title></rect>\n")
+                cx = xBase + float(i) * invXSpan
+                py0 = yBase - y0Val * invY
+                py1 = yBase - y1Val * invY
+                sb.append(stHead)
+                svgAppendInt(sb, i)
+                sb.append("\" data-basey=\"")
+                svgAppendNum(sb, py0)
+                sb.append("\" data-label=\"")
+                if i < nFigCats { sb.append(escCats[i]) } else { svgAppendInt(sb, i) }
+                sb.append("\" data-value=\"")
+                svgAppendTick(sb, s.ys[i])
+                sb.append("\" x=\"")
+                svgAppendNum(sb, cx - bw * 0.5)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, py1 + 0.8)
+                sb.append("\" width=\"")
+                sb.append(bwStr)
+                sb.append("\" height=\"")
+                svgAppendNum(sb, max(1.0, py0 - py1 - 1.6))
+                sb.append(stTail)
+                if i < nFigCats { sb.append(escCats[i]) } else { svgAppendInt(sb, i) }
+                sb.append(": ")
+                svgAppendTick(sb, s.ys[i])
+                sb.append("</title></rect>\n")
             }
         } else if s.kind == KIND_HIST {
             nb = len(s.ys)
             histCol = th.seriesColor(1)
             for b in range(nb) {
-                x0 = ml + ((s.extraA[b] - xLo) / (xHi - xLo)) * pw
-                x1 = ml + ((s.extraA[b + 1] - xLo) / (xHi - xLo)) * pw
-                py = mt + ph - ((s.ys[b] - curYLo) / (curYHi - curYLo)) * ph
+                x0 = xBase + s.extraA[b] * invXSpan
+                x1 = xBase + s.extraA[b + 1] * invXSpan
+                py = yBase - s.ys[b] * invY
                 bh = (mt + ph) - py
                 binLbl = plotFormatTick(s.extraA[b]) + ".." + plotFormatTick(s.extraA[b + 1])
                 sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(b) + "\" data-basey=\"" + svgNum(mt + ph) + "\" data-label=\"" + svgEscape(binLbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[b])) + "\" x=\"" + svgNum(x0 + 1.5) + "\" y=\"" + svgNum(py) + "\" width=\"" + svgNum(max(2.0, x1 - x0 - 3.0)) + "\" height=\"" + svgNum(bh) + "\" rx=\"3\" fill=\"" + histCol + "\" fill-opacity=\"0.24\" stroke=\"" + histCol + "\" stroke-width=\"1.1\"><title>" + svgEscape(binLbl + ": " + plotFormatTick(s.ys[b])) + "</title></rect>\n")
@@ -821,7 +1518,7 @@ func renderSvg(fig: Figure) -> str {
             boxW = min(46.0, (pw / float(max(1, nb))) * 0.42)
             for i in range(nb) {
                 bx = fig.boxes[i]
-                cx = ml + ((float(i) - xLo) / (xHi - xLo)) * pw
+                cx = xBase + float(i) * invXSpan
                 yLoW = mt + ph - ((bx.whiskerLo - yLo) / (yHi - yLo)) * ph
                 yQ1 = mt + ph - ((bx.q1 - yLo) / (yHi - yLo)) * ph
                 yMed = mt + ph - ((bx.median - yLo) / (yHi - yLo)) * ph
@@ -841,7 +1538,7 @@ func renderSvg(fig: Figure) -> str {
                 }
             }
         } else if s.kind == KIND_VIOLIN {
-            cx = ml + ((float(si) - xLo) / (xHi - xLo)) * pw
+            cx = xBase + float(si) * invXSpan
             maxW = min(44.0, (pw / float(max(1, len(fig.series)))) * 0.34)
             dMax = 1e-9
             for k in range(len(s.ys)) { if s.ys[k] > dMax { dMax = s.ys[k] } }
@@ -850,13 +1547,18 @@ func renderSvg(fig: Figure) -> str {
                 py = mt + ph - ((s.xs[k] - yLo) / (yHi - yLo)) * ph
                 dx = (s.ys[k] / dMax) * maxW
                 if k > 0 { pts.append(" ") }
-                pts.append(svgNum(cx + dx) + "," + svgNum(py))
+                svgAppendNum(pts, cx + dx)
+                pts.appendByte(44)
+                svgAppendNum(pts, py)
             }
             k = len(s.xs) - 1
             while k >= 0 {
                 py = mt + ph - ((s.xs[k] - yLo) / (yHi - yLo)) * ph
                 dx = (s.ys[k] / dMax) * maxW
-                pts.append(" " + svgNum(cx - dx) + "," + svgNum(py))
+                pts.appendByte(32)
+                svgAppendNum(pts, cx - dx)
+                pts.appendByte(44)
+                svgAppendNum(pts, py)
                 k -= 1
             }
             medStr = ""
@@ -875,13 +1577,15 @@ func renderSvg(fig: Figure) -> str {
         } else if s.kind == KIND_ERRORBAR {
             pts = StrBuf()
             for i in range(len(s.ys)) {
-                px = ml + ((s.xs[i] - xLo) / (xHi - xLo)) * pw
-                py = mt + ph - ((s.ys[i] - yLo) / (yHi - yLo)) * ph
+                px = xBase + s.xs[i] * invXSpan
+                py = yBase - s.ys[i] * invY
                 ev = s.extraA[i]
-                pyLo = mt + ph - ((s.ys[i] - ev - yLo) / (yHi - yLo)) * ph
-                pyHi = mt + ph - ((s.ys[i] + ev - yLo) / (yHi - yLo)) * ph
-                if i > 0 { pts.append(" ") }
-                pts.append(svgNum(px) + "," + svgNum(py))
+                pyLo = yBase - (s.ys[i] - ev) * invY
+                pyHi = yBase - (s.ys[i] + ev) * invY
+                if i > 0 { pts.appendByte(32) }
+                svgAppendNum(pts, px)
+                pts.appendByte(44)
+                svgAppendNum(pts, py)
                 tip = plotFormatTick(s.ys[i]) + " +/- " + plotFormatTick(ev)
                 errSvg = "<line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(pyHi) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(pyLo) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\" />\n"
                 errSvg = errSvg + "<line x1=\"" + svgNum(px - 4.5) + "\" y1=\"" + svgNum(pyHi) + "\" x2=\"" + svgNum(px + 4.5) + "\" y2=\"" + svgNum(pyHi) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\" stroke-linecap=\"round\" />\n"
@@ -894,15 +1598,15 @@ func renderSvg(fig: Figure) -> str {
             n = len(s.ys)
             cw = min(18.0, (pw / float(max(1, n))) * 0.56)
             for i in range(n) {
-                cx = ml + ((float(i) - xLo) / (xHi - xLo)) * pw
+                cx = xBase + float(i) * invXSpan
                 op = s.extraA[i]
                 hi = s.extraB[i]
                 lo = s.extraC[i]
                 cl = s.ys[i]
-                yHiP = mt + ph - ((hi - yLo) / (yHi - yLo)) * ph
-                yLoP = mt + ph - ((lo - yLo) / (yHi - yLo)) * ph
-                yOp = mt + ph - ((op - yLo) / (yHi - yLo)) * ph
-                yCl = mt + ph - ((cl - yLo) / (yHi - yLo)) * ph
+                yHiP = yBase - hi * invY
+                yLoP = yBase - lo * invY
+                yOp = yBase - op * invY
+                yCl = yBase - cl * invY
                 col = th.positive
                 if cl < op { col = th.negative }
                 topB = yCl
@@ -910,7 +1614,7 @@ func renderSvg(fig: Figure) -> str {
                 if yOp < yCl { topB = yOp; botB = yCl }
                 bh = max(2.0, botB - topB)
                 lbl = str(i)
-                if i < len(fig.categories) { lbl = fig.categories[i] }
+                if i < nFigCats { lbl = fig.categories[i] }
                 tip = "O:" + plotFormatTick(op) + " H:" + plotFormatTick(hi) + " L:" + plotFormatTick(lo) + " C:" + plotFormatTick(cl)
                 sb.append("<line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yHiP) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yLoP) + "\" stroke=\"" + col + "\" stroke-width=\"1.5\" />\n")
                 sb.append("<rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(tip) + "\" x=\"" + svgNum(cx - cw * 0.5) + "\" y=\"" + svgNum(topB) + "\" width=\"" + svgNum(cw) + "\" height=\"" + svgNum(bh) + "\" rx=\"2\" fill=\"" + col + "\"><title>" + svgEscape(lbl + " " + tip) + "</title></rect>\n")
@@ -919,9 +1623,19 @@ func renderSvg(fig: Figure) -> str {
         sb.append("</g>\n")
     }
 
-    # Subtle peak value callout for grouped vertical bar charts
-    if hasPeakBar && peakBarY > mt + 14.0 {
-        sb.append("<text class=\"up-focal-lbl\" x=\"" + svgNum(peakBarX) + "\" y=\"" + svgNum(peakBarY - 7.0) + "\" text-anchor=\"middle\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"700\">" + svgEscape(plotFormatTick(peakBarVal)) + "</text>\n")
+    # Subtle peak value callout for grouped vertical bar charts (when full value labels are off)
+    if !fig.showValueLabels && hasPeakBar && peakBarY > mt + 14.0 {
+        sb.append("<text class=\"up-focal-lbl\" x=\"")
+        svgAppendNum(sb, peakBarX)
+        sb.append("\" y=\"")
+        svgAppendNum(sb, peakBarY - 7.0)
+        sb.append("\" text-anchor=\"middle\" fill=\"")
+        sb.append(th.fg)
+        sb.append("\" font-family=\"")
+        sb.append(th.monoFamily)
+        sb.append("\" font-size=\"10.5\" font-weight=\"700\">")
+        svgAppendTick(sb, peakBarVal)
+        sb.append("</text>\n")
     }
 
     # User-authored custom marks
@@ -978,11 +1692,27 @@ func renderSvg(fig: Figure) -> str {
                 } else if firstKind == KIND_HIST && s.kind == KIND_LINE {
                     swFill = th.fg
                 }
-                legSvg = "<g class=\"up-legend-item\" data-series-idx=\"" + str(idx) + "\" style=\"cursor:pointer\">\n"
-                legSvg = legSvg + "<rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 8.5) + "\" width=\"9\" height=\"9\" rx=\"2\" fill=\"" + swFill + "\" stroke=\"" + swStroke + "\" stroke-width=\"1\" />\n"
-                legSvg = legSvg + "<text x=\"" + svgNum(lx + 14.0) + "\" y=\"" + svgNum(ly) + "\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(s.label) + "</text>\n"
-                legSvg = legSvg + "</g>\n"
-                sb.append(legSvg)
+                sb.append("<g class=\"up-legend-item\" data-series-idx=\"")
+                svgAppendInt(sb, idx)
+                sb.append("\" style=\"cursor:pointer\">\n<rect x=\"")
+                svgAppendNum(sb, lx)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, ly - 8.5)
+                sb.append("\" width=\"9\" height=\"9\" rx=\"2\" fill=\"")
+                sb.append(swFill)
+                sb.append("\" stroke=\"")
+                sb.append(swStroke)
+                sb.append("\" stroke-width=\"1\" />\n<text x=\"")
+                svgAppendNum(sb, lx + 14.0)
+                sb.append("\" y=\"")
+                svgAppendNum(sb, ly)
+                sb.append("\" fill=\"")
+                sb.append(th.fg)
+                sb.append("\" font-family=\"")
+                sb.append(th.monoFamily)
+                sb.append("\" font-size=\"11\">")
+                sb.append(svgEscape(s.label))
+                sb.append("</text>\n</g>\n")
                 lx -= 12.0
             }
             idx -= 1
@@ -990,21 +1720,53 @@ func renderSvg(fig: Figure) -> str {
     }
 
     sb.append("</svg>\n")
+}
+
+## Render any Figure into a standalone, self-contained flat vector SVG string aligned with wrapup and blog.sungmin.me aesthetics.
+##
+## @param fig Configured Figure instance.
+## @return Complete SVG XML markup.
+func renderSvg(fig: Figure) -> str {
+    sb = StrBuf()
+    renderSvgInto(fig, sb)
     return sb.str()
 }
 
-## Render a multi-panel Subplots grid into a single self-contained SVG document.
+## Render a multi-panel Subplots grid into a single self-contained SVG document via direct streaming.
 ##
 ## @param sp Configured Subplots container.
 ## @return Combined SVG markup.
 func renderSubplotsSvg(sp: Subplots) -> str {
     th = sp.theme
     sb = StrBuf()
-    sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + str(sp.width) + " " + str(sp.height) + "\" width=\"" + str(sp.width) + "\" height=\"" + str(sp.height) + "\" role=\"img\" aria-label=\"" + svgEscape(sp.title) + "\">\n")
-    sb.append("<rect width=\"" + str(sp.width) + "\" height=\"" + str(sp.height) + "\" rx=\"12\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
+    sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 ")
+    svgAppendInt(sb, sp.width)
+    sb.appendByte(32)
+    svgAppendInt(sb, sp.height)
+    sb.append("\" width=\"")
+    svgAppendInt(sb, sp.width)
+    sb.append("\" height=\"")
+    svgAppendInt(sb, sp.height)
+    sb.append("\" role=\"img\" aria-label=\"")
+    sb.append(svgEscape(sp.title))
+    sb.append("\">\n<rect width=\"")
+    svgAppendInt(sb, sp.width)
+    sb.append("\" height=\"")
+    svgAppendInt(sb, sp.height)
+    sb.append("\" rx=\"12\" fill=\"")
+    sb.append(th.bg)
+    sb.append("\" stroke=\"")
+    sb.append(th.border)
+    sb.append("\" stroke-width=\"1\" />\n")
     topOff = 18.0
     if len(sp.title) > 0 {
-        sb.append("<text x=\"24\" y=\"36\" fill=\"" + th.fg + "\" font-family=\"" + th.fontFamily + "\" font-size=\"16\" font-weight=\"600\" letter-spacing=\"-0.02em\">" + svgEscape(sp.title) + "</text>\n")
+        sb.append("<text x=\"24\" y=\"36\" fill=\"")
+        sb.append(th.fg)
+        sb.append("\" font-family=\"")
+        sb.append(th.fontFamily)
+        sb.append("\" font-size=\"16\" font-weight=\"600\" letter-spacing=\"-0.02em\">")
+        sb.append(svgEscape(sp.title))
+        sb.append("</text>\n")
         topOff = 54.0
     }
     gap = 16.0
@@ -1019,9 +1781,18 @@ func renderSubplotsSvg(sp: Subplots) -> str {
         panel = sp.panels[i]
         sx = cellW / float(max(1, panel.width))
         sy = cellH / float(max(1, panel.height))
-        inner = renderSvg(panel)
-        sb.append("<g class=\"up-subplot-panel\" data-panel=\"" + str(i) + "\" transform=\"translate(" + svgNum(px) + "," + svgNum(py) + ") scale(" + formatFloat(sx, 3) + "," + formatFloat(sy, 3) + ")\">\n")
-        sb.append(inner)
+        sb.append("<g class=\"up-subplot-panel\" data-panel=\"")
+        svgAppendInt(sb, i)
+        sb.append("\" transform=\"translate(")
+        svgAppendNum(sb, px)
+        sb.appendByte(44)
+        svgAppendNum(sb, py)
+        sb.append(") scale(")
+        sb.append(formatFloat(sx, 3))
+        sb.appendByte(44)
+        sb.append(formatFloat(sy, 3))
+        sb.append(")\">\n")
+        renderSvgInto(panel, sb)
         sb.append("</g>\n")
     }
     sb.append("</svg>\n")

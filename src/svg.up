@@ -1,4 +1,4 @@
-# up.plot: Publication-grade vector SVG renderer for all 24 chart geometries, dual axes, smooth splines, subplots, and custom marks
+# up.plot: Publication-grade vector SVG renderer for all 25 chart geometries (including styled data tables), dual axes, smooth splines, subplots, and custom marks
 
 import math
 import theme
@@ -332,6 +332,7 @@ func renderSvg(fig: Figure) -> str {
     if firstKind == KIND_WORLDMAP { renderSvgWorldMap(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_STOCK { renderSvgStock(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_GAUGE { renderSvgGauge(fig, sb); sb.append("</svg>\n"); return sb.str() }
+    if firstKind == KIND_TABLE { renderSvgTable(fig, sb); sb.append("</svg>\n"); return sb.str() }
 
     # Detect dual-axis combo series
     hasRightAxis = false
@@ -477,7 +478,8 @@ func renderSvg(fig: Figure) -> str {
     # Subtle invisible plot metadata anchor for interactive crosshair
     sb.append("<rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"none\" />\n")
 
-    # Delicate horizontal hairline gridlines and left Y ticks
+    # Matplotlib-inspired clean left Y spine + hairline gridlines and outward ticks
+    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
     for ti in range(len(yt.ticks)) {
         tv = yt.ticks[ti]
         frac = (tv - yLo) / (yHi - yLo)
@@ -489,18 +491,21 @@ func renderSvg(fig: Figure) -> str {
             if fig.showGrid {
                 sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\" stroke-dasharray=\"2 3\" />\n")
             }
-            sb.append("<text x=\"" + svgNum(ml - 12.0) + "\" y=\"" + svgNum(py + 4.0) + "\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
+            sb.append("<line x1=\"" + svgNum(ml - 4.0) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
+            sb.append("<text x=\"" + svgNum(ml - 10.0) + "\" y=\"" + svgNum(py + 4.0) + "\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
         }
     }
 
-    # Right Y ticks for dual-axis combo charts
+    # Right Y spine & ticks for dual-axis combo charts
     if hasRightAxis {
+        sb.append("<line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
         for ti in range(len(ryt.ticks)) {
             tv = ryt.ticks[ti]
             frac = (tv - ryt.minVal) / (ryt.maxVal - ryt.minVal)
             py = mt + ph - frac * ph
             if py >= mt - 1.0 && py <= mt + ph + 1.0 {
-                sb.append("<text x=\"" + svgNum(ml + pw + 12.0) + "\" y=\"" + svgNum(py + 4.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
+                sb.append("<line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw + 4.0) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
+                sb.append("<text x=\"" + svgNum(ml + pw + 10.0) + "\" y=\"" + svgNum(py + 4.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
             }
         }
     }
@@ -659,6 +664,7 @@ func renderSvg(fig: Figure) -> str {
                 py = mt + ph - ((s.ys[i] - curYLo) / (curYHi - curYLo)) * ph
                 tip = "x=" + plotFormatTick(xv) + ", y=" + plotFormatTick(s.ys[i]) + ", size=" + plotFormatTick(sv)
                 sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(plotFormatTick(xv)) + "\" data-value=\"" + svgEscape(tip) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + svgNum(rPx) + "\" fill=\"" + s.color + "\" fill-opacity=\"" + formatFloat(s.opacity, 2) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"><title>" + svgEscape(s.label + ": " + tip) + "</title></circle>\n")
+                sb.append("<circle cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"2.2\" fill=\"" + s.color + "\" style=\"pointer-events:none\" />\n")
             }
         } else if s.kind == KIND_BAR {
             n = len(s.ys)

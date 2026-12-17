@@ -1,79 +1,268 @@
-# User Guide
+# Cookbook & Step-by-Step Guide
 
-This guide walks through creating publication-grade visualizations across all 24 built-in chart geometries in `up.plot`, combining layers into dual-axis combos and multi-panel dashboards, and displaying interactive figures in browsers, `upnote`, and `upterm`.
+Every chart in `up.plot` follows the same 3-step fluent pattern:
 
-## Choosing a Chart Geometry (24 Built-In Geometries)
+1. **Create a canvas**: `figure()` (default `820x460`) or `figureSize(w, h)`
+2. **Configure & add layers**: `.setTitle(...)`, `.setTheme(...)`, `.addLine(...)` / `.addBar(...)` / `.addTable(...)` / etc.
+3. **Export or display**: `saveSvg(...)`, `savePng(...)`, `saveEmbed(...)`, `saveHtml(...)`, or `show(fig)`
 
-| Family | Methods | Best Used For |
-| --- | --- | --- |
-| Trends & Combos | `addLine`, `addDashedLine`, `addArea`, `addRightLine`, `addReferenceLine` | Time series, smooth splines (`setSmooth`), moving averages, dual-axis combos |
-| Categorical & Rankings | `addBar`, `addStackedBar`, `addHorizontalBar`, `addRange` | Category comparisons, stacked compositions, latency rankings, p10–p99 dumbbell spreads |
-| Distributions | `addHistogram`, `addKde`, `addBox`, `addViolin`, `addErrorBar` | Latency tails, Silverman KDE density curves, Tukey quartiles, mirrored violins, confidence intervals |
-| Relationships & Topologies | `addScatter`, `addBubble`, `addHeatmap`, `addGraph`, `addTree` | Correlation matrices, 3-variable bubble frontiers, directed DAGs, hierarchical node-link trees |
-| Financial & Part-to-Whole | `addCandlestick`, `addStock`, `addWaterfall`, `addPie`, `addFunnel`, `addTreemap` | OHLC price + volume, cashflow bridges, conversion funnels, donut KPIs, balanced treemaps |
-| Spatial, Polar & KPI | `addRadar`, `addWorldMap`, `addGauge` | Multi-axis scorecards, regional world choropleths, SLA semi-circular radial gauges |
+Try all 10 live interactive demos in your browser at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
 
-## Visual Gallery Across Advanced Chart Families
+---
 
-### Bubble Frontier & Diverging Correlation Heatmap
+## 1. Line, Area & Dual-Axis Combo
 
-| Inference Efficiency Bubble Frontier | Telemetry Correlation Matrix |
+Combine an area trend, a dashed moving average, a secondary right Y axis (`addRightLine`), a horizontal threshold (`addReferenceLine`), and a peak callout (`addAnnotation`). Passing `""` as the color argument auto-picks the next design-system palette color.
+
+<p align="center">
+  <img src="./assets/chart_line_dark.webp#gh-dark-mode-only" width="680" alt="Dual-axis smooth area combo" />
+  <img src="./assets/chart_line_light.webp#gh-light-mode-only" width="680" alt="Dual-axis smooth area combo" />
+</p>
+
+```up
+import up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    actual = [42.0, 49.0, 54.0, 63.0, 76.0, 82.0, 91.0, 98.0]
+    ema = [42.0, 44.8, 48.5, 54.3, 62.9, 70.6, 78.7, 86.4]
+    rate = [2.1, 2.4, 2.6, 3.0, 3.4, 3.6, 3.9, 4.3]
+
+    fig = figure()
+        .setTitle("Monthly Throughput and Conversion")
+        .setXLabel("Month")
+        .setYLabel("Jobs (k)")
+        .setRightYLabel("Rate (%)")
+        .setTheme(themeDark())
+        .setSmooth(true)                         # smooth cubic Bezier curves
+        .setPoints(true)                         # haloed dots on every point
+        .addArea("Actual", xs, actual, "")
+        .addDashedLine("EMA", xs, ema, "")
+        .addRightLine("Rate", xs, rate, "")      # uses right Y axis
+        .addReferenceLine(80.0, "Target 80k", "")
+        .addAnnotation(8.0, 98.0, "98k peak")
+
+    saveSvg("combo.svg", fig)
+    print(show(fig))
+}
+```
+
+---
+
+## 2. Grouped, Stacked & Horizontal Bars
+
+Call `addBar` multiple times with shared categories for grouped comparisons, `addStackedBar` for compositions, or `addHorizontalBar` for rankings.
+
+<p align="center">
+  <img src="./assets/chart_bar_dark.webp#gh-dark-mode-only" width="680" alt="Grouped vertical bar chart" />
+  <img src="./assets/chart_bar_light.webp#gh-light-mode-only" width="680" alt="Grouped vertical bar chart" />
+</p>
+
+```up
+import up.plot
+
+func main() {
+    quarters = ["Q1", "Q2", "Q3", "Q4"]
+    fig = figure()
+        .setTitle("Quarterly Pipeline Throughput")
+        .setXLabel("Quarter")
+        .setYLabel("Jobs (k)")
+        .setTheme(themeDark())
+        .addBar("Core", quarters, [42.0, 56.0, 68.0, 84.0], "")
+        .addBar("Edge", quarters, [28.0, 39.0, 51.0, 66.0], "")
+        .addBar("Batch", quarters, [19.0, 24.0, 29.0, 35.0], "")
+
+    saveSvg("bars.svg", fig)
+}
+```
+
+---
+
+## 3. Scatter, Bubble Frontier & Diverging Heatmap
+
+Use `addBubble(label, xs, ys, sizes, color)` to map a third numeric dimension to circle area, and `addHeatmap(rowLabels, colLabels, flatMatrix)` with `setColormap("diverging")` for correlation or confusion matrices.
+
+| Bubble Frontier (`addBubble`) | Diverging Heatmap (`addHeatmap`) |
 | :---: | :---: |
-| <img src="./assets/chart_bubble_dark.svg#gh-dark-mode-only" width="400" alt="Bubble efficiency frontier" /><img src="./assets/chart_bubble_light.svg#gh-light-mode-only" width="400" alt="Bubble efficiency frontier" /> | <img src="./assets/chart_heatmap_dark.svg#gh-dark-mode-only" width="400" alt="Diverging correlation heatmap" /><img src="./assets/chart_heatmap_light.svg#gh-light-mode-only" width="400" alt="Diverging correlation heatmap" /> |
+| <img src="./assets/chart_bubble_dark.webp#gh-dark-mode-only" width="400" alt="Bubble frontier" /><img src="./assets/chart_bubble_light.webp#gh-light-mode-only" width="400" alt="Bubble frontier" /> | <img src="./assets/chart_heatmap_dark.webp#gh-dark-mode-only" width="400" alt="Diverging heatmap" /><img src="./assets/chart_heatmap_light.webp#gh-light-mode-only" width="400" alt="Diverging heatmap" /> |
 
-### Conversion Funnel & Tail Latency Range (Dumbbell)
+```up
+# Bubble: (x = latency, y = quality score, sizes = model parameters)
+bubbleFig = figure()
+    .setTitle("Inference Efficiency Frontier")
+    .setXLabel("Latency (ms)")
+    .setYLabel("Score")
+    .addBubble("Native up", [4.2, 7.8, 12.4, 18.0], [82.0, 88.5, 93.2, 96.4], [18.0, 42.0, 78.0, 124.0], "")
+    .addBubble("Runtime B", [9.5, 15.2, 22.8, 31.0], [76.0, 83.0, 89.4, 93.8], [32.0, 64.0, 110.0, 160.0], "")
 
-| Developer Activation Funnel | Service Tail Latency Spread (p10–p99) |
-| :---: | :---: |
-| <img src="./assets/chart_funnel_dark.svg#gh-dark-mode-only" width="400" alt="Conversion funnel" /><img src="./assets/chart_funnel_light.svg#gh-light-mode-only" width="400" alt="Conversion funnel" /> | <img src="./assets/chart_range_dark.svg#gh-dark-mode-only" width="400" alt="Latency range dumbbell" /><img src="./assets/chart_range_light.svg#gh-light-mode-only" width="400" alt="Latency range dumbbell" /> |
+# Heatmap: row-major flat values; contrastTextColor picks readable cell ink automatically
+labels = ["Latency", "CPU", "Memory", "Cache"]
+matrix = [1.0, 0.76, 0.42, -0.68,  0.76, 1.0, 0.54, -0.49,  0.42, 0.54, 1.0, -0.22,  -0.68, -0.49, -0.22, 1.0]
+heatFig = figure()
+    .setTitle("Telemetry Correlation Matrix")
+    .setColormap("diverging")
+    .setCellLabels(true)
+    .addHeatmap(labels, labels, matrix)
+```
 
-### Hierarchical Tree, Balanced Treemap & Directed Network Graph
+---
 
-| Hierarchical Node-Link Tree | Weight-Balanced Treemap |
-| :---: | :---: |
-| <img src="./assets/chart_tree_dark.svg#gh-dark-mode-only" width="400" alt="Hierarchical tree" /><img src="./assets/chart_tree_light.svg#gh-light-mode-only" width="400" alt="Hierarchical tree" /> | <img src="./assets/chart_treemap_dark.svg#gh-dark-mode-only" width="400" alt="Balanced treemap" /><img src="./assets/chart_treemap_light.svg#gh-light-mode-only" width="400" alt="Balanced treemap" /> |
+## 4. Executive Conversion Funnel
 
-| Directed Execution DAG Graph | Quarterly Cashflow Waterfall |
-| :---: | :---: |
-| <img src="./assets/chart_graph_dark.svg#gh-dark-mode-only" width="400" alt="Directed network graph" /><img src="./assets/chart_graph_light.svg#gh-light-mode-only" width="400" alt="Directed network graph" /> | <img src="./assets/chart_waterfall_dark.svg#gh-dark-mode-only" width="400" alt="Cashflow waterfall" /><img src="./assets/chart_waterfall_light.svg#gh-light-mode-only" width="400" alt="Cashflow waterfall" /> |
+`addFunnel(stages, values)` renders stage columns with top KPI totals, smooth cubic-Bezier flow ribbons, step-to-step conversion pills, and drop-off percentages. (Automatically switches to aligned horizontal bars when `len(stages) > 6`.)
 
-### Equity Stock + Volume, World Map, Radar & Violin Distributions
-
-| Equity OHLC and Volume | Global Edge Node World Map |
-| :---: | :---: |
-| <img src="./assets/chart_candle_dark.svg#gh-dark-mode-only" width="400" alt="Stock OHLC and volume" /><img src="./assets/chart_candle_light.svg#gh-light-mode-only" width="400" alt="Stock OHLC and volume" /> | <img src="./assets/chart_world_dark.svg#gh-dark-mode-only" width="400" alt="World choropleth map" /><img src="./assets/chart_world_light.svg#gh-light-mode-only" width="400" alt="World choropleth map" /> |
-
-| Multi-Series Polar Radar | Mirrored Violin Distribution |
-| :---: | :---: |
-| <img src="./assets/chart_radar_dark.svg#gh-dark-mode-only" width="400" alt="Polar radar chart" /><img src="./assets/chart_radar_light.svg#gh-light-mode-only" width="400" alt="Polar radar chart" /> | <img src="./assets/chart_violin_dark.svg#gh-dark-mode-only" width="400" alt="Violin distribution chart" /><img src="./assets/chart_violin_light.svg#gh-light-mode-only" width="400" alt="Violin distribution chart" /> |
-
-## Interactive Display with `show()`, Web Embeds, and `upnote`
-
-Call `show(fig)` to adapt automatically to your runtime environment:
-
-1. **Inside `upnote` (`UPNOTE_SESSION=1`)**: `show(fig)` emits `UPNOTE_MIME:application/vnd.up.plot+json:...` carrying the vector SVG, self-contained `embedHtml` interactive viewer, and structured series coordinates.
-2. **Inside `upterm` (`TERM_PROGRAM=upterm`)**: `show(fig)` emits an `OSC 7770` rich protocol sequence for inline vector rendering inside the terminal pane.
-3. **In CLI or web workflows**: `show(fig)` saves a standalone interactive HTML viewer with hover inspection across all 24 chart types, vertical crosshair snapping, razor-sharp SVG `viewBox` wheel zoom & drag pan, clickable legend series toggles, animation replay, and 1-click SVG/PNG download.
+<p align="center">
+  <img src="./assets/chart_funnel_dark.webp#gh-dark-mode-only" width="680" alt="Executive conversion funnel" />
+  <img src="./assets/chart_funnel_light.webp#gh-light-mode-only" width="680" alt="Executive conversion funnel" />
+</p>
 
 ```up
 import up.plot
 
 func main() {
     fig = figure()
-        .setTitle("Architecture Tree")
+        .setTitle("Developer Activation Funnel")
+        .setSubtitle("Stage retention, smooth conversion flow, and step-to-step drop-off")
         .setTheme(themeDark())
-        .setAnimated(true)
-        .addTree(
-            ["up.plot", "theme", "svg", "export", "palettes", "embed"],
-            [-1, 0, 0, 0, 1, 3],
-            [100.0, 24.0, 48.0, 28.0, 12.0, 28.0]
+        .addFunnel(
+            ["Landing", "CLI Install", "First Build", "Embed", "Weekly Active"],
+            [12400.0, 6820.0, 4390.0, 2610.0, 1580.0]
         )
 
-    saveSvg("tree.svg", fig)
-    saveEmbed("tree_embed.html", fig)
-    saveHtml("tree.html", fig)
-    print(show(fig))
+    saveSvg("funnel.svg", fig)
 }
 ```
 
-For full palette token tables, colormaps, and step-by-step custom chart recipes (`CustomMark` + `Subplots`), see [docs/CUSTOMIZATION.md](./CUSTOMIZATION.md).
+---
+
+## 5. Styled Data Tables (`addTable`)
+
+Render structured metrics tables directly as vector SVG, PNG, interactive embeds, or panels inside `Subplots`. Columns auto-size, numeric cells right-align in `Roboto Mono`, and signed `+` / `-` deltas automatically inherit semantic gain/loss colors.
+
+<p align="center">
+  <img src="./assets/chart_table_dark.webp#gh-dark-mode-only" width="680" alt="Styled data table" />
+  <img src="./assets/chart_table_light.webp#gh-light-mode-only" width="680" alt="Styled data table" />
+</p>
+
+```up
+import up.plot
+
+func main() {
+    fig = figureSize(820, 340)
+        .setTitle("Regional Telemetry Summary")
+        .setSubtitle("Tabular numerals and semantic QoQ deltas")
+        .setTheme(themeDark())
+        .addTable(
+            ["Region", "Requests", "P95 Latency", "Availability", "QoQ Delta"],
+            [
+                ["North America", "4.82M", "11.4 ms", "99.98%", "+14.2%"],
+                ["Europe",        "3.41M", "13.8 ms", "99.95%", "+9.6%"],
+                ["Asia Pacific",  "5.19M", "10.2 ms", "99.99%", "+21.8%"],
+                ["South America", "1.14M", "19.5 ms", "99.87%", "-2.1%"],
+                ["Oceania",       "0.78M", "14.1 ms", "99.94%", "+6.4%"]
+            ]
+        )
+
+    saveSvg("table.svg", fig)
+}
+```
+
+---
+
+## 6. Precision Robinson World Map (`addWorldMap`)
+
+`addWorldMap(regionCodes, values)` renders Natural Earth–grade multi-polygon continents and major islands on a curved Robinson projection with ocean graticule, region value pills, and a continuous gradient colorbar. Supported region codes: `"NA"`, `"SA"`, `"EU"`, `"AF"`, `"AS"`, `"OC"`.
+
+<p align="center">
+  <img src="./assets/chart_world_dark.webp#gh-dark-mode-only" width="680" alt="Robinson world choropleth map" />
+  <img src="./assets/chart_world_light.webp#gh-light-mode-only" width="680" alt="Robinson world choropleth map" />
+</p>
+
+```up
+import up.plot
+
+func main() {
+    fig = figure()
+        .setTitle("Global Edge Node Distribution")
+        .setTheme(themeDark())
+        .setColormap("cobalt")           # or "emerald", "amber", "diverging", "ink"
+        .addWorldMap(
+            ["NA", "SA", "EU", "AF", "AS", "OC"],
+            [88.0, 34.0, 76.0, 22.0, 92.0, 48.0]
+        )
+
+    saveSvg("world.svg", fig)
+}
+```
+
+---
+
+## 7. Financial Stock + Volume & Cashflow Waterfall
+
+Use `addStock(ticker, opens, highs, lows, closes, volumes)` for a dual-pane OHLC candlestick + volume chart with a live last-close price badge, and `addWaterfall(labels, deltas)` for cumulative bridges.
+
+| Stock OHLC + Volume (`addStock`) | Margin Waterfall (`addWaterfall`) |
+| :---: | :---: |
+| <img src="./assets/chart_candle_dark.webp#gh-dark-mode-only" width="400" alt="Stock OHLC and volume" /><img src="./assets/chart_candle_light.webp#gh-light-mode-only" width="400" alt="Stock OHLC and volume" /> | <img src="./assets/chart_waterfall_dark.webp#gh-dark-mode-only" width="400" alt="Margin waterfall" /><img src="./assets/chart_waterfall_light.webp#gh-light-mode-only" width="400" alt="Margin waterfall" /> |
+
+```up
+stockFig = figure()
+    .setTitle("Equity OHLC and Volume")
+    .setCategories(["M01", "M02", "M03", "M04"])
+    .addStock("UPX", [102.0, 106.0, 104.5, 108.0], [108.0, 109.0, 110.0, 114.5],
+                     [100.5, 103.0, 103.0, 106.5], [106.0, 104.5, 108.0, 112.0],
+                     [1400.0, 1120.0, 1650.0, 2100.0])
+
+bridgeFig = figure()
+    .setTitle("Quarterly Operating Margin Bridge")
+    .addWaterfall(["Q1 Base", "New ARR", "Expansion", "Infra", "Churn", "Q2 Net"],
+                  [120.0, 48.0, 22.0, -19.0, -14.0, 157.0])
+```
+
+---
+
+## 8. Distributions, Range, Radar, Tree, Graph & Treemap
+
+| Latency Range (`addRange`) | Polar Radar (`addRadar`) |
+| :---: | :---: |
+| <img src="./assets/chart_range_dark.webp#gh-dark-mode-only" width="400" alt="Latency range" /><img src="./assets/chart_range_light.webp#gh-light-mode-only" width="400" alt="Latency range" /> | <img src="./assets/chart_radar_dark.webp#gh-dark-mode-only" width="400" alt="Polar radar" /><img src="./assets/chart_radar_light.webp#gh-light-mode-only" width="400" alt="Polar radar" /> |
+
+| Hierarchical Tree (`addTree`) | Directed Graph (`addGraph`) |
+| :---: | :---: |
+| <img src="./assets/chart_tree_dark.webp#gh-dark-mode-only" width="400" alt="Hierarchical tree" /><img src="./assets/chart_tree_light.webp#gh-light-mode-only" width="400" alt="Hierarchical tree" /> | <img src="./assets/chart_graph_dark.webp#gh-dark-mode-only" width="400" alt="Directed graph" /><img src="./assets/chart_graph_light.webp#gh-light-mode-only" width="400" alt="Directed graph" /> |
+
+| Balanced Treemap (`addTreemap`) | Mirrored Violin (`addViolin`) |
+| :---: | :---: |
+| <img src="./assets/chart_treemap_dark.webp#gh-dark-mode-only" width="400" alt="Balanced treemap" /><img src="./assets/chart_treemap_light.webp#gh-light-mode-only" width="400" alt="Balanced treemap" /> | <img src="./assets/chart_violin_dark.webp#gh-dark-mode-only" width="400" alt="Violin distribution" /><img src="./assets/chart_violin_light.webp#gh-light-mode-only" width="400" alt="Violin distribution" /> |
+
+```up
+# Range (dumbbell): low & high arrays per category
+rangeFig = figure().setXLabel("Latency (ms)").addRange("p10-p99", ["API", "DB", "Cache"], [4.2, 6.4, 0.8], [18.6, 26.8, 3.6], "")
+
+# Radar: shared perimeter axes
+radarFig = figure().addRadar("Native up", ["Speed", "Memory", "Startup", "Safety", "DX"], [94.0, 96.0, 98.0, 95.0, 88.0], "")
+
+# Tree: parent index per node (-1 = root)
+treeFig = figure().addTree(["up.plot", "theme", "svg", "export"], [-1, 0, 0, 0], [100.0, 20.0, 48.0, 32.0])
+
+# Graph: normalized [0, 1] node coords + directed edge index lists
+graphFig = figure().addGraph(["Ingest", "Train", "Export"], [0.1, 0.5, 0.9], [0.5, 0.5, 0.5], [0.0, 1.0], [1.0, 2.0])
+
+# Treemap, Histogram + KDE, Boxplot, Violin, Pie/Donut, Gauge
+treemapFig = figure().addTreemap(["Core", "SVG", "PNG", "Themes"], [44.0, 26.0, 14.0, 16.0])
+histFig = figure().setSmooth(true).addHistogram("Samples", vals, 8, true, "").addKde("KDE", vals, 48, "")
+gaugeFig = figure().addGauge("Uptime %", 99.4, 95.0, 100.0, 99.0)
+```
+
+---
+
+## 9. Interactive `show()`, Web Embeds, `upnote` & `upterm`
+
+| Function | What it does |
+| --- | --- |
+| `show(fig)` | Auto-adapts: emits `upnote` MIME JSON when `UPNOTE_SESSION=1`, `upterm` OSC 7770 when `TERM_PROGRAM=upterm`, or writes a standalone interactive HTML viewer |
+| `renderEmbed(fig)` / `saveEmbed(path, fig)` | Self-contained drop-in HTML widget with hover tooltips across all 25 chart types, crosshair snapping, SVG `viewBox` zoom & drag pan, clickable legend toggles, animation replay, and SVG/2x PNG download |
+| `saveHtml(path, fig)` / `saveSubplotsHtml(path, sp)` | Full responsive HTML document ready for browser sharing |
+| `renderTerminal(fig, mode)` | Explicit terminal output (`"auto"`, `"upterm"`, `"kitty"`, `"braille"`) |
+
+For theme tokens, colormaps, `CustomMark` authoring, and `Subplots` dashboards, see [docs/CUSTOMIZATION.md](./CUSTOMIZATION.md).

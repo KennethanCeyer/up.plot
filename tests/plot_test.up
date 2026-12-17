@@ -242,9 +242,13 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
     assert(sStock.contains("VOL"))
     assert(sStock.contains("105.5"))
 
-    # Funnel, Range, Radar, Treemap, Tree, Graph, Waterfall, WorldMap, Gauge
+    # Funnel (column flow + >6 horizontal fallback), Range, Radar, Treemap, Tree, Graph, Waterfall, WorldMap, Gauge, Table
     fFunnel = figure().setTitle("Signup Funnel").setAnimated(true).addFunnel(["Visit", "Trial", "Active", "Paid"], [1000.0, 420.0, 185.0, 68.0])
-    assert(renderSvg(fFunnel).contains("42.0%"))
+    sFun = renderSvg(fFunnel)
+    assert(sFun.contains("42.0%"))
+    assert(sFun.contains("upFunnelGrad"))
+    fFunLong = figure().setTitle("Long Funnel").addFunnel(["S1", "S2", "S3", "S4", "S5", "S6", "S7"], [100.0, 80.0, 64.0, 50.0, 38.0, 26.0, 18.0])
+    assert(renderSvg(fFunLong).contains("80.0%"))
 
     fRange = figure().setTitle("Latency Range").setXLabel("ms").addRange("p10-p99", ["API", "DB", "Cache"], [4.0, 8.0, 0.5], [22.0, 41.0, 3.2], "")
     assert(renderSvg(fRange).contains("<circle"))
@@ -271,12 +275,28 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
     fWorld = figure().setTitle("Regional Usage").addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [82.0, 34.0, 74.0, 28.0, 91.0, 46.0])
     sWorld = renderSvg(fWorld)
     assert(sWorld.contains("upMapGrad"))
+    assert(sWorld.contains("Robinson Projection"))
     assert(sWorld.contains("EU"))
 
     fGauge = figure().setTitle("Availability").addGauge("Uptime %", 99.4, 95.0, 100.0, 99.0)
     sGauge = renderSvg(fGauge)
     assert(sGauge.contains("99.4"))
     assert(sGauge.contains("Uptime %"))
+
+    fTable = figureSize(820, 320).setTitle("Regional Telemetry Table").addTable(
+        ["Region", "Requests", "P95", "Delta"],
+        [
+            ["North America", "4.82M", "11.4 ms", "+14.2%"],
+            ["Europe", "3.41M", "13.8 ms", "+9.6%"],
+            ["South America", "1.14M", "19.5 ms", "-2.1%"]
+        ]
+    )
+    sTable = renderSvg(fTable)
+    assert(sTable.contains("NORTH AMERICA") || sTable.contains("North America"))
+    assert(sTable.contains("+14.2%"))
+    assert(sTable.contains("-2.1%"))
+    assert(sTable.contains(themeDark().positive))
+    assert(sTable.contains(themeDark().negative))
 
     # Multi-panel Subplots grid
     sp = subplots(1, 2, 900, 360).setTitle("Dashboard").setTheme(themeDark()).addPanel(fLine).addPanel(fGauge)

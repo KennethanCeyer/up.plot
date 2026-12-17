@@ -75,6 +75,9 @@ const KIND_TREE: int = 22
 ## Chart geometry kind: radial semi-circular KPI gauge.
 const KIND_GAUGE: int = 23
 
+## Chart geometry kind: publication-grade styled data table.
+const KIND_TABLE: int = 24
+
 ## Custom mark primitive kind: rectangle.
 const MARK_RECT: int = 0
 
@@ -185,6 +188,7 @@ class PlotSeries {
     extraC: List<float>
     extraD: List<float>
     categories: List<str>
+    tableCells: List<str>
     rows: int
     cols: int
     color: str
@@ -211,6 +215,7 @@ class PlotSeries {
         this.extraC = List<float>()
         this.extraD = List<float>()
         this.categories = List<str>()
+        this.tableCells = List<str>()
         this.rows = 0
         this.cols = 0
         this.color = color
@@ -222,7 +227,7 @@ class PlotSeries {
     }
 }
 
-## Top-level visualization Figure supporting 24 chart geometries, dual axes, smooth curves, animations, custom marks, and exporters.
+## Top-level visualization Figure supporting 25 chart geometries, dual axes, smooth curves, animations, custom marks, tables, and exporters.
 class Figure {
     width: int
     height: int
@@ -836,6 +841,31 @@ class Figure {
     ## @return This Figure for chaining.
     func addGauge(label: str, value: float, minVal: float, maxVal: float, target: float) -> Figure {
         s = PlotSeries(KIND_GAUGE, label, [minVal, maxVal, target], [value], this.theme.seriesColor(1))
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a publication-grade styled data table with smart numeric alignment and semantic delta coloring.
+    ##
+    ## @param headers Ordered column header strings.
+    ## @param rows Two-dimensional list of cell text strings (each row corresponds to headers).
+    ## @return This Figure for chaining.
+    func addTable(headers: List<str>, rows: List<List<str>>) -> Figure {
+        this.categories = headers
+        s = PlotSeries(KIND_TABLE, "Table", List<float>(), List<float>(), this.theme.seriesColor(0))
+        s.categories = headers
+        s.cols = len(headers)
+        s.rows = len(rows)
+        for r in range(len(rows)) {
+            row = rows[r]
+            for c in range(s.cols) {
+                if c < len(row) {
+                    s.tableCells.push(row[c])
+                } else {
+                    s.tableCells.push("")
+                }
+            }
+        }
         this.series.push(s)
         return this
     }

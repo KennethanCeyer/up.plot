@@ -146,7 +146,7 @@ func plotSeriesDataJson(fig: Figure) -> str {
 
 ## Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks.
 ##
-## Supports vector viewBox zoom and drag pan, mark hover inspection across all 24 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
+## Supports vector viewBox zoom and drag pan, mark hover inspection across all 25 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
 ##
 ## @param fig Figure to embed.
 ## @return Embeddable HTML fragment string (zero external dependencies).

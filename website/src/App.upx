@@ -38,20 +38,20 @@ const ECOSYSTEM = [
 
 const HIGHLIGHTS = [
     {
-        "title": "24 Chart Geometries",
-        "desc": "Line/Spline, Area, Scatter, Bubble, Bar, Stacked/Horizontal Bar, Histogram, KDE, Box, Violin, Heatmap, Pie/Donut, ErrorBar, Stock + Volume, Funnel, Range, Radar, Treemap, Hierarchical Tree, Network Graph, Waterfall, World Map, and Radial Gauge."
+        "title": "25 Chart & Table Geometries",
+        "desc": "Line/Spline, Area, Bar, Stacked/Horizontal Bar, Scatter, Bubble, Histogram, KDE, Box, Violin, Heatmap, Pie/Donut, ErrorBar, Stock + Volume, Executive Flow Funnel, Range, Radar, Treemap, Tree, Graph, Waterfall, Robinson World Map, Gauge, and Styled Data Tables."
     },
     {
-        "title": "wrapup Design-System Themes",
-        "desc": "Flat monochrome & crisp Swiss/Editorial Light/Dark themes locked to wrapup v0.2.4 tokens, 5 calibrated multi-stop colormaps, WCAG auto-contrast labels, smooth Bezier curves, and normalized CustomMark authoring."
+        "title": "Matplotlib & C3.js Precision",
+        "desc": "Clean axis spines and outward ticks, smooth Catmull-Rom curves, Natural Earth Robinson world coastlines, WCAG auto-contrast labels, and wrapup v0.2.4 Light/Dark/Editorial/Monochrome tokens."
     },
     {
-        "title": "Interactive show(), Web Embed & upnote",
-        "desc": "Zero-dependency interactive embeds with vector viewBox zoom/pan, hover inspection across all 24 chart types, crosshair readout, legend series toggling, animation replay, upnote MIME embeds, and upterm OSC 7770."
+        "title": "Interactive show(), Web & upnote",
+        "desc": "Zero-dependency interactive embeds with vector viewBox zoom/pan, hover tooltips across all 25 types, crosshair readout, legend series toggles, animation replay, upnote MIME embeds, and upterm OSC 7770."
     },
     {
-        "title": "Pure-up SVG, PNG & Subplots",
-        "desc": "Self-contained vector SVG with choreographed CSS animations, pure-up RGBA PNG rasterization, and synchronized multi-panel Subplots dashboards with zero C dependencies."
+        "title": "Native Speed, 0-Byte Leaks",
+        "desc": "Compiled via LLVM 18 with pure-up SVG/PNG export, zero C dependencies, verified 0-byte memory leaks, 98.6% test coverage, and 100% docstring coverage."
     }
 ]
 
@@ -61,14 +61,14 @@ func main() {
     fig = figure()
         .setTitle("Monthly Throughput and Conversion")
         .setTheme(themeDark())
-        .setSmooth(true)
-        .setPoints(true)
-        .setAnimated(true)
+        .setSmooth(true).setPoints(true)
         .addArea("Actual", xs, actual, "")
         .addDashedLine("EMA", xs, ema, "")
         .addRightLine("Rate", xs, rate, "")
         .addReferenceLine(80.0, "Target 80k", "")
-    saveEmbed("throughput_embed.html", fig)
+
+    saveSvg("chart.svg", fig)
+    saveEmbed("embed.html", fig)
     print(show(fig))
 }`
 
@@ -102,36 +102,53 @@ func main() {
     saveSubplotsHtml("dashboard.html", grid)
 }`
 
+const TABLE_CODE = `import up.plot
+
+func main() {
+    fig = figureSize(820, 340)
+        .setTitle("Regional Telemetry Summary")
+        .setTheme(themeDark())
+        .addTable(
+            ["Region", "Requests", "P95 Latency", "Availability", "QoQ Delta"],
+            [
+                ["North America", "4.82M", "11.4 ms", "99.98%", "+14.2%"],
+                ["Europe",        "3.41M", "13.8 ms", "99.95%", "+9.6%"],
+                ["South America", "1.14M", "19.5 ms", "99.87%", "-2.1%"]
+            ]
+        )
+    saveSvg("table.svg", fig)
+}`
+
 const ASSETS = [
-    { "title": "Dual-Axis Smooth Area & Conversion Combo", "base": "chart_line" },
-    { "title": "Inference Efficiency Bubble Frontier", "base": "chart_bubble" },
-    { "title": "Diverging Correlation Heatmap", "base": "chart_heatmap" },
-    { "title": "Equity Stock OHLC and Volume", "base": "chart_candle" },
-    { "title": "Polar Radar Profile", "base": "chart_radar" },
-    { "title": "Multi-Polygon World Choropleth Map", "base": "chart_world" },
-    { "title": "Developer Activation Funnel", "base": "chart_funnel" },
-    { "title": "Service Tail Latency Range (p10-p99)", "base": "chart_range" },
-    { "title": "Hierarchical Node-Link Tree", "base": "chart_tree" },
-    { "title": "Weight-Balanced Treemap", "base": "chart_treemap" },
-    { "title": "Directed Execution Network Graph", "base": "chart_graph" },
-    { "title": "Quarterly Operating Margin Waterfall", "base": "chart_waterfall" }
+    { "title": "Dual-Axis Smooth Area Combo", "call": "addArea + addRightLine", "base": "chart_line", "demo": "combo" },
+    { "title": "Executive Conversion Funnel", "call": "addFunnel(stages, values)", "base": "chart_funnel", "demo": "funnel" },
+    { "title": "Robinson World Choropleth Map", "call": "addWorldMap(codes, values)", "base": "chart_world", "demo": "world" },
+    { "title": "Styled Native Data Table", "call": "addTable(headers, rows)", "base": "chart_table", "demo": "table" },
+    { "title": "Grouped Multi-Series Bar", "call": "addBar(label, cats, vals)", "base": "chart_bar", "demo": "bar" },
+    { "title": "Inference Efficiency Bubble", "call": "addBubble(lbl, xs, ys, sz)", "base": "chart_bubble", "demo": "bubble" },
+    { "title": "Diverging Correlation Heatmap", "call": "addHeatmap(rows, cols, mat)", "base": "chart_heatmap", "demo": "heatmap" },
+    { "title": "Equity Stock OHLC & Volume", "call": "addStock(sym, o, h, l, c, v)", "base": "chart_candle", "demo": "stock" },
+    { "title": "Polar Radar Profile", "call": "addRadar(label, axes, vals)", "base": "chart_radar", "demo": "radar" },
+    { "title": "Tail Latency Range (p10-p99)", "call": "addRange(lbl, cats, lo, hi)", "base": "chart_range", "demo": "combo" },
+    { "title": "Hierarchical Node-Link Tree", "call": "addTree(labels, parents, v)", "base": "chart_tree", "demo": "combo" },
+    { "title": "Margin Bridge Waterfall", "call": "addWaterfall(labels, deltas)", "base": "chart_waterfall", "demo": "combo" }
 ]
 
 const THEME_ROWS = [
-    { fn: "themeDark()", bg: "#000000", fg: "#ffffff", gain: "#34d399 / #fb7185", style: "Default dark wrapup tokens + crisp modern accents" },
-    { fn: "themeLight()", bg: "#ffffff", fg: "#101216", gain: "#059669 / #e11d48", style: "Default light wrapup tokens + Swiss cobalt accents" },
+    { fn: "themeDark()", bg: "#000000", fg: "#ffffff", gain: "#34d399 / #fb7185", style: "Default wrapup dark tokens + crisp accents" },
+    { fn: "themeLight()", bg: "#ffffff", fg: "#101216", gain: "#059669 / #e11d48", style: "Default wrapup light tokens + Swiss accents" },
     { fn: "themeMonochromeDark()", bg: "#000000", fg: "#ffffff", gain: "#ffffff / #71717a", style: "Pure grayscale luminance hierarchy" },
-    { fn: "themeMonochromeLight()", bg: "#ffffff", fg: "#101216", gain: "#101216 / #71717a", style: "Pure ink-to-zinc tonal steps for print" },
-    { fn: "themeEditorialDark()", bg: "#09090b", fg: "#fafafa", gain: "#4ade80 / #f87171", style: "Zinc dark canvas + indigo/teal mineral accents" },
-    { fn: "themeEditorialLight()", bg: "#fcfcfb", fg: "#111317", gain: "#15803d / #dc2626", style: "Warm paper canvas + editorial mineral accents" }
+    { fn: "themeMonochromeLight()", bg: "#ffffff", fg: "#101216", gain: "#101216 / #71717a", style: "Print-ready ink-to-zinc tonal steps" },
+    { fn: "themeEditorialDark()", bg: "#09090b", fg: "#fafafa", gain: "#4ade80 / #f87171", style: "Zinc dark canvas + indigo/teal accents" },
+    { fn: "themeEditorialLight()", bg: "#fcfcfb", fg: "#111317", gain: "#15803d / #dc2626", style: "Warm paper canvas + editorial pigments" }
 ]
 
 const MARK_ROWS = [
-    { method: "addCustomRect(x, y, w, h, fill, stroke)", space: "Normalized [0, 1]", desc: "Rounded bands, progress bars, Gantt bars, swatch grids" },
+    { method: "addCustomRect(x, y, w, h, fill, stroke)", space: "Normalized [0, 1]", desc: "Progress bands, Gantt bars, KPI meters, swatch grids" },
     { method: "addCustomCircle(cx, cy, r, fill, stroke)", space: "Normalized [0, 1]", desc: "Milestone rings, custom scatter nodes, status dots" },
-    { method: "addCustomLine(x1, y1, x2, y2, stroke, w)", space: "Normalized [0, 1]", desc: "Target ticks, slope connectors, reference hairlines" },
+    { method: "addCustomLine(x1, y1, x2, y2, stroke, w)", space: "Normalized [0, 1]", desc: "Target ticks, slope connectors, hairlines" },
     { method: "addCustomPath(pathD, fill, stroke, w)", space: "Canvas pixels", desc: "Arbitrary Bezier ribbons, arcs, silhouettes" },
-    { method: "addCustomText(x, y, text, color)", space: "Normalized [0, 1]", desc: "Tabular value readouts, callouts, axis annotations" }
+    { method: "addCustomText(x, y, text, color)", space: "Normalized [0, 1]", desc: "Tabular readouts, callouts, axis annotations" }
 ]
 
 export func getRouteMeta(route) {
@@ -140,21 +157,22 @@ export func getRouteMeta(route) {
         return { path: "/reference", title: "API Reference | up.plot", description: "Complete 100% docstring API reference for up.plot." }
     }
     if p === "/playground" {
-        return { path: "/playground", title: "Interactive Studio | up.plot", description: "Interactive up.plot chart studio with live hover inspection, themes, and animations." }
+        return { path: "/playground", title: "Interactive Studio | up.plot", description: "Try 10 live interactive up.plot charts with step-by-step usage guides, hover inspection, themes, and animations." }
     }
     if p === "/guide" {
-        return { path: "/guide", title: "Themes & Custom Charts Guide | up.plot", description: "Design-system color tokens, colormaps, interactive embeds, and step-by-step CustomMark chart recipes." }
+        return { path: "/guide", title: "Cookbook & Custom Charts Guide | up.plot", description: "Step-by-step chart recipes, theme tokens, styled data tables, CustomMark primitives, and Subplots dashboards." }
     }
     if p === "/benchmarks" {
         return { path: "/benchmarks", title: "GCP n2-standard-8 Benchmarks | up.plot", description: "Fair head-to-head plotting benchmarks comparing up.plot (-O3) against Rust plotters, Matplotlib, Seaborn, and Plotly + Kaleido on GCP n2-standard-8." }
     }
-    return { path: "/", title: "up.plot | Native Data Visualization for up", description: "Native data visualization for up with 24 chart geometries, wrapup design-system themes, interactive embeds, and pure-up PNG." }
+    return { path: "/", title: "up.plot | Native Data Visualization for up", description: "Native data visualization for up with 25 chart & table geometries, wrapup design-system themes, interactive embeds, and pure-up PNG." }
 }
 
 export func App({ initialPath = "/" }) {
     const [route, setRoute] = useState(normalizePath(initialPath))
     const [theme, setTheme] = useState("dark")
     const [query, setQuery] = useState("")
+    const [demoChart, setDemoChart] = useState("combo")
 
     useEffect(() => {
         const t = resolveInitialTheme("up-plot-theme", "dark")
@@ -174,6 +192,11 @@ export func App({ initialPath = "/" }) {
         setRoute(p)
     }
 
+    const openDemo = (chartId) => {
+        setDemoChart(chartId)
+        navigate("/playground")
+    }
+
     const onToggleTheme = () => {
         const next = toggleThemeValue(theme)
         setTheme(next)
@@ -183,9 +206,9 @@ export func App({ initialPath = "/" }) {
 
     const navItems = [
         { label: "Overview", href: "/", active: route === "/" },
-        { label: "Playground", href: "/playground", active: route === "/playground" },
-        { label: "Benchmarks", href: "/benchmarks", active: route === "/benchmarks" },
+        { label: "Live Demos", href: "/playground", active: route === "/playground" },
         { label: "Guide", href: "/guide", active: route === "/guide" },
+        { label: "Benchmarks", href: "/benchmarks", active: route === "/benchmarks" },
         { label: "Reference", href: "/reference", active: route === "/reference" }
     ]
 
@@ -224,19 +247,19 @@ export func App({ initialPath = "/" }) {
                     </section>
                 ) : route === "/playground" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Interactive Chart Studio</h1>
-                        <p className="sec-sub">Switch chart geometries, design-system palettes, smooth splines, hover readouts, and replay entrance animations live.</p>
-                        <InteractiveWorkspace theme={theme} />
+                        <h1>Interactive Live Studio (10 Chart Families)</h1>
+                        <p className="sec-sub">Explore every chart live, inspect exact values on hover, sort table rows, toggle legend series, switch wrapup themes, and copy runnable up snippets.</p>
+                        <InteractiveWorkspace key={demoChart} theme={theme} initialChart={demoChart} />
                     </section>
                 ) : route === "/benchmarks" ? (
                     <BenchmarksPage theme={theme} />
                 ) : route === "/guide" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Themes, Palettes & Custom Chart Authoring Guide</h1>
-                        <p className="sec-sub">Everything you need to customize design-system tokens, configure interactive embeds, and author brand-new reusable charts with CustomMark and Subplots.</p>
+                        <h1>Cookbook, Themes &amp; Custom Chart Authoring</h1>
+                        <p className="sec-sub">Concise, copy-paste recipes for themes, styled tables, custom marks, and multi-panel dashboards.</p>
 
                         <div className="guide-block">
-                            <h2>1. Design-System Palettes and Calibrated Colormaps</h2>
+                            <h2>1. Design-System Palettes and Colormaps</h2>
                             <p className="sec-sub">Built natively on wrapup v0.2.4 tokens with WCAG automatic text contrast.</p>
                             <img className="guide-img" src={`/assets/custom_palettes_${suffix}.svg`} alt="Design-system color palettes and colormaps" />
                             <table className="nb-tbl">
@@ -256,10 +279,19 @@ export func App({ initialPath = "/" }) {
                         </div>
 
                         <div className="guide-block">
-                            <h2>2. CustomMark Primitives Reference</h2>
-                            <p className="sec-sub">Compose custom domain charts in normalized [0, 1] plot space so resizing scales automatically.</p>
+                            <h2>2. Recipe: Styled Data Tables (addTable)</h2>
+                            <p className="sec-sub">Render structured metrics directly as vector SVG, PNG, interactive embeds, or Subplots panels with automatic tabular alignment and semantic +/- deltas.</p>
+                            <img className="guide-img" src={`/assets/chart_table_${suffix}.webp`} alt="Styled data table recipe" />
+                            <pre className="code-card"><code>{highlightCode(TABLE_CODE, "up")}</code></pre>
+                        </div>
+
+                        <div className="guide-block">
+                            <h2>3. Recipe: Custom KPI Bullet Chart (CustomMark)</h2>
+                            <p className="sec-sub">Author custom domain visualizations in normalized [0, 1] plot space so resizing scales every mark automatically.</p>
+                            <img className="guide-img" src={`/assets/custom_bullet_${suffix}.webp`} alt="Custom KPI bullet chart recipe" />
+                            <pre className="code-card"><code>{highlightCode(CUSTOM_BULLET_CODE, "up")}</code></pre>
                             <table className="nb-tbl">
-                                <thead><tr><th>Method</th><th>Coordinates</th><th>Use Cases</th></tr></thead>
+                                <thead><tr><th>Primitive</th><th>Coordinates</th><th>Common Uses</th></tr></thead>
                                 <tbody>
                                     {MARK_ROWS.map((r) => (
                                         <tr key={r.method}>
@@ -272,17 +304,10 @@ export func App({ initialPath = "/" }) {
                             </table>
                         </div>
 
-                        <div className="guide-block">
-                            <h2>3. Recipe: Reusable KPI Bullet Chart</h2>
-                            <p className="sec-sub">Rendered natively by up.plot from a 10-line helper function accepting any PlotTheme.</p>
-                            <img className="guide-img" src={`/assets/custom_bullet_${suffix}.svg`} alt="Custom KPI bullet chart recipe" />
-                            <pre className="code-card"><code>{highlightCode(CUSTOM_BULLET_CODE, "up")}</code></pre>
-                        </div>
-
-                        <div className="guide-block">
+                        <div className="guide-block" style={{ marginBottom: 0 }}>
                             <h2>4. Recipe: Multi-Panel Executive Dashboard (Subplots)</h2>
-                            <p className="sec-sub">Compose independent Figures and custom charts into a synchronized SVG or interactive HTML page.</p>
-                            <img className="guide-img" src={`/assets/custom_dashboard_${suffix}.svg`} alt="Multi-panel Subplots executive dashboard" />
+                            <p className="sec-sub">Compose independent Figures, tables, and custom charts into a synchronized SVG or interactive HTML page.</p>
+                            <img className="guide-img" src={`/assets/custom_dashboard_${suffix}.webp`} alt="Multi-panel Subplots executive dashboard" />
                             <pre className="code-card"><code>{highlightCode(CUSTOM_DASH_CODE, "up")}</code></pre>
                         </div>
                     </section>
@@ -291,21 +316,27 @@ export func App({ initialPath = "/" }) {
                         <section className="hero">
                             <div>
                                 <h1>up.plot</h1>
-                                <p>Publication-grade SVG, pure-up PNG, interactive embeds for web & upnote, and 24 advanced chart geometries locked to the wrapup design system.</p>
+                                <p>Publication-grade SVG, pure-up PNG, interactive embeds for web &amp; upnote, styled data tables, and 25 chart geometries locked to the wrapup design system.</p>
                                 <div className="install-pill"><code>$ up pkg add up.plot</code></div>
                                 <div className="btn-row">
-                                    <a className="btn-primary" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Interactive Studio</a>
+                                    <a className="btn-primary" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Live Interactive Demos</a>
+                                    <a className="btn-ghost" href="/guide" onClick={(e) => { e.preventDefault(); navigate("/guide") }}>Cookbook &amp; Guide</a>
                                     <a className="btn-ghost" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks") }}>n2-standard-8 Benchmarks</a>
-                                    <a className="btn-ghost" href="/guide" onClick={(e) => { e.preventDefault(); navigate("/guide") }}>Custom Charts Guide</a>
-                                    <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API Reference ({REFERENCE_STATS.totalSymbols})</a>
+                                    <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API ({REFERENCE_STATS.totalSymbols})</a>
                                 </div>
                             </div>
                             <pre className="code-card"><code>{highlightCode(HERO_CODE, "up")}</code></pre>
                         </section>
 
                         <section className="sec">
+                            <h2>Try 10 Charts Live</h2>
+                            <p className="sec-sub">Hover marks, sort tables, toggle legend series, switch palettes, read parameter tips, and copy runnable up code.</p>
+                            <InteractiveWorkspace theme={theme} />
+                        </section>
+
+                        <section className="sec">
                             <h2>Capabilities</h2>
-                            <p className="sec-sub">Compiled natively with LLVM 18, verified with 0 byte memory leak checks, 98%+ test coverage, and 100% docstring coverage.</p>
+                            <p className="sec-sub">Compiled natively with LLVM 18, verified with 0-byte memory leaks, 98.6% line coverage, and 100% docstring coverage.</p>
                             <div className="grid-2">
                                 {HIGHLIGHTS.map((h) => (
                                     <div className="card" key={h.title}>
@@ -316,20 +347,20 @@ export func App({ initialPath = "/" }) {
                             </div>
                         </section>
 
-                        <section className="sec">
-                            <h2>Try It Live</h2>
-                            <p className="sec-sub">Inspect marks, toggle series, switch wrapup design-system palettes, and replay entrance animations.</p>
-                            <InteractiveWorkspace theme={theme} />
-                        </section>
-
                         <section className="sec" style={{ borderBottom: "none" }}>
-                            <h2>Native Rendered Gallery (12 Advanced Families)</h2>
-                            <p className="sec-sub">Every chart below is generated natively by up.plot in both Dark and Light design-system themes.</p>
+                            <h2>Animated Native Chart Gallery</h2>
+                            <p className="sec-sub">Every preview below is an animated WebP rendered directly from native up.plot SVG output in Dark and Light themes.</p>
                             <div className="grid-2">
                                 {ASSETS.map((a) => (
                                     <div className="card" key={a.base}>
-                                        <h3>{a.title}</h3>
-                                        <img className="chart-img" src={`/assets/${a.base}_${suffix}.svg`} alt={a.title} />
+                                        <div className="gallery-card-head">
+                                            <div>
+                                                <h3 style={{ marginBottom: "2px" }}>{a.title}</h3>
+                                                <code className="gallery-call">{a.call}</code>
+                                            </div>
+                                            <button type="button" className="studio-pill" onClick={() => openDemo(a.demo)}>Try live</button>
+                                        </div>
+                                        <img className="chart-img" src={`/assets/${a.base}_${suffix}.webp`} alt={a.title} />
                                     </div>
                                 ))}
                             </div>

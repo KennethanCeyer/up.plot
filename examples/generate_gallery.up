@@ -113,7 +113,7 @@ func makeRadar(th: PlotTheme) -> Figure {
 func makeWorld(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Global Edge Node Distribution")
-        .setSubtitle("Multi-polygon choropleth map with ocean graticule and cobalt ramp")
+        .setSubtitle("Robinson-projected Natural Earth choropleth with cobalt ramp")
         .setTheme(th)
         .setColormap("cobalt")
         .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [88.0, 34.0, 76.0, 22.0, 92.0, 48.0])
@@ -122,10 +122,39 @@ func makeWorld(th: PlotTheme) -> Figure {
 func makeFunnel(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Developer Activation Funnel")
-        .setSubtitle("Stage retention rates and step-to-step keep percentages")
+        .setSubtitle("Stage retention, smooth conversion flow, and step-to-step drop-off")
         .setTheme(th)
-        .setColormap("cobalt")
-        .addFunnel(["Landing Visit", "CLI Install", "First Build", "First Deploy", "Weekly Active"], [12400.0, 6820.0, 4390.0, 2610.0, 1580.0])
+        .addFunnel(["Landing", "CLI Install", "First Build", "Embed", "Weekly Active"], [12400.0, 6820.0, 4390.0, 2610.0, 1580.0])
+}
+
+func makeTable(th: PlotTheme) -> Figure {
+    return figureSize(820, 340)
+        .setTitle("Regional Telemetry Summary")
+        .setSubtitle("Native styled data table with tabular numerals and semantic QoQ deltas")
+        .setTheme(th)
+        .addTable(
+            ["Region", "Requests", "P95 Latency", "Availability", "QoQ Delta"],
+            [
+                ["North America", "4.82M", "11.4 ms", "99.98%", "+14.2%"],
+                ["Europe", "3.41M", "13.8 ms", "99.95%", "+9.6%"],
+                ["Asia Pacific", "5.19M", "10.2 ms", "99.99%", "+21.8%"],
+                ["South America", "1.14M", "19.5 ms", "99.87%", "-2.1%"],
+                ["Oceania", "0.78M", "14.1 ms", "99.94%", "+6.4%"]
+            ]
+        )
+}
+
+func makeBar(th: PlotTheme) -> Figure {
+    cats = ["Q1", "Q2", "Q3", "Q4"]
+    return figure()
+        .setTitle("Quarterly Pipeline Throughput")
+        .setSubtitle("Grouped multi-series vertical bars with Matplotlib-style spines and ticks")
+        .setXLabel("Quarter")
+        .setYLabel("Jobs (k)")
+        .setTheme(th)
+        .addBar("Core", cats, [42.0, 56.0, 68.0, 84.0], "")
+        .addBar("Edge", cats, [28.0, 39.0, 51.0, 66.0], "")
+        .addBar("Batch", cats, [19.0, 24.0, 29.0, 35.0], "")
 }
 
 func makeRange(th: PlotTheme) -> Figure {
@@ -291,9 +320,11 @@ func main() {
     savePair("chart_graph", makeGraph(themeDark()), makeGraph(themeLight()))
     savePair("chart_waterfall", makeWaterfall(themeDark()), makeWaterfall(themeLight()))
     savePair("chart_violin", makeViolin(themeDark()), makeViolin(themeLight()))
+    savePair("chart_table", makeTable(themeDark()), makeTable(themeLight()))
+    savePair("chart_bar", makeBar(themeDark()), makeBar(themeLight()))
     savePair("custom_palettes", makeCustomPalettes(themeDark()), makeCustomPalettes(themeLight()))
     savePair("custom_bullet", makeCustomBullet(themeDark()), makeCustomBullet(themeLight()))
     saveSubplotsPair("custom_dashboard", makeCustomDashboard(themeDark()), makeCustomDashboard(themeLight()))
     savePng("docs/assets/chart_line_preview.png", makeLine(themeDark()))
-    print("generated 34 gallery & custom-guide SVGs + PNG preview")
+    print("generated 38 gallery & custom-guide SVGs + PNG preview")
 }

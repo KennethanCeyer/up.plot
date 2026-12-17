@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 182 exported symbols across 8 modules.
+Complete API reference for `up.plot` covering 186 exported symbols across 8 modules.
 
 ## Modules
 
@@ -10,8 +10,8 @@ Complete API reference for `up.plot` covering 182 exported symbols across 8 modu
 | [Themes & Palettes](#theme) | `src/theme.up` | 21 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
 | [Scales & Statistics](#scale) | `src/scale.up` | 13 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
 | [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
-| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 97 | Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
-| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 14 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
+| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 99 | Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
+| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 16 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
 | [Vector SVG Renderer](#svg) | `src/svg.up` | 9 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
@@ -882,6 +882,14 @@ const KIND_GAUGE: int = 23
 
 Chart geometry kind: radial semi-circular KPI gauge.
 
+### `KIND_TABLE`
+
+```up
+const KIND_TABLE: int = 24
+```
+
+Chart geometry kind: publication-grade styled data table.
+
 ### `MARK_RECT`
 
 ```up
@@ -1038,6 +1046,7 @@ Fields:
 - `extraC: List<float>`
 - `extraD: List<float>`
 - `categories: List<str>`
+- `tableCells: List<str>`
 - `rows: int`
 - `cols: int`
 - `color: str`
@@ -1068,7 +1077,7 @@ Parameters:
 class Figure
 ```
 
-Top-level visualization Figure supporting 24 chart geometries, dual axes, smooth curves, animations, custom marks, and exporters.
+Top-level visualization Figure supporting 25 chart geometries, dual axes, smooth curves, animations, custom marks, tables, and exporters.
 
 Fields:
 - `width: int`
@@ -1743,6 +1752,20 @@ Parameters:
 
 Returns: This Figure for chaining.
 
+### `Figure.addTable`
+
+```up
+func Figure.addTable(headers: List<str>, rows: List<List<str>>) -> Figure
+```
+
+Add a publication-grade styled data table with smart numeric alignment and semantic delta coloring.
+
+Parameters:
+- `headers`: Ordered column header strings.
+- `rows`: Two-dimensional list of cell text strings (each row corresponds to headers).
+
+Returns: This Figure for chaining.
+
 ### `Figure.addAnnotation`
 
 ```up
@@ -1999,13 +2022,26 @@ Parameters:
 
 Returns: Compact coordinate string.
 
+### `advIsNumericCell`
+
+```up
+func advIsNumericCell(cell: str) -> bool
+```
+
+Check whether a table cell string represents a numeric, currency, latency, or signed delta value.
+
+Parameters:
+- `cell`: Trimmed cell text.
+
+Returns: True when the cell should be right-aligned in tabular monospace.
+
 ### `renderSvgFunnel`
 
 ```up
 func renderSvgFunnel(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a multi-stage conversion funnel Figure to SVG with retention badges and WCAG contrast labels.
+Render an executive conversion funnel Figure to SVG using sleek stage columns, smooth Bezier flow ribbons, and step conversion pills.
 
 Parameters:
 - `fig`: Figure containing a KIND_FUNNEL series.
@@ -2109,7 +2145,7 @@ Parameters:
 func renderSvgWorldMap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a detailed multi-polygon vector world region choropleth map Figure to SVG.
+Render a high-precision Robinson-projected vector world choropleth map Figure to SVG with Natural Earth coastline accuracy.
 
 Parameters:
 - `fig`: Figure containing a KIND_WORLDMAP series with codes NA, SA, EU, AF, AS, OC.
@@ -2133,10 +2169,22 @@ Parameters:
 func renderSvgGauge(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a radial semi-circular KPI gauge Figure to SVG.
+Render a radial semi-circular KPI gauge Figure to SVG (C3.js-inspired arc proportions).
 
 Parameters:
 - `fig`: Figure containing a KIND_GAUGE series.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgTable`
+
+```up
+func renderSvgTable(fig: Figure, sb: StrBuf) -> nil
+```
+
+Render a publication-grade styled data table Figure to SVG with smart alignment, zebra rows, and semantic delta tones.
+
+Parameters:
+- `fig`: Figure containing a KIND_TABLE series.
 - `sb`: Output SVG string buffer.
 
 ### `renderSvgCustomMarks`
@@ -2349,7 +2397,7 @@ Returns: JSON array string of series objects.
 func renderEmbed(fig: Figure) -> str
 ```
 
-Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks. Supports vector viewBox zoom and drag pan, mark hover inspection across all 24 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
+Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks. Supports vector viewBox zoom and drag pan, mark hover inspection across all 25 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
 
 Parameters:
 - `fig`: Figure to embed.

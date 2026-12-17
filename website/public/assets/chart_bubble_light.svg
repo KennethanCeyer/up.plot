@@ -4,14 +4,19 @@
 <text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Inference Efficiency Frontier</text>
 <text x="28" y="53" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Latency vs quality score sized by active parameter footprint</text>
 <rect class="up-plot-area" data-ml="68.0" data-mt="82.0" data-pw="722.0" data-ph="322.0" x="68.0" y="82.0" width="722.0" height="322.0" fill="none" />
+<line x1="68.0" y1="82.0" x2="68.0" y2="404.0" stroke="#d4d4d8" stroke-width="1" />
 <line x1="68.0" y1="404.0" x2="790.0" y2="404.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
-<text x="56.0" y="408.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">70</text>
+<line x1="64.0" y1="404.0" x2="68.0" y2="404.0" stroke="#d4d4d8" stroke-width="1" />
+<text x="58.0" y="408.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">70</text>
 <line x1="68.0" y1="296.7" x2="790.0" y2="296.7" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
-<text x="56.0" y="300.7" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">80</text>
+<line x1="64.0" y1="296.7" x2="68.0" y2="296.7" stroke="#d4d4d8" stroke-width="1" />
+<text x="58.0" y="300.7" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">80</text>
 <line x1="68.0" y1="189.3" x2="790.0" y2="189.3" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
-<text x="56.0" y="193.3" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">90</text>
+<line x1="64.0" y1="189.3" x2="68.0" y2="189.3" stroke="#d4d4d8" stroke-width="1" />
+<text x="58.0" y="193.3" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">90</text>
 <line x1="68.0" y1="82.0" x2="790.0" y2="82.0" stroke="#ececef" stroke-width="1" stroke-dasharray="2 3" />
-<text x="56.0" y="86.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100</text>
+<line x1="64.0" y1="82.0" x2="68.0" y2="82.0" stroke="#d4d4d8" stroke-width="1" />
+<text x="58.0" y="86.0" text-anchor="end" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100</text>
 <line x1="68.0" y1="404.0" x2="790.0" y2="404.0" stroke="#d4d4d8" stroke-width="1" />
 <line x1="68.0" y1="404.0" x2="68.0" y2="408.0" stroke="#d4d4d8" stroke-width="1" />
 <text x="68.0" y="426.0" text-anchor="middle" fill="#52525b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
@@ -28,15 +33,23 @@
 <text x="733.5" y="181.3" text-anchor="middle" fill="#059669" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">Quality Bar 90</text>
 <g data-series-group="0">
 <circle class="up-mark" data-series="Native up" data-label="4.2" data-value="x=4.2, y=82, size=18" cx="143.8" cy="275.2" r="14.4" fill="#101216" fill-opacity="0.34" stroke="#101216" stroke-width="1.8"><title>Native up: x=4.2, y=82, size=18</title></circle>
+<circle cx="143.8" cy="275.2" r="2.2" fill="#101216" style="pointer-events:none" />
 <circle class="up-mark" data-series="Native up" data-label="7.8" data-value="x=7.8, y=88.5, size=42" cx="208.8" cy="205.4" r="18.8" fill="#101216" fill-opacity="0.34" stroke="#101216" stroke-width="1.8"><title>Native up: x=7.8, y=88.5, size=42</title></circle>
+<circle cx="208.8" cy="205.4" r="2.2" fill="#101216" style="pointer-events:none" />
 <circle class="up-mark" data-series="Native up" data-label="12.4" data-value="x=12.4, y=93.2, size=78" cx="291.8" cy="155.0" r="23.4" fill="#101216" fill-opacity="0.34" stroke="#101216" stroke-width="1.8"><title>Native up: x=12.4, y=93.2, size=78</title></circle>
+<circle cx="291.8" cy="155.0" r="2.2" fill="#101216" style="pointer-events:none" />
 <circle class="up-mark" data-series="Native up" data-label="18" data-value="x=18, y=96.4, size=124" cx="392.9" cy="120.6" r="28.0" fill="#101216" fill-opacity="0.34" stroke="#101216" stroke-width="1.8"><title>Native up: x=18, y=96.4, size=124</title></circle>
+<circle cx="392.9" cy="120.6" r="2.2" fill="#101216" style="pointer-events:none" />
 </g>
 <g data-series-group="1">
 <circle class="up-mark" data-series="Runtime B" data-label="9.5" data-value="x=9.5, y=76, size=32" cx="239.5" cy="339.6" r="15.8" fill="#2563eb" fill-opacity="0.34" stroke="#2563eb" stroke-width="1.8"><title>Runtime B: x=9.5, y=76, size=32</title></circle>
+<circle cx="239.5" cy="339.6" r="2.2" fill="#2563eb" style="pointer-events:none" />
 <circle class="up-mark" data-series="Runtime B" data-label="15.2" data-value="x=15.2, y=83, size=64" cx="342.4" cy="264.5" r="19.9" fill="#2563eb" fill-opacity="0.34" stroke="#2563eb" stroke-width="1.8"><title>Runtime B: x=15.2, y=83, size=64</title></circle>
+<circle cx="342.4" cy="264.5" r="2.2" fill="#2563eb" style="pointer-events:none" />
 <circle class="up-mark" data-series="Runtime B" data-label="22.8" data-value="x=22.8, y=89.4, size=110" cx="479.5" cy="195.8" r="24.2" fill="#2563eb" fill-opacity="0.34" stroke="#2563eb" stroke-width="1.8"><title>Runtime B: x=22.8, y=89.4, size=110</title></circle>
+<circle cx="479.5" cy="195.8" r="2.2" fill="#2563eb" style="pointer-events:none" />
 <circle class="up-mark" data-series="Runtime B" data-label="31" data-value="x=31, y=93.8, size=160" cx="627.6" cy="148.5" r="28.0" fill="#2563eb" fill-opacity="0.34" stroke="#2563eb" stroke-width="1.8"><title>Runtime B: x=31, y=93.8, size=160</title></circle>
+<circle cx="627.6" cy="148.5" r="2.2" fill="#2563eb" style="pointer-events:none" />
 </g>
 <text x="429.0" y="446.0" text-anchor="middle" fill="#52525b" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Median Latency (ms)</text>
 <text x="18" y="243.0" text-anchor="middle" transform="rotate(-90 18 243.0)" fill="#52525b" font-family="'Gilroy', 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Benchmark Score</text>

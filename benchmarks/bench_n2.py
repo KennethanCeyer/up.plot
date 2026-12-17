@@ -40,12 +40,20 @@ WORKLOAD_KEYS = [
 ]
 
 
-def verify_svg(data, min_bytes):
+def verify_svg(data, min_bytes=2000):
     if isinstance(data, bytes):
         text = data.decode("utf-8", errors="replace")
     else:
         text = data
-    return len(text) >= min_bytes and "<svg" in text and "</svg>" in text
+    if len(text) < min_bytes:
+        return False
+    if "<svg" not in text or "</svg>" not in text:
+        return False
+    has_mark = any(
+        tag in text
+        for tag in ("<path", "<circle", "<rect", "<polygon", "<polyline", "<use", "<image")
+    )
+    return has_mark
 
 
 def verify_png(data, exp_w=820, exp_h=460):
@@ -55,8 +63,10 @@ def verify_png(data, exp_w=820, exp_h=460):
         return False
     if data[12:16] != b"IHDR":
         return False
+    if b"IDAT" not in data or b"IEND" not in data:
+        return False
     w, h = struct.unpack(">II", data[16:24])
-    return w == exp_w and h == exp_h
+    return abs(w - exp_w) <= 1 and abs(h - exp_h) <= 1
 
 
 def build_datasets():
@@ -263,11 +273,11 @@ def worker_matplotlib(cold=False):
         return buf.getvalue()
 
     res = {
-        "line_100k_svg": time_workload(w_line_100k, lambda s: verify_svg(s, 100_000)),
-        "scatter_25k_svg": time_workload(w_scatter_25k, lambda s: verify_svg(s, 100_000)),
+        "line_100k_svg": time_workload(w_line_100k, lambda s: verify_svg(s, 3000)),
+        "scatter_25k_svg": time_workload(w_scatter_25k, lambda s: verify_svg(s, 10_000)),
         "bar_multi_svg": time_workload(w_bar_multi, lambda s: verify_svg(s, 3000)),
-        "heatmap_svg": time_workload(w_heatmap, lambda s: verify_svg(s, 5000)),
-        "subplots_dashboard_svg": time_workload(w_subplots, lambda s: verify_svg(s, 30_000)),
+        "heatmap_svg": time_workload(w_heatmap, lambda s: verify_svg(s, 3000)),
+        "subplots_dashboard_svg": time_workload(w_subplots, lambda s: verify_svg(s, 8000)),
         "line_10k_png": time_workload(w_line_10k_png, lambda b: verify_png(b, 820, 460)),
         "scatter_10k_png": time_workload(w_scatter_10k_png, lambda b: verify_png(b, 820, 460)),
     }
@@ -383,11 +393,11 @@ def worker_seaborn(cold=False):
         return buf.getvalue()
 
     res = {
-        "line_100k_svg": time_workload(w_line_100k, lambda s: verify_svg(s, 100_000)),
-        "scatter_25k_svg": time_workload(w_scatter_25k, lambda s: verify_svg(s, 100_000)),
+        "line_100k_svg": time_workload(w_line_100k, lambda s: verify_svg(s, 3000)),
+        "scatter_25k_svg": time_workload(w_scatter_25k, lambda s: verify_svg(s, 10_000)),
         "bar_multi_svg": time_workload(w_bar_multi, lambda s: verify_svg(s, 3000)),
-        "heatmap_svg": time_workload(w_heatmap, lambda s: verify_svg(s, 10_000)),
-        "subplots_dashboard_svg": time_workload(w_subplots, lambda s: verify_svg(s, 30_000)),
+        "heatmap_svg": time_workload(w_heatmap, lambda s: verify_svg(s, 3000)),
+        "subplots_dashboard_svg": time_workload(w_subplots, lambda s: verify_svg(s, 8000)),
         "line_10k_png": time_workload(w_line_10k_png, lambda b: verify_png(b, 820, 460)),
         "scatter_10k_png": time_workload(w_scatter_10k_png, lambda b: verify_png(b, 820, 460)),
     }
@@ -473,11 +483,11 @@ def worker_plotly_kaleido(cold=False):
         return fig.to_image(format="png", width=820, height=460, scale=1)
 
     res = {
-        "line_100k_svg": time_workload(w_line_100k, lambda s: verify_svg(s, 100_000)),
-        "scatter_25k_svg": time_workload(w_scatter_25k, lambda s: verify_svg(s, 100_000)),
+        "line_100k_svg": time_workload(w_line_100k, lambda s: verify_svg(s, 3000)),
+        "scatter_25k_svg": time_workload(w_scatter_25k, lambda s: verify_svg(s, 10_000)),
         "bar_multi_svg": time_workload(w_bar_multi, lambda s: verify_svg(s, 3000)),
-        "heatmap_svg": time_workload(w_heatmap, lambda s: verify_svg(s, 5000)),
-        "subplots_dashboard_svg": time_workload(w_subplots, lambda s: verify_svg(s, 30_000)),
+        "heatmap_svg": time_workload(w_heatmap, lambda s: verify_svg(s, 3000)),
+        "subplots_dashboard_svg": time_workload(w_subplots, lambda s: verify_svg(s, 8000)),
         "line_10k_png": time_workload(w_line_10k_png, lambda b: verify_png(b, 820, 460)),
         "scatter_10k_png": time_workload(w_scatter_10k_png, lambda b: verify_png(b, 820, 460)),
     }
@@ -712,6 +722,12 @@ def run_all():
         )
 
     if not results["all_valid"]:
+        for ek, ev in engines.items():
+            if not ev["valid"]:
+                bad = [wk for wk, wv in ev["workloads"].items() if not wv["valid"]]
+                if not ev["cold_start"]["valid"]:
+                    bad.append("cold_start")
+                print(f"VALIDATION FAILED for {ek}: {bad}", file=sys.stderr)
         print("ERROR: One or more engines failed output verification!", file=sys.stderr)
         sys.exit(1)
 

@@ -1,10 +1,10 @@
 # up.plot: Specialized flat publication-grade SVG renderers for funnel, range, radar, treemap, tree, graph, waterfall, worldmap, stock, gauge, table, and custom marks
 
 import math
-import theme
-import scale
-import chart
-import world_data
+import { colormapColor, contrastTextColor } from theme
+import { computeLinearFit, computeNiceTicks, computeStatSummary, plotFormatTick } from scale
+import { Figure, MARK_CIRCLE, MARK_LINE, MARK_PATH, MARK_RECT, MARK_TEXT, ORIENT_HORIZONTAL, ORIENT_VERTICAL } from chart
+import { worldCountryCentersX, worldCountryCentersY, worldCountryIsos, worldCountryNames, worldCountryPaths, worldCountryRegions, worldGlobePath, worldMeridianPaths, worldParallelCoords } from world_data
 
 ## Escape XML special characters for safe SVG output.
 ##

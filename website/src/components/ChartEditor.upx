@@ -351,7 +351,11 @@ export func ChartEditor({ theme, initialType = "scatter", initialCode = "" }) {
                     ? `    print(show(fig))`
                     : `    saveSvg("${chartType}.svg", fig)`
 
-        const lines = ["import up.plot", "", "func main() {"]
+        const themeSym = themeFn.replace("()", "")
+        const figSym = (width === 820 && height === 460) ? "figure" : "figureSize"
+        const exportSym = exportMode === "embed" ? "saveEmbed" : exportMode === "png" ? "savePng" : exportMode === "show" ? "show" : "saveSvg"
+        const impSyms = [figSym, exportSym, themeSym].sort().join(", ")
+        const lines = [`import { ${impSyms} } from up.plot`, "", "func main() {"]
         const pushStatChains = () => {
             if cfg.statMin || cfg.statMax || cfg.statMean || cfg.statMedian {
                 lines.push(`        .setStatGuides(${cfg.statMin ? "true" : "false"}, ${cfg.statMax ? "true" : "false"}, ${cfg.statMean ? "true" : "false"}, ${cfg.statMedian ? "true" : "false"})`)

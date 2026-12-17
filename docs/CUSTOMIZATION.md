@@ -87,7 +87,7 @@ Pass `th: PlotTheme` into a plain `up` function so your custom chart automatical
 </p>
 
 ```up
-import up.plot
+import { Figure, PlotTheme, figureSize } from up.plot
 
 func bulletChart(title: str, actual: float, target: float, maxVal: float, th: PlotTheme) -> Figure {
     aFrac = actual / maxVal
@@ -115,7 +115,8 @@ Combine any built-in charts, tables, or custom charts into a single synchronized
 </p>
 
 ```up
-import up.plot
+import file
+import { renderSubplotsSvg, saveSubplotsHtml, subplots, themeDark } from up.plot
 
 func main() {
     th = themeDark()

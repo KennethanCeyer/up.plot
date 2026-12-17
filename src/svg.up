@@ -1,10 +1,10 @@
 # up.plot: Publication-grade flat vector SVG renderer for all 25 chart geometries, dual axes, smooth splines, subplots, and custom marks
 
 import math
-import theme
-import scale
-import chart
-import advanced
+import { colormapColor, contrastTextColor } from theme
+import { computeNiceTicks, plotFormatTick } from scale
+import { Figure, KIND_AREA, KIND_BAR, KIND_BOX, KIND_BUBBLE, KIND_CANDLE, KIND_DIFF, KIND_ERRORBAR, KIND_FUNNEL, KIND_GAUGE, KIND_GRAPH, KIND_HBAR, KIND_HEATMAP, KIND_HIST, KIND_LINE, KIND_PIE, KIND_RADAR, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, KIND_STOCK, KIND_TABLE, KIND_TREE, KIND_TREEMAP, KIND_VIOLIN, KIND_WATERFALL, KIND_WORLDMAP, ORIENT_HORIZONTAL, ORIENT_VERTICAL, Subplots } from chart
+import { renderSvgCustomMarks, renderSvgDiff, renderSvgFunnel, renderSvgGauge, renderSvgGraph, renderSvgRadar, renderSvgRange, renderSvgStatGuidesX, renderSvgStatGuidesY, renderSvgStock, renderSvgTable, renderSvgTree, renderSvgTreemap, renderSvgTrendline, renderSvgWaterfall, renderSvgWorldMap } from advanced
 
 ## Escape XML special characters for safe SVG text nodes and attributes.
 ##

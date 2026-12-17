@@ -42,7 +42,7 @@ up = "0.3.0"
 Chain `.setTitle()`, `.setTheme()`, and one or more `.add*()` layers, then export to SVG, PNG, interactive HTML embed, or live `show()`:
 
 ```up
-import up.plot
+import { figure, saveEmbed, savePng, saveSvg, show, themeDark } from up.plot
 
 func main() {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]

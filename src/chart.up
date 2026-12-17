@@ -1,7 +1,7 @@
 # up.plot: Grammar-of-Graphics Figure, PlotSeries, Subplots, and CustomMark builder API
 
-import theme
-import scale
+import { PlotTheme, themeDark } from theme
+import { BoxSummary, computeBoxStats, computeHistogram, computeKde } from scale
 
 ## Chart geometry kind: polyline or smooth spline.
 const KIND_LINE: int = 0

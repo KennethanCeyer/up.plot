@@ -2,7 +2,7 @@
 
 import bytes
 import compress
-import theme
+import { Rgba } from theme
 
 ## Encode arbitrary Bytes into standard RFC 4648 Base64 text (used by Kitty Graphics Protocol).
 ##

@@ -29,7 +29,7 @@ up pkg install`
                 body: "Build a scatter figure with statistical guides, trendlines, and flat dark theme tokens, then export to SVG or display inline.",
                 codeTitle: "quickstart.up",
                 codeLang: "up",
-                code: `import up.plot
+                code: `import { figure, saveSvg, show, themeDark } from up.plot
 
 func main() {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
@@ -61,7 +61,7 @@ func main() {
                 body: "Combine `addDiff`, `setHorizontal(true)` / `setVertical(true)`, and `setStatGuides(min, max, mean, median)` for latency and benchmark comparisons.",
                 codeTitle: "diff_stats.up",
                 codeLang: "up",
-                code: `import up.plot
+                code: `import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     cats = ["Parser", "Planner", "Cache", "Codec", "Vector"]
@@ -91,7 +91,7 @@ func main() {
                 body: "Embed telemetry tables directly into standalone SVG/PNG exports or multi-panel `Subplots` dashboards.",
                 codeTitle: "telemetry_table.up",
                 codeLang: "up",
-                code: `import up.plot
+                code: `import { figureSize, saveSvg, themeDark } from up.plot
 
 func main() {
     fig = figureSize(820, 340)

@@ -28,7 +28,7 @@ Any Cartesian chart (`addScatter`, `addLine`, `addArea`, `addBar`, `addStackedBa
 </p>
 
 ```up
-import up.plot
+import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]
@@ -56,7 +56,7 @@ func main() {
 </p>
 
 ```up
-import up.plot
+import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     cats = ["Parser", "Planner", "Cache", "Codec", "Vector"]
@@ -95,7 +95,7 @@ Combine an area trend, a dashed moving average, a secondary right Y axis (`addRi
 </p>
 
 ```up
-import up.plot
+import { figure, saveSvg, show, themeDark } from up.plot
 
 func main() {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
@@ -134,7 +134,7 @@ Call `addBar` multiple times with shared categories for grouped comparisons, `ad
 </p>
 
 ```up
-import up.plot
+import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     quarters = ["Q1", "Q2", "Q3", "Q4"]
@@ -192,7 +192,7 @@ heatFig = figure()
 </p>
 
 ```up
-import up.plot
+import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     fig = figure()
@@ -220,7 +220,7 @@ Render structured metrics tables directly as vector SVG, PNG, interactive embeds
 </p>
 
 ```up
-import up.plot
+import { figureSize, saveSvg, themeDark } from up.plot
 
 func main() {
     fig = figureSize(820, 340)
@@ -254,7 +254,7 @@ func main() {
 </p>
 
 ```up
-import up.plot
+import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     # Continent-level choropleth (or pass ISO-A2 country codes like ["US", "KR", "JP", "DE"])

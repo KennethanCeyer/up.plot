@@ -4,11 +4,10 @@ import file
 import os
 import path
 import bytes
-import theme
-import scale
-import raster
-import chart
-import svg
+import { hexToRgba } from theme
+import { RasterCanvas, encodeKittyGraphics, pngEncodeCanvas, renderBraillePlot } from raster
+import { Figure, KIND_BAR, KIND_BUBBLE, KIND_HIST, KIND_SCATTER, KIND_STACKED_BAR, Subplots } from chart
+import { renderSubplotsSvg, renderSvg, svgEscape } from svg
 
 ## Rasterize a Cartesian Figure onto an RGBA RasterCanvas and encode it as a pure-up PNG.
 ##

@@ -3,7 +3,7 @@
 import math
 import os
 import time
-import mod
+import { figureSize, renderPng, renderSubplotsSvg, renderSvg, subplots } from mod
 
 func sortFloats(vals: List<float>) -> List<float> {
     out = listFill(len(vals), 0.0)

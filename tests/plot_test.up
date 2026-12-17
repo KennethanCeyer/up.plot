@@ -4,7 +4,7 @@ import math
 import file
 import path
 import bytes
-import mod
+import { ORIENT_HORIZONTAL, colormapColor, computeBoxStats, computeHistogram, computeKde, computeLinearFit, computeNiceTicks, computeStatSummary, contrastTextColor, figure, figureSize, hexLuminance, hexToRgba, lerpHexColor, plotBase64Encode, plotFormatTick, renderPng, renderSubplotsSvg, renderSvg, renderTerminal, sampleColorRamp, saveEmbed, saveHtml, savePng, saveSubplotsHtml, saveSvg, show, subplots, themeCustom, themeDark, themeEditorialDark, themeEditorialLight, themeLight, themeMonochromeDark, themeMonochromeLight, themeWithPalette, toUpnotePlotJson, upPlotVersion } from mod
 
 test "theme, colormaps, contrast, scale, ticks, histogram, kde, and box statistics" {
     assertEq(upPlotVersion(), "0.2.0")

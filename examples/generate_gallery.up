@@ -2,7 +2,7 @@
 
 import file
 import path
-import mod
+import { Figure, PlotTheme, Subplots, colormapColor, figure, figureSize, renderSubplotsSvg, savePng, saveSvg, subplots, themeDark, themeLight } from mod
 
 func savePair(name: str, figDark: Figure, figLight: Figure) {
     saveSvg("docs/assets/" + name + "_dark.svg", figDark)

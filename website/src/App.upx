@@ -61,7 +61,7 @@ const HIGHLIGHTS = [
     }
 ]
 
-const HERO_CODE = `import up.plot
+const HERO_CODE = `import { figure, saveSvg, show, themeDark } from up.plot
 
 func main() {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
@@ -79,7 +79,7 @@ func main() {
     print(show(fig))
 }`
 
-const STAT_DIFF_CODE = `import up.plot
+const STAT_DIFF_CODE = `import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     cats = ["Parser", "Planner", "Cache", "Codec", "Vector"]
@@ -94,7 +94,7 @@ func main() {
     saveSvg("diff.svg", fig)
 }`
 
-const CUSTOM_BULLET_CODE = `import up.plot
+const CUSTOM_BULLET_CODE = `import { Figure, PlotTheme, figureSize } from up.plot
 
 func bulletChart(title: str, actual: float, target: float, maxVal: float, th: PlotTheme) -> Figure {
     aFrac = actual / maxVal
@@ -110,7 +110,7 @@ func bulletChart(title: str, actual: float, target: float, maxVal: float, th: Pl
         .addCustomText(0.02, 0.15, "Actual: " + formatFloat(actual, 1) + "%", th.fg)
 }`
 
-const CUSTOM_DASH_CODE = `import up.plot
+const CUSTOM_DASH_CODE = `import { saveSubplotsHtml, subplots, themeDark } from up.plot
 
 func main() {
     th = themeDark()
@@ -124,7 +124,7 @@ func main() {
     saveSubplotsHtml("dashboard.html", grid)
 }`
 
-const TABLE_CODE = `import up.plot
+const TABLE_CODE = `import { figureSize, saveSvg, themeDark } from up.plot
 
 func main() {
     fig = figureSize(820, 340)

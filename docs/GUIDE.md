@@ -6,7 +6,82 @@ Every chart in `up.plot` follows the same 3-step fluent pattern:
 2. **Configure & add layers**: `.setTitle(...)`, `.setTheme(...)`, `.addLine(...)` / `.addBar(...)` / `.addTable(...)` / etc.
 3. **Export or display**: `saveSvg(...)`, `savePng(...)`, `saveEmbed(...)`, `saveHtml(...)`, or `show(fig)`
 
-Build charts visually with live preview and real-time `up.plot` code at **[plot.uplang.dev/editor](https://plot.uplang.dev/editor)**, or explore 11 interactive demos at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
+Build charts visually with live preview and runnable `up.plot` code (`Ctrl+Enter`) at **[plot.uplang.dev/editor](https://plot.uplang.dev/editor)**, or explore 13 interactive demos at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
+
+---
+
+## 0. Statistical Guides, Orientation Options & Diverging Diff Charts
+
+Any Cartesian chart (`addScatter`, `addLine`, `addArea`, `addBar`, `addStackedBar`), `addRange`, or `addDiff` can overlay descriptive statistical guides and switch orientation with single fluent options:
+
+| Option | Purpose |
+| --- | --- |
+| `.setStatGuides(min, max, mean, median)` | Overlay collision-free min, max, arithmetic mean, and median threshold lines + mono badges |
+| `.addStatSummary()` | Convenience shorthand for `.setStatGuides(true, true, true, false)` |
+| `.setStatBand(true)` | Shade the `+/- 1σ` standard-deviation band around the arithmetic mean |
+| `.setTrendline(true)` | Fit an OLS linear regression line (`y = a·x + b`) with `R²` readout on scatter/line plots |
+| `.setHorizontal(true)` / `.setVertical(true)` | Flip layout orientation for `addBar`, `addStackedBar`, `addRange`, and `addDiff` |
+
+<p align="center">
+  <img src="./assets/chart_scatter_stats_dark.webp#gh-dark-mode-only" width="680" alt="Scatter with min/max/mean guides and OLS trendline" />
+  <img src="./assets/chart_scatter_stats_light.webp#gh-light-mode-only" width="680" alt="Scatter with min/max/mean guides and OLS trendline" />
+</p>
+
+```up
+import up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]
+    ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8, 34.5, 41.2]
+
+    fig = figure()
+        .setTitle("Batch Size vs Tail Latency (Stat Guides)")
+        .setXLabel("Batch Size (k)").setYLabel("Latency (ms)")
+        .setTheme(themeDark())
+        .addScatter("Observations", xs, ys, "")
+        .setStatGuides(true, true, true, false)  # min, max, mean lines + badges
+        .setStatBand(true)                       # +/- 1 sigma shaded band
+        .setTrendline(true)                      # OLS regression line + R^2 pill
+    saveSvg("scatter_stats.svg", fig)
+}
+```
+
+### Diverging Diff Charts & Horizontal/Vertical Bar or Range
+
+<p align="center">
+  <img src="./assets/chart_diff_dark.webp#gh-dark-mode-only" width="400" alt="Diverging diff chart" />
+  <img src="./assets/chart_diff_light.webp#gh-light-mode-only" width="400" alt="Diverging diff chart" />
+  <img src="./assets/chart_hbar_stats_dark.webp#gh-dark-mode-only" width="400" alt="Horizontal bar with statistical guides" />
+  <img src="./assets/chart_hbar_stats_light.webp#gh-light-mode-only" width="400" alt="Horizontal bar with statistical guides" />
+</p>
+
+```up
+import up.plot
+
+func main() {
+    cats = ["Parser", "Planner", "Cache", "Codec", "Vector"]
+    v1 = [18.4, 24.0, 9.5, 31.2, 42.0]
+    v2 = [12.2, 27.6, 6.1, 21.8, 29.4]
+
+    # Signed before-vs-after diff (chain .setHorizontal(true) to flip sideways)
+    diffFig = figure()
+        .setTitle("Engine Latency Diff (v2 vs v1)")
+        .setTheme(themeDark())
+        .addDiff("v2 vs v1", cats, v1, v2)
+        .setStatGuides(true, true, true, false)
+    saveSvg("diff.svg", diffFig)
+
+    # Horizontal bar or vertical range using unified orientation options
+    hbarFig = figure()
+        .setTitle("P99 Latency (Horizontal Bar + Stats)")
+        .setTheme(themeDark())
+        .addBar("P99", cats, v2, "")
+        .setHorizontal(true)
+        .addStatSummary()
+        .setStatBand(true)
+    saveSvg("hbar_stats.svg", hbarFig)
+}
+```
 
 ---
 

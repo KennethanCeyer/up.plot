@@ -11,6 +11,7 @@ import {
 } from 'wrapup'
 import { REFERENCE_ITEMS, REFERENCE_MODULES, REFERENCE_STATS } from './data/reference.upx'
 import { BrandMark } from './components/BrandMark.upx'
+import { CodeBlock } from './components/CodeBlock.upx'
 import { InteractiveWorkspace } from './components/InteractiveWorkspace.upx'
 import { ChartEditor } from './components/ChartEditor.upx'
 import { BenchmarksPage } from './pages/BenchmarksPage.upx'
@@ -59,18 +60,34 @@ const HIGHLIGHTS = [
 const HERO_CODE = `import up.plot
 
 func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8]
     fig = figure()
-        .setTitle("Monthly Throughput and Conversion")
+        .setTitle("Batch Size vs Latency (Stat Guides)")
+        .setXLabel("Batch Size (k)").setYLabel("Latency (ms)")
         .setTheme(themeDark())
-        .setSmooth(true).setPoints(true)
-        .addArea("Actual", xs, actual, "")
-        .addDashedLine("EMA", xs, ema, "")
-        .addRightLine("Rate", xs, rate, "")
-        .addReferenceLine(80.0, "Target 80k", "")
+        .addScatter("Runs", xs, ys, "")
+        .setStatGuides(true, true, true, false)
+        .setStatBand(true)
+        .setTrendline(true)
 
     saveSvg("chart.svg", fig)
-    saveEmbed("embed.html", fig)
     print(show(fig))
+}`
+
+const STAT_DIFF_CODE = `import up.plot
+
+func main() {
+    cats = ["Parser", "Planner", "Cache", "Codec", "Vector"]
+    v1 = [18.4, 24.0, 9.5, 31.2, 42.0]
+    v2 = [12.2, 27.6, 6.1, 21.8, 29.4]
+    fig = figure()
+        .setTitle("Engine Latency Diff (v2 vs v1)")
+        .setTheme(themeDark())
+        .addDiff("v2 vs v1", cats, v1, v2)
+        .setHorizontal(true)
+        .setStatGuides(true, true, true, false)
+    saveSvg("diff.svg", fig)
 }`
 
 const CUSTOM_BULLET_CODE = `import up.plot
@@ -121,18 +138,18 @@ func main() {
 }`
 
 const ASSETS = [
+    { "title": "Scatter + Stat Guides & Trendline", "call": "addScatter + setStatGuides + setTrendline", "base": "chart_scatter_stats", "demo": "scatter", "edit": "scatter" },
+    { "title": "Diverging Diff Chart (v2 vs v1)", "call": "addDiff + setHorizontal / setVertical", "base": "chart_diff", "demo": "diff", "edit": "diff" },
+    { "title": "Horizontal Bar + Stat Guides", "call": "addBar + setHorizontal(true) + addStatSummary", "base": "chart_hbar_stats", "demo": "bar", "edit": "bar" },
+    { "title": "Tail Latency Range (H / V + Stats)", "call": "addRange + setVertical / setStatGuides", "base": "chart_range", "demo": "range", "edit": "range" },
     { "title": "Dual-Axis Smooth Area Combo", "call": "addArea + addRightLine", "base": "chart_line", "demo": "combo", "edit": "line" },
-    { "title": "Executive Conversion Funnel", "call": "addFunnel(stages, values)", "base": "chart_funnel", "demo": "funnel", "edit": "funnel" },
     { "title": "Natural Earth 50m World Map", "call": "addWorldMap(codes, values)", "base": "chart_world", "demo": "world", "edit": "world" },
+    { "title": "Executive Conversion Funnel", "call": "addFunnel(stages, values)", "base": "chart_funnel", "demo": "funnel", "edit": "funnel" },
     { "title": "Styled Native Data Table", "call": "addTable(headers, rows)", "base": "chart_table", "demo": "table", "edit": "table" },
     { "title": "Grouped Multi-Series Bar", "call": "addBar(label, cats, vals)", "base": "chart_bar", "demo": "bar", "edit": "bar" },
-    { "title": "Inference Efficiency Bubble", "call": "addBubble(lbl, xs, ys, sz)", "base": "chart_bubble", "demo": "bubble", "edit": "line" },
     { "title": "Diverging Correlation Heatmap", "call": "addHeatmap(rows, cols, mat)", "base": "chart_heatmap", "demo": "heatmap", "edit": "world" },
     { "title": "Equity Stock OHLC & Volume", "call": "addStock(sym, o, h, l, c, v)", "base": "chart_candle", "demo": "stock", "edit": "line" },
-    { "title": "Polar Radar Profile", "call": "addRadar(label, axes, vals)", "base": "chart_radar", "demo": "radar", "edit": "radar" },
-    { "title": "Tail Latency Range (p10-p99)", "call": "addRange(lbl, cats, lo, hi)", "base": "chart_range", "demo": "range", "edit": "range" },
-    { "title": "Hierarchical Node-Link Tree", "call": "addTree(labels, parents, v)", "base": "chart_tree", "demo": "combo", "edit": "line" },
-    { "title": "Margin Bridge Waterfall", "call": "addWaterfall(labels, deltas)", "base": "chart_waterfall", "demo": "combo", "edit": "bar" }
+    { "title": "Polar Radar Profile", "call": "addRadar(label, axes, vals)", "base": "chart_radar", "demo": "radar", "edit": "radar" }
 ]
 
 const THEME_ROWS = [
@@ -177,7 +194,8 @@ export func App({ initialPath = "/" }) {
     const [theme, setTheme] = useState("dark")
     const [query, setQuery] = useState("")
     const [demoChart, setDemoChart] = useState("combo")
-    const [editorType, setEditorType] = useState("line")
+    const [editorType, setEditorType] = useState("scatter")
+    const [editorCode, setEditorCode] = useState("")
 
     useEffect(() => {
         const t = resolveInitialTheme("up-plot-theme", "dark")
@@ -203,7 +221,13 @@ export func App({ initialPath = "/" }) {
     }
 
     const openEditor = (typeId) => {
+        setEditorCode("")
         setEditorType(typeId)
+        navigate("/editor")
+    }
+
+    const openCodeInEditor = (codeStr) => {
+        setEditorCode(codeStr)
         navigate("/editor")
     }
 
@@ -258,15 +282,15 @@ export func App({ initialPath = "/" }) {
                     </section>
                 ) : route === "/editor" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Visual Chart Editor</h1>
-                        <p className="sec-sub">Edit data rows, titles, axis labels, Natural Earth 50m countries/continents, and flat wrapup themes while watching the live SVG preview and exact up.plot code update in real time.</p>
-                        <ChartEditor key={editorType} theme={theme} initialType={editorType} />
+                        <h1>Visual Chart Editor &amp; Live Code Runner</h1>
+                        <p className="sec-sub">Design charts visually with orientation toggles (Vertical/Horizontal), min/max/mean/median statistical guides, and Natural Earth 50m world maps — or edit the generated up.plot code directly and press Run (Ctrl+Enter).</p>
+                        <ChartEditor key={`${editorType}-${editorCode.length}`} theme={theme} initialType={editorType} initialCode={editorCode} />
                     </section>
                 ) : route === "/playground" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Interactive Live Studio (11 Chart Families)</h1>
-                        <p className="sec-sub">Explore every chart live, inspect exact values on hover, sort table rows, toggle legend series, switch flat wrapup themes, and copy runnable up snippets.</p>
-                        <InteractiveWorkspace key={demoChart} theme={theme} initialChart={demoChart} />
+                        <h1>Interactive Live Studio (13 Chart Families)</h1>
+                        <p className="sec-sub">Explore charts live, toggle Vertical/Horizontal orientation and Min/Max/Mean guides, inspect values on hover, and run up.plot snippets right in the browser.</p>
+                        <InteractiveWorkspace key={demoChart} theme={theme} initialChart={demoChart} onOpenEditor={openCodeInEditor} />
                     </section>
                 ) : route === "/benchmarks" ? (
                     <BenchmarksPage theme={theme} />
@@ -296,17 +320,24 @@ export func App({ initialPath = "/" }) {
                         </div>
 
                         <div className="guide-block">
-                            <h2>2. Recipe: Styled Data Tables (addTable)</h2>
-                            <p className="sec-sub">Render structured metrics directly as vector SVG, PNG, interactive embeds, or Subplots panels with automatic tabular alignment and semantic +/- deltas.</p>
-                            <img className="guide-img" src={`/assets/chart_table_${suffix}.webp`} alt="Styled data table recipe" />
-                            <pre className="code-card"><code>{highlightCode(TABLE_CODE, "up")}</code></pre>
+                            <h2>2. Recipe: Statistical Guides, Orientation &amp; Diff Charts</h2>
+                            <p className="sec-sub">Combine setStatGuides(min, max, mean, median), setStatBand(true), setTrendline(true), and setHorizontal(true) / setVertical(true) on scatter, bar, range, and diverging diff charts. Click Run below to execute live.</p>
+                            <img className="guide-img" src={`/assets/chart_diff_${suffix}.webp`} alt="Diverging diff chart with statistical guides" />
+                            <CodeBlock code={STAT_DIFF_CODE} title="diff_horizontal_stats.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
                         </div>
 
                         <div className="guide-block">
-                            <h2>3. Recipe: Custom KPI Bullet Chart (CustomMark)</h2>
+                            <h2>3. Recipe: Styled Data Tables (addTable)</h2>
+                            <p className="sec-sub">Render structured metrics directly as vector SVG, PNG, interactive embeds, or Subplots panels with automatic tabular alignment and semantic +/- deltas.</p>
+                            <img className="guide-img" src={`/assets/chart_table_${suffix}.webp`} alt="Styled data table recipe" />
+                            <CodeBlock code={TABLE_CODE} title="telemetry_table.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
+                        </div>
+
+                        <div className="guide-block">
+                            <h2>4. Recipe: Custom KPI Bullet Chart (CustomMark)</h2>
                             <p className="sec-sub">Author custom domain visualizations in normalized [0, 1] plot space so resizing scales every mark automatically.</p>
                             <img className="guide-img" src={`/assets/custom_bullet_${suffix}.webp`} alt="Custom KPI bullet chart recipe" />
-                            <pre className="code-card"><code>{highlightCode(CUSTOM_BULLET_CODE, "up")}</code></pre>
+                            <CodeBlock code={CUSTOM_BULLET_CODE} title="bullet_chart.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
                             <table className="nb-tbl">
                                 <thead><tr><th>Primitive</th><th>Coordinates</th><th>Common Uses</th></tr></thead>
                                 <tbody>
@@ -322,10 +353,10 @@ export func App({ initialPath = "/" }) {
                         </div>
 
                         <div className="guide-block" style={{ marginBottom: 0 }}>
-                            <h2>4. Recipe: Multi-Panel Executive Dashboard (Subplots)</h2>
+                            <h2>5. Recipe: Multi-Panel Executive Dashboard (Subplots)</h2>
                             <p className="sec-sub">Compose independent Figures, tables, and custom charts into a synchronized SVG or interactive HTML page.</p>
                             <img className="guide-img" src={`/assets/custom_dashboard_${suffix}.webp`} alt="Multi-panel Subplots executive dashboard" />
-                            <pre className="code-card"><code>{highlightCode(CUSTOM_DASH_CODE, "up")}</code></pre>
+                            <CodeBlock code={CUSTOM_DASH_CODE} title="executive_dashboard.up" lang="up" runnable={false} theme={theme} />
                         </div>
                     </section>
                 ) : (
@@ -343,13 +374,20 @@ export func App({ initialPath = "/" }) {
                                     <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API ({REFERENCE_STATS.totalSymbols})</a>
                                 </div>
                             </div>
-                            <pre className="code-card"><code>{highlightCode(HERO_CODE, "up")}</code></pre>
+                            <CodeBlock
+                                code={HERO_CODE}
+                                title="quickstart.up"
+                                lang="up"
+                                runnable={true}
+                                theme={theme}
+                                onOpenEditor={openCodeInEditor}
+                            />
                         </section>
 
                         <section className="sec">
-                            <h2>Try 11 Charts Live</h2>
-                            <p className="sec-sub">Hover marks, sort tables, toggle legend series, switch flat monochrome-anchored palettes, read parameter tips, and copy runnable up code.</p>
-                            <InteractiveWorkspace theme={theme} />
+                            <h2>Try 13 Charts Live</h2>
+                            <p className="sec-sub">Toggle Vertical/Horizontal orientation and Min/Max/Mean statistical guides, hover marks, sort tables, switch flat monochrome palettes, and run up.plot snippets directly in your browser.</p>
+                            <InteractiveWorkspace theme={theme} onOpenEditor={openCodeInEditor} />
                         </section>
 
                         <section className="sec">

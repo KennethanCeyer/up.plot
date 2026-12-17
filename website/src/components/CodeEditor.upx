@@ -1,0 +1,92 @@
+import { useRef, useState } from 'react'
+import { highlightCode } from 'wrapup'
+
+export func CodeEditor({ value, onChange, onRun, title, dirty, onReset, onCopy, copied }) {
+    const [caret, setCaret] = useState({ line: 1, col: 1 })
+    const taRef = useRef(null)
+    const hlRef = useRef(null)
+
+    const syncScroll = (e) => {
+        if hlRef.current {
+            hlRef.current.scrollTop = e.target.scrollTop
+            hlRef.current.scrollLeft = e.target.scrollLeft
+        }
+    }
+
+    const updateCaret = (code, pos) => {
+        const before = code.slice(0, pos)
+        const lines = before.split("\n")
+        setCaret({ line: lines.length, col: lines[lines.length - 1].length + 1 })
+    }
+
+    const handleKeyDown = (e) => {
+        if e.isComposing || e.keyCode === 229 { return }
+        if (e.ctrlKey || e.metaKey) && e.key === "Enter" {
+            e.preventDefault()
+            if onRun { onRun() }
+            return
+        }
+        if e.key === "Tab" {
+            e.preventDefault()
+            const pos = e.target.selectionStart
+            const endPos = e.target.selectionEnd
+            const nextCode = value.slice(0, pos) + "    " + value.slice(endPos)
+            const nextCaret = pos + 4
+            onChange(nextCode)
+            setTimeout(() => {
+                if taRef.current {
+                    taRef.current.setSelectionRange(nextCaret, nextCaret)
+                    updateCaret(nextCode, nextCaret)
+                }
+            }, 0)
+        }
+    }
+
+    return <div className="pg-pane">
+        <div className="pg-bar">
+            <span className="code-title">
+                <i className="ri-file-code-line" aria-hidden="true" />
+                <span>{title || "chart.up"}</span>
+                {dirty && <span className="pg-dirty-dot" title="Edited manually">modified</span>}
+            </span>
+            <div className="code-actions">
+                {dirty && onReset && <button type="button" className="code-action-btn" onClick={onReset}>
+                    <i className="ri-refresh-line" aria-hidden="true" />
+                    <span>Sync Visual</span>
+                </button>}
+                {onCopy && <button type="button" className="code-action-btn" onClick={onCopy}>
+                    <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                    <span>{copied ? "Copied" : "Copy"}</span>
+                </button>}
+            </div>
+        </div>
+        <div className="pg-editor-wrap">
+            <div className="pg-editor-stack">
+                <pre ref={hlRef} className="pg-editor pg-editor-hl" aria-hidden="true"><code>{highlightCode(value + "\n", "up")}</code></pre>
+                <textarea
+                    ref={taRef}
+                    className="pg-editor pg-editor-ta"
+                    value={value}
+                    onChange={(e) => { onChange(e.target.value); updateCaret(e.target.value, e.target.selectionStart) }}
+                    onScroll={syncScroll}
+                    onKeyDown={handleKeyDown}
+                    onClick={(e) => updateCaret(value, e.target.selectionStart)}
+                    onKeyUp={(e) => updateCaret(value, e.target.selectionStart)}
+                    spellCheck={false}
+                    aria-label="up.plot source editor"
+                />
+            </div>
+            <div className="pg-editor-foot">
+                <span className="tnum">Ln {caret.line}, Col {caret.col}</span>
+                <span className="pg-editor-hints">Tab indent · Ctrl+Enter run</span>
+            </div>
+        </div>
+        <button type="button" className="pg-run-bar" onClick={onRun}>
+            <span className="pg-run-bar-main">
+                <i className="ri-play-fill" aria-hidden="true" />
+                <span>Run</span>
+            </span>
+            <span className="pg-run-bar-kbd">Ctrl+Enter</span>
+        </button>
+    </div>
+}

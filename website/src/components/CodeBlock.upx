@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react'
+import { highlightLine } from 'wrapup'
+import { runUpPlotCode } from '../lib/plotRunner.upx'
+
+export func CodeBlock({ code, title, lang, runnable, theme, onOpenEditor }) {
+    const [copied, setCopied] = useState(false)
+    const [runResult, setRunResult] = useState(null)
+    const [outTab, setOutTab] = useState("preview")
+    const lines = String(code || "").split("\n")
+
+    useEffect(() => {
+        setRunResult(null)
+    }, [code])
+
+    const handleCopy = () => {
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(code).catch(() => {})
+        }
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1600)
+    }
+
+    const handleRun = () => {
+        const res = runUpPlotCode(code, theme || "dark")
+        setRunResult(res)
+        setOutTab(res.ok && res.svg ? "preview" : "console")
+    }
+
+    return <div className="code-block">
+        <div className="code-header">
+            <span className="code-title">
+                <i className={lang === "bash" ? "ri-terminal-line" : "ri-file-code-line"} aria-hidden="true" />
+                <span>{title || (lang === "bash" ? "shell" : "example.up")}</span>
+            </span>
+            <div className="code-actions">
+                {runnable && <button type="button" className="code-action-btn code-run-btn" onClick={handleRun}>
+                    <i className="ri-play-fill" aria-hidden="true" />
+                    <span>Run</span>
+                </button>}
+                {onOpenEditor && <button type="button" className="code-action-btn" onClick={() => onOpenEditor(code)}>
+                    <i className="ri-external-link-line" aria-hidden="true" />
+                    <span>Editor</span>
+                </button>}
+                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy code">
+                    <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                    <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+            </div>
+        </div>
+        <pre className="code-pre"><code>{lines.map((ln, idx) => <span key={idx}>{highlightLine(ln, lang || "up", idx)}{idx < lines.length - 1 ? "\n" : ""}</span>)}</code></pre>
+        {runResult != null && <div className="code-output" role="region" aria-label="Execution output">
+            <div className="code-output-bar">
+                <div className="code-output-meta">
+                    <i className={runResult.ok ? "ri-terminal-line" : "ri-error-warning-line"} aria-hidden="true" />
+                    <span>{runResult.ok ? "Output" : "Error"}</span>
+                    <span className="code-output-time tnum">{runResult.engine + " | " + runResult.elapsedMs + " ms"}</span>
+                </div>
+                <div className="code-actions">
+                    {runResult.ok && runResult.svg && <button
+                        type="button"
+                        className={outTab === "preview" ? "code-action-btn is-active" : "code-action-btn"}
+                        onClick={() => setOutTab("preview")}
+                    >
+                        <span>Chart</span>
+                    </button>}
+                    <button
+                        type="button"
+                        className={outTab === "console" ? "code-action-btn is-active" : "code-action-btn"}
+                        onClick={() => setOutTab("console")}
+                    >
+                        <span>Console</span>
+                    </button>
+                    <button type="button" className="code-action-btn" onClick={() => setRunResult(null)} aria-label="Clear output">
+                        <i className="ri-close-line" aria-hidden="true" />
+                        <span>Clear</span>
+                    </button>
+                </div>
+            </div>
+            {outTab === "preview" && runResult.ok && runResult.svg ? (
+                <div className="code-output-preview">
+                    <div className="code-output-svg" dangerouslySetInnerHTML={{ __html: runResult.svg }} />
+                    <pre className="code-output-pre code-output-pre-compact">{runResult.output}</pre>
+                </div>
+            ) : (
+                <pre className="code-output-pre">
+                    {runResult.output}
+                    {!runResult.ok && <div className="pg-error">{runResult.output ? "\n" : ""}Error: {runResult.error}</div>}
+                </pre>
+            )}
+        </div>}
+    </div>
+}

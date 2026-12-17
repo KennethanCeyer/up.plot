@@ -1,0 +1,1095 @@
+// Live in-browser up.plot code parser, sandbox runner, and flat SVG renderer.
+// Executes real up.plot figure() builder chains, computes descriptive statistics
+// (min/max/mean/median/std/OLS R^2), and produces standalone SVG + stdout logs.
+
+import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_PARALLELS, WORLD_REGIONS, WORLD_COUNTRIES } from '../data/worldGeo.upx'
+
+const THEMES = {
+    dark: {
+        bg: "#000000", panelBg: "#0e0f12", fg: "#ffffff", muted: "#8590a2",
+        grid: "#1c1e24", border: "#262626", axis: "#71717a",
+        positive: "#68a88b", negative: "#c9767b", isDark: true,
+        palette: ["#ffffff", "#8590a2", "#68a88b", "#c4a36d", "#c9767b", "#5c6678"]
+    },
+    light: {
+        bg: "#ffffff", panelBg: "#f6f7f9", fg: "#101216", muted: "#6c7484",
+        grid: "#e7ebf1", border: "#e2e6ee", axis: "#8c94a3",
+        positive: "#2e6e54", negative: "#a8464c", isDark: false,
+        palette: ["#101216", "#8c94a3", "#2e6e54", "#9a7432", "#a8464c", "#c5ccd8"]
+    },
+    editorialDark: {
+        bg: "#09090b", panelBg: "#121318", fg: "#f4f4f6", muted: "#8e96a6",
+        grid: "#20222a", border: "#27272a", axis: "#71717a",
+        positive: "#6ca88b", negative: "#c97a7e", isDark: true,
+        palette: ["#f4f4f6", "#8e96a6", "#6ca88b", "#c5a06b", "#c97a7e", "#5b6476"]
+    },
+    editorialLight: {
+        bg: "#fcfcfb", panelBg: "#f5f4f0", fg: "#111317", muted: "#6b7280",
+        grid: "#e6e4de", border: "#dedcd5", axis: "#8a8f99",
+        positive: "#2d6a4f", negative: "#a4464a", isDark: false,
+        palette: ["#111317", "#7c8492", "#2d6a4f", "#9b7236", "#a4464a", "#c5c3ba"]
+    },
+    monoDark: {
+        bg: "#000000", panelBg: "#0d0d0f", fg: "#ffffff", muted: "#8a8a93",
+        grid: "#1d1d21", border: "#262626", axis: "#71717a",
+        positive: "#e4e4e7", negative: "#71717a", isDark: true,
+        palette: ["#ffffff", "#a1a1aa", "#71717a", "#52525b", "#d4d4d8", "#3f3f46"]
+    },
+    monoLight: {
+        bg: "#ffffff", panelBg: "#f5f5f7", fg: "#101216", muted: "#686c75",
+        grid: "#e6e7eb", border: "#e2e3e8", axis: "#8c9099",
+        positive: "#101216", negative: "#71717a", isDark: false,
+        palette: ["#101216", "#6b7280", "#9ca3af", "#374151", "#d1d5db", "#4b5563"]
+    }
+}
+
+func escXml(s) {
+    return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+}
+
+func fmtTick(v) {
+    if !Number.isFinite(v) { return "0" }
+    const av = Math.abs(v)
+    if av < 1e-12 { return "0" }
+    if av >= 1000000 { return (v / 1000000).toFixed(1) + "M" }
+    if av >= 10000 { return (v / 1000).toFixed(1) + "k" }
+    const s = Number(v.toFixed(2)).toString()
+    return s === "-0" ? "0" : s
+}
+
+func computeStats(vals) {
+    const clean = vals.filter((x) => Number.isFinite(x))
+    const n = clean.length
+    if n === 0 { return { min: 0, max: 0, mean: 0, median: 0, std: 0, count: 0 } }
+    const sorted = clean.slice().sort((a, b) => a - b)
+    let sum = 0
+    for (let i = 0; i < n; i = i + 1) { sum = sum + sorted[i] }
+    const mean = sum / n
+    const median = n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) * 0.5
+    let sq = 0
+    for (let i = 0; i < n; i = i + 1) {
+        const d = sorted[i] - mean
+        sq = sq + d * d
+    }
+    return {
+        min: sorted[0],
+        max: sorted[n - 1],
+        mean: mean,
+        median: median,
+        std: Math.sqrt(sq / n),
+        count: n
+    }
+}
+
+func computeLinearFit(xs, ys) {
+    const n = Math.min(xs.length, ys.length)
+    if n < 2 { return { slope: 0, intercept: 0, r2: 0 } }
+    let mx = 0
+    let my = 0
+    for (let i = 0; i < n; i = i + 1) { mx = mx + xs[i]; my = my + ys[i] }
+    mx = mx / n
+    my = my / n
+    let sxx = 0
+    let sxy = 0
+    let syy = 0
+    for (let i = 0; i < n; i = i + 1) {
+        const dx = xs[i] - mx
+        const dy = ys[i] - my
+        sxx = sxx + dx * dx
+        sxy = sxy + dx * dy
+        syy = syy + dy * dy
+    }
+    if sxx < 1e-12 { return { slope: 0, intercept: my, r2: 0 } }
+    const slope = sxy / sxx
+    const intercept = my - slope * mx
+    let r2 = 0
+    if syy > 1e-12 {
+        const r = sxy / Math.sqrt(sxx * syy)
+        r2 = r * r
+    }
+    return { slope: slope, intercept: intercept, r2: r2 }
+}
+
+func niceTicks(lo, hi, maxTicks) {
+    let a = lo
+    let b = hi
+    if a > b { const t = a; a = b; b = t }
+    if b - a < 1e-9 {
+        const pad = Math.max(1, Math.abs(a) * 0.1)
+        a = a - pad
+        b = b + pad
+    }
+    const rawStep = (b - a) / Math.max(2, (maxTicks || 5) - 1)
+    const exp = Math.floor(Math.log10(rawStep))
+    const p10 = Math.pow(10, exp)
+    const frac = rawStep / p10
+    const nice = frac < 1.5 ? 1 : (frac < 3 ? 2 : (frac < 7 ? 5 : 10))
+    const step = nice * p10
+    const gMin = Math.floor(a / step) * step
+    const gMax = Math.ceil(b / step) * step
+    const ticks = []
+    for (let v = gMin; v <= gMax + step * 0.25 && ticks.length < 16; v = v + step) {
+        ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v)
+    }
+    return { min: gMin, max: gMax, ticks: ticks }
+}
+
+func lerpHex(a, b, t) {
+    const u = Math.max(0, Math.min(1, t))
+    const ar = parseInt(a.slice(1, 3), 16)
+    const ag = parseInt(a.slice(3, 5), 16)
+    const ab = parseInt(a.slice(5, 7), 16)
+    const br = parseInt(b.slice(1, 3), 16)
+    const bg = parseInt(b.slice(3, 5), 16)
+    const bb = parseInt(b.slice(5, 7), 16)
+    const r = Math.round(ar + (br - ar) * u).toString(16).padStart(2, "0")
+    const g = Math.round(ag + (bg - ag) * u).toString(16).padStart(2, "0")
+    const bl = Math.round(ab + (bb - ab) * u).toString(16).padStart(2, "0")
+    return "#" + r + g + bl
+}
+
+func cmapColor(name, t, isDark) {
+    const u = Math.max(0, Math.min(1, t))
+    const m = name || "slate"
+    const stops = m === "diverging"
+        ? (isDark ? ["#c9767b", "#5c3b40", "#22252d", "#375c4b", "#68a88b"] : ["#a8464c", "#d6a4a7", "#f2f4f7", "#9bbfb0", "#2e6e54"])
+        : (m === "sage" || m === "emerald"
+            ? (isDark ? ["#121816", "#233930", "#3d6654", "#68a88b"] : ["#edf4f0", "#bdd6c9", "#6ba088", "#2e6e54"])
+            : (m === "amber"
+                ? (isDark ? ["#191612", "#473926", "#886c43", "#c4a36d"] : ["#f7f2ea", "#e2cfa8", "#ba9555", "#8a6627"])
+                : (m === "ink"
+                    ? (isDark ? ["#16181c", "#424650", "#8d93a1", "#ffffff"] : ["#f0f2f5", "#b7bec9", "#5c6472", "#101216"])
+                    : (isDark ? ["#141820", "#2a3548", "#596a85", "#9bb0cc", "#e6ecf5"] : ["#eef1f6", "#cfd7e3", "#8b98ae", "#435066", "#101216"]))))
+    const scaled = u * (stops.length - 1)
+    const idx = Math.min(stops.length - 2, Math.floor(scaled))
+    return lerpHex(stops[idx], stops[idx + 1], scaled - idx)
+}
+
+func stripComments(code) {
+    const lines = code.split("\n")
+    const out = []
+    for (let i = 0; i < lines.length; i = i + 1) {
+        const ln = lines[i]
+        let inStr = false
+        let cut = ln.length
+        for (let j = 0; j < ln.length; j = j + 1) {
+            const ch = ln[j]
+            if ch === "\"" && (j === 0 || ln[j - 1] !== "\\") { inStr = !inStr } else if !inStr && ch === "#" { cut = j; break } else if !inStr && ch === "/" && j + 1 < ln.length && ln[j + 1] === "/" { cut = j; break }
+        }
+        out.push(ln.slice(0, cut))
+    }
+    return out.join("\n")
+}
+
+func splitTopArgs(str) {
+    const args = []
+    let cur = ""
+    let depth = 0
+    let inStr = false
+    for (let i = 0; i < str.length; i = i + 1) {
+        const ch = str[i]
+        if ch === "\"" && (i === 0 || str[i - 1] !== "\\") {
+            inStr = !inStr
+            cur = cur + ch
+        } else if !inStr && (ch === "[" || ch === "(" || ch === "{") {
+            depth = depth + 1
+            cur = cur + ch
+        } else if !inStr && (ch === "]" || ch === ")" || ch === "}") {
+            depth = depth - 1
+            cur = cur + ch
+        } else if !inStr && depth === 0 && ch === "," {
+            if cur.trim().length > 0 { args.push(cur.trim()) }
+            cur = ""
+        } else {
+            cur = cur + ch
+        }
+    }
+    if cur.trim().length > 0 { args.push(cur.trim()) }
+    return args
+}
+
+func evalExpr(raw, env) {
+    const s = raw.trim()
+    if s.length === 0 { return null }
+    if s === "true" { return true }
+    if s === "false" { return false }
+    if s === "ORIENT_HORIZONTAL" { return "horizontal" }
+    if s === "ORIENT_VERTICAL" { return "vertical" }
+    if s === "ORIENT_AUTO" { return "auto" }
+    if s.startsWith("\"") && s.endsWith("\"") {
+        return s.slice(1, -1).replace(/\\"/g, "\"").replace(/\\n/g, "\n")
+    }
+    if /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s) {
+        return parseFloat(s)
+    }
+    if s.startsWith("[") && s.endsWith("]") {
+        const inner = s.slice(1, -1).trim()
+        if inner.length === 0 { return [] }
+        return splitTopArgs(inner).map((item) => evalExpr(item, env))
+    }
+    if Object.prototype.hasOwnProperty.call(env, s) {
+        return env[s]
+    }
+    if s.startsWith("themeDark") { return { __theme: "dark" } }
+    if s.startsWith("themeLight") { return { __theme: "light" } }
+    if s.startsWith("themeEditorialDark") { return { __theme: "editorialDark" } }
+    if s.startsWith("themeEditorialLight") { return { __theme: "editorialLight" } }
+    if s.startsWith("themeMonochromeDark") { return { __theme: "monoDark" } }
+    if s.startsWith("themeMonochromeLight") { return { __theme: "monoLight" } }
+    if s.startsWith("th.") {
+        const field = s.slice(3)
+        if env.__th && env.__th[field] { return env.__th[field] }
+        if field.startsWith("seriesColor(") {
+            const idx = parseInt(field.slice(12, -1), 10) || 0
+            const pal = (env.__th && env.__th.palette) || THEMES.dark.palette
+            return pal[idx % pal.length]
+        }
+    }
+    // Simple arithmetic a / b or a + b for bulletChart recipes
+    const divIdx = s.indexOf(" / ")
+    if divIdx > 0 {
+        const a = Number(evalExpr(s.slice(0, divIdx), env))
+        const b = Number(evalExpr(s.slice(divIdx + 3), env))
+        if Number.isFinite(a) && Number.isFinite(b) && b !== 0 { return a / b }
+    }
+    return s
+}
+
+func renderStatGuidesYSvg(fig, vals, yLo, yHi, ml, mt, pw, ph, th) {
+    if !fig.showStatMin && !fig.showStatMax && !fig.showStatMean && !fig.showStatMedian && !fig.showStatBand { return "" }
+    if !vals || vals.length === 0 || yHi - yLo < 1e-12 { return "" }
+    const st = computeStats(vals)
+    let out = ""
+    if fig.showStatBand && st.std > 1e-9 {
+        const bHi = Math.min(yHi, st.mean + st.std)
+        const bLo = Math.max(yLo, st.mean - st.std)
+        const yTop = mt + ph - ((bHi - yLo) / (yHi - yLo)) * ph
+        const yBot = mt + ph - ((bLo - yLo) / (yHi - yLo)) * ph
+        if yBot > yTop + 1 {
+            out = out + `<rect class="up-stat-band" x="${ml.toFixed(1)}" y="${yTop.toFixed(1)}" width="${pw.toFixed(1)}" height="${(yBot - yTop).toFixed(1)}" fill="${th.fg}" fill-opacity="0.06" />\n`
+        }
+    }
+    const items = []
+    if fig.showStatMax { items.push({ v: st.max, lbl: "max " + fmtTick(st.max), col: th.positive, dash: "2 3" }) }
+    if fig.showStatMean { items.push({ v: st.mean, lbl: "mean " + fmtTick(st.mean), col: th.fg, dash: "5 4" }) }
+    if fig.showStatMedian { items.push({ v: st.median, lbl: "med " + fmtTick(st.median), col: th.palette[1], dash: "3 3" }) }
+    if fig.showStatMin { items.push({ v: st.min, lbl: "min " + fmtTick(st.min), col: th.negative, dash: "2 3" }) }
+
+    let lastRightY = -100
+    let lastLeftY = -100
+    for (let i = 0; i < items.length; i = i + 1) {
+        const it = items[i]
+        if it.v < yLo || it.v > yHi { continue }
+        const py = mt + ph - ((it.v - yLo) / (yHi - yLo)) * ph
+        const bw = it.lbl.length * 6.2 + 14
+        const left = Math.abs(py - lastRightY) < 20 && Math.abs(py - lastLeftY) >= 20
+        const bx = left ? ml + 8 : ml + pw - bw - 8
+        if left { lastLeftY = py } else { lastRightY = py }
+        const by = Math.max(mt + 3, Math.min(mt + ph - 21, py - 9.5))
+        out = out + `<g class="up-stat-guide">`
+        out = out + `<line x1="${ml.toFixed(1)}" y1="${py.toFixed(1)}" x2="${(ml + pw).toFixed(1)}" y2="${py.toFixed(1)}" stroke="${it.col}" stroke-width="1.25" stroke-dasharray="${it.dash}" opacity="0.82" />`
+        out = out + `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="18" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />`
+        out = out + `<text x="${(bx + bw * 0.5).toFixed(1)}" y="${(by + 12.2).toFixed(1)}" text-anchor="middle" fill="${it.col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(it.lbl)}</text>`
+        out = out + `</g>\n`
+    }
+    return out
+}
+
+func renderStatGuidesXSvg(fig, vals, xLo, xHi, ml, mt, pw, ph, th) {
+    if !fig.showStatMin && !fig.showStatMax && !fig.showStatMean && !fig.showStatMedian && !fig.showStatBand { return "" }
+    if !vals || vals.length === 0 || xHi - xLo < 1e-12 { return "" }
+    const st = computeStats(vals)
+    let out = ""
+    if fig.showStatBand && st.std > 1e-9 {
+        const bLo = Math.max(xLo, st.mean - st.std)
+        const bHi = Math.min(xHi, st.mean + st.std)
+        const xL = ml + ((bLo - xLo) / (xHi - xLo)) * pw
+        const xR = ml + ((bHi - xLo) / (xHi - xLo)) * pw
+        if xR > xL + 1 {
+            out = out + `<rect class="up-stat-band" x="${xL.toFixed(1)}" y="${mt.toFixed(1)}" width="${(xR - xL).toFixed(1)}" height="${ph.toFixed(1)}" fill="${th.fg}" fill-opacity="0.06" />\n`
+        }
+    }
+    const items = []
+    if fig.showStatMin { items.push({ v: st.min, lbl: "min " + fmtTick(st.min), col: th.negative, dash: "2 3" }) }
+    if fig.showStatMean { items.push({ v: st.mean, lbl: "mean " + fmtTick(st.mean), col: th.fg, dash: "5 4" }) }
+    if fig.showStatMedian { items.push({ v: st.median, lbl: "med " + fmtTick(st.median), col: th.palette[1], dash: "3 3" }) }
+    if fig.showStatMax { items.push({ v: st.max, lbl: "max " + fmtTick(st.max), col: th.positive, dash: "2 3" }) }
+
+    let lastTopX = -1000
+    let lastBotX = -1000
+    for (let i = 0; i < items.length; i = i + 1) {
+        const it = items[i]
+        if it.v < xLo || it.v > xHi { continue }
+        const px = ml + ((it.v - xLo) / (xHi - xLo)) * pw
+        const bw = it.lbl.length * 6.2 + 12
+        const bx = Math.max(ml + 3, Math.min(ml + pw - bw - 3, px - bw * 0.5))
+        const bot = bx < lastTopX + 6 && bx >= lastBotX + 6
+        const by = bot ? mt + ph - 22 : mt + 4
+        if bot { lastBotX = bx + bw } else { lastTopX = bx + bw }
+        out = out + `<g class="up-stat-guide">`
+        out = out + `<line x1="${px.toFixed(1)}" y1="${mt.toFixed(1)}" x2="${px.toFixed(1)}" y2="${(mt + ph).toFixed(1)}" stroke="${it.col}" stroke-width="1.25" stroke-dasharray="${it.dash}" opacity="0.82" />`
+        out = out + `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="18" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />`
+        out = out + `<text x="${(bx + bw * 0.5).toFixed(1)}" y="${(by + 12.2).toFixed(1)}" text-anchor="middle" fill="${it.col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(it.lbl)}</text>`
+        out = out + `</g>\n`
+    }
+    return out
+}
+
+func buildCurvePath(pts, smooth) {
+    if pts.length === 0 { return "" }
+    if !smooth || pts.length < 3 {
+        return pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")
+    }
+    let d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1)
+    for (let i = 0; i < pts.length - 1; i = i + 1) {
+        const p0 = pts[Math.max(0, i - 1)]
+        const p1 = pts[i]
+        const p2 = pts[i + 1]
+        const p3 = pts[Math.min(pts.length - 1, i + 2)]
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6
+        const c1y = p1[1] + (p2[1] - p0[1]) / 6
+        const c2x = p2[0] - (p3[0] - p1[0]) / 6
+        const c2y = p2[1] - (p3[1] - p1[1]) / 6
+        d = d + ` C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`
+    }
+    return d
+}
+
+func renderFigureToSvg(fig) {
+    const W = fig.width || 820
+    const H = fig.height || 460
+    const th = fig.theme
+    let body = ""
+    body = body + `<rect width="${W}" height="${H}" rx="12" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />\n`
+    if fig.title {
+        body = body + `<text x="28" y="34" fill="${th.fg}" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="16" font-weight="600">${escXml(fig.title)}</text>\n`
+    }
+    if fig.subtitle {
+        body = body + `<text x="28" y="52" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fig.subtitle)}</text>\n`
+    }
+
+    const first = fig.series[0]
+
+    // CustomMarks-only canvas (e.g. KPI Bullet Chart recipe)
+    if !first && fig.customMarks.length > 0 {
+        const ml = 48; const mt = 66; const pw = W - 96; const ph = H - 96
+        for (let i = 0; i < fig.customMarks.length; i = i + 1) {
+            const m = fig.customMarks[i]
+            if m.kind === "rect" {
+                const x = ml + m.x * pw; const y = mt + m.y * ph; const w = m.w * pw; const h = m.h * ph
+                body = body + `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(1, w).toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="5" fill="${m.fill}" stroke="${m.stroke}" stroke-width="1" />\n`
+            } else if m.kind === "line" {
+                body = body + `<line x1="${(ml + m.x1 * pw).toFixed(1)}" y1="${(mt + m.y1 * ph).toFixed(1)}" x2="${(ml + m.x2 * pw).toFixed(1)}" y2="${(mt + m.y2 * ph).toFixed(1)}" stroke="${m.stroke}" stroke-width="${m.sw || 2.2}" stroke-linecap="round" />\n`
+            } else if m.kind === "circle" {
+                body = body + `<circle cx="${(ml + m.cx * pw).toFixed(1)}" cy="${(mt + m.cy * ph).toFixed(1)}" r="${m.r || 4.8}" fill="${m.fill}" stroke="${m.stroke}" stroke-width="1.8" />\n`
+            } else if m.kind === "text" {
+                body = body + `<text x="${(ml + m.x * pw).toFixed(1)}" y="${(mt + m.y * ph).toFixed(1)}" fill="${m.color}" font-family="Roboto Mono, monospace" font-size="11.5" font-weight="500">${escXml(m.text)}</text>\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    if !first {
+        body = body + `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="12">Empty figure — add a series like .addLine(...) or .addBar(...)</text>`
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    const kind = first.kind
+
+    // 1. Table
+    if kind === "table" {
+        const headers = first.categories || []
+        const rows = first.tableRows || []
+        const ml = 28; const mt = 70; const pw = W - 56; const nCols = Math.max(1, headers.length)
+        const colW = pw / nCols
+        const rowH = Math.min(40, (H - mt - 24) / (rows.length + 1.2))
+        body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${(rowH * (rows.length + 1)).toFixed(1)}" rx="10" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />\n`
+        for (let c = 0; c < nCols; c = c + 1) {
+            body = body + `<text x="${(ml + c * colW + 14).toFixed(1)}" y="${(mt + rowH * 0.62).toFixed(1)}" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11" font-weight="600">${escXml(headers[c])}</text>\n`
+        }
+        body = body + `<line x1="${ml}" y1="${(mt + rowH).toFixed(1)}" x2="${ml + pw}" y2="${(mt + rowH).toFixed(1)}" stroke="${th.border}" stroke-width="1" />\n`
+        for (let r = 0; r < rows.length; r = r + 1) {
+            const ry = mt + (r + 1) * rowH
+            if r > 0 { body = body + `<line x1="${ml}" y1="${ry.toFixed(1)}" x2="${ml + pw}" y2="${ry.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n` }
+            for (let c = 0; c < nCols; c = c + 1) {
+                const cell = String((rows[r] && rows[r][c]) != null ? rows[r][c] : "")
+                const col = cell.startsWith("+") ? th.positive : (cell.startsWith("-") ? th.negative : (c === 0 ? th.fg : th.muted))
+                body = body + `<text x="${(ml + c * colW + 14).toFixed(1)}" y="${(ry + rowH * 0.64).toFixed(1)}" fill="${col}" font-family="${c === 0 ? "Plus Jakarta Sans, sans-serif" : "Roboto Mono, monospace"}" font-size="12" font-weight="${c === 0 || cell.startsWith("+") || cell.startsWith("-") ? "600" : "400"}">${escXml(cell)}</text>\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 2. World Map (Natural Earth 50m Robinson projection)
+    if kind === "worldmap" {
+        const codes = first.categories || []
+        const vals = first.ys || []
+        const mapByCode = {}
+        let lo = Infinity; let hi = -Infinity
+        for (let i = 0; i < Math.min(codes.length, vals.length); i = i + 1) {
+            const code = String(codes[i]).toUpperCase()
+            mapByCode[code] = vals[i]
+            if vals[i] < lo { lo = vals[i] }
+            if vals[i] > hi { hi = vals[i] }
+        }
+        if !Number.isFinite(lo) { lo = 0; hi = 100 }
+        if hi - lo < 1e-9 { hi = lo + 1 }
+        const sx = W / 820; const sy = H / 460
+        body = body + `<g transform="scale(${sx.toFixed(4)},${sy.toFixed(4)})">\n`
+        body = body + `<path d="${WORLD_GLOBE_D}" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />\n`
+        for (let i = 0; i < WORLD_MERIDIANS.length; i = i + 1) {
+            body = body + `<path d="${WORLD_MERIDIANS[i]}" fill="none" stroke="${th.grid}" stroke-width="0.8" />\n`
+        }
+        for (let i = 0; i < WORLD_PARALLELS.length; i = i + 1) {
+            const pr = WORLD_PARALLELS[i]
+            body = body + `<line x1="${pr.x1}" y1="${pr.y}" x2="${pr.x2}" y2="${pr.y}" stroke="${th.grid}" stroke-width="${pr.equator ? "1" : "0.75"}" />\n`
+        }
+        const isCont = codes.some((c) => ["NA", "SA", "EU", "AF", "AS", "OC"].indexOf(String(c).toUpperCase()) >= 0)
+        for (let i = 0; i < WORLD_COUNTRIES.length; i = i + 1) {
+            const c = WORLD_COUNTRIES[i]
+            const val = isCont ? mapByCode[c.region] : mapByCode[c.iso]
+            const hasVal = val != null
+            const fill = hasVal ? cmapColor(fig.colormap, (val - lo) / (hi - lo), th.isDark) : (th.isDark ? "#1a1d24" : "#e5e8ef")
+            body = body + `<path d="${c.d}" fill="${fill}" stroke="${th.bg}" stroke-width="0.65"><title>${escXml(c.name + (hasVal ? ": " + fmtTick(val) : ""))}</title></path>\n`
+        }
+        if isCont {
+            for (let i = 0; i < WORLD_REGIONS.length; i = i + 1) {
+                const reg = WORLD_REGIONS[i]
+                if mapByCode[reg.code] == null { continue }
+                const lbl = reg.code + " " + fmtTick(mapByCode[reg.code])
+                const bw = lbl.length * 6.5 + 14
+                body = body + `<rect x="${(reg.lx - bw * 0.5).toFixed(1)}" y="${(reg.ly - 10).toFixed(1)}" width="${bw.toFixed(1)}" height="20" rx="5" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />`
+                body = body + `<text x="${reg.lx}" y="${(reg.ly + 4).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(lbl)}</text>\n`
+            }
+        }
+        body = body + `</g>\n`
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 3. Funnel
+    if kind === "funnel" {
+        const stages = first.categories || []
+        const vals = first.ys || []
+        const n = Math.min(stages.length, vals.length)
+        const vMax = Math.max(1, ...vals)
+        const ml = 34; const mt = 82; const pw = W - 68; const ph = H - 126
+        const colW = (pw - (n - 1) * 20) / Math.max(1, n)
+        const baseY = mt + ph
+        for (let i = 0; i < n; i = i + 1) {
+            const bx = ml + i * (colW + 20)
+            const bh = Math.max(10, (vals[i] / vMax) * (ph - 44))
+            const by = baseY - bh
+            const fill = i === 0 ? th.fg : lerpHex(th.palette[1], th.border, i / Math.max(1, n))
+            body = body + `<text x="${(bx + colW * 0.5).toFixed(1)}" y="${mt + 8}" text-anchor="middle" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600">${escXml(stages[i])}</text>\n`
+            body = body + `<text x="${(bx + colW * 0.5).toFixed(1)}" y="${mt + 25}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(vals[i]))}</text>\n`
+            body = body + `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${colW.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${fill}"><title>${escXml(stages[i] + ": " + fmtTick(vals[i]))}</title></rect>\n`
+            if i < n - 1 {
+                const nbh = Math.max(10, (vals[i + 1] / vMax) * (ph - 44))
+                const nby = baseY - nbh
+                const x0 = bx + colW; const x1 = x0 + 20; const mx = (x0 + x1) * 0.5
+                body = body + `<path d="M${x0.toFixed(1)},${by.toFixed(1)} C${mx.toFixed(1)},${by.toFixed(1)} ${mx.toFixed(1)},${nby.toFixed(1)} ${x1.toFixed(1)},${nby.toFixed(1)} L${x1.toFixed(1)},${baseY.toFixed(1)} L${x0.toFixed(1)},${baseY.toFixed(1)} Z" fill="${th.muted}" fill-opacity="0.14" />\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 4. Pie / Donut
+    if kind === "pie" {
+        const labels = first.categories || []
+        const vals = first.ys || []
+        const tot = vals.reduce((a, b) => a + Math.max(0, b), 0) || 1
+        const cx = W * 0.4; const cy = H * 0.54; const r = Math.min(W, H) * 0.32
+        const ir = r * (fig.donutRatio || 0)
+        let ang = -Math.PI * 0.5
+        for (let i = 0; i < vals.length; i = i + 1) {
+            const frac = Math.max(0, vals[i]) / tot
+            const end = ang + frac * Math.PI * 2
+            const large = frac > 0.5 ? 1 : 0
+            const x1 = cx + Math.cos(ang) * r; const y1 = cy + Math.sin(ang) * r
+            const x2 = cx + Math.cos(end) * r; const y2 = cy + Math.sin(end) * r
+            let d = ""
+            if ir > 2 {
+                const ix1 = cx + Math.cos(end) * ir; const iy1 = cy + Math.sin(end) * ir
+                const ix2 = cx + Math.cos(ang) * ir; const iy2 = cy + Math.sin(ang) * ir
+                d = `M${x1.toFixed(1)},${y1.toFixed(1)} A${r.toFixed(1)},${r.toFixed(1)} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} L${ix1.toFixed(1)},${iy1.toFixed(1)} A${ir.toFixed(1)},${ir.toFixed(1)} 0 ${large} 0 ${ix2.toFixed(1)},${iy2.toFixed(1)} Z`
+            } else {
+                d = `M${cx.toFixed(1)},${cy.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)} A${r.toFixed(1)},${r.toFixed(1)} 0 ${large} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z`
+            }
+            const col = th.palette[i % th.palette.length]
+            body = body + `<path d="${d}" fill="${col}" stroke="${th.bg}" stroke-width="2"><title>${escXml((labels[i] || "") + ": " + fmtTick(vals[i]))}</title></path>\n`
+            const ly = 115 + i * 26
+            body = body + `<rect x="${(W * 0.68).toFixed(1)}" y="${ly - 9}" width="10" height="10" rx="2" fill="${col}" />`
+            body = body + `<text x="${(W * 0.68 + 16).toFixed(1)}" y="${ly}" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="11.5">${escXml((labels[i] || "") + " (" + (frac * 100).toFixed(1) + "%)")}</text>\n`
+            ang = end
+        }
+        if ir > 20 {
+            body = body + `<text x="${cx.toFixed(1)}" y="${(cy + 6).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="18" font-weight="700">${escXml(fmtTick(tot))}</text>\n`
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5. Radar
+    if kind === "radar" {
+        const axes = first.categories || []
+        const n = axes.length
+        const cx = W * 0.5; const cy = H * 0.55; const rad = Math.min(W, H) * 0.31
+        let vMax = 1
+        for (let si = 0; si < fig.series.length; si = si + 1) {
+            for (let i = 0; i < fig.series[si].ys.length; i = i + 1) {
+                if fig.series[si].ys[i] > vMax { vMax = fig.series[si].ys[i] }
+            }
+        }
+        for (let ring = 1; ring <= 4; ring = ring + 1) {
+            const rr = rad * (ring / 4)
+            const pts = []
+            for (let i = 0; i < n; i = i + 1) {
+                const a = -Math.PI * 0.5 + (i / n) * Math.PI * 2
+                pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1))
+            }
+            body = body + `<polygon points="${pts.join(" ")}" fill="none" stroke="${th.grid}" stroke-width="1" />\n`
+        }
+        for (let i = 0; i < n; i = i + 1) {
+            const a = -Math.PI * 0.5 + (i / n) * Math.PI * 2
+            const lx = cx + Math.cos(a) * (rad + 22); const ly = cy + Math.sin(a) * (rad + 22)
+            body = body + `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + Math.cos(a) * rad).toFixed(1)}" y2="${(cy + Math.sin(a) * rad).toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n`
+            body = body + `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(axes[i])}</text>\n`
+        }
+        for (let si = 0; si < fig.series.length; si = si + 1) {
+            const s = fig.series[si]
+            const col = s.color || th.palette[si % th.palette.length]
+            const pts = []
+            for (let i = 0; i < n; i = i + 1) {
+                const a = -Math.PI * 0.5 + (i / n) * Math.PI * 2
+                const rr = rad * ((s.ys[i] || 0) / vMax)
+                pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1))
+            }
+            body = body + `<polygon points="${pts.join(" ")}" fill="${col}" fill-opacity="${si === 0 ? "0.14" : "0.06"}" stroke="${col}" stroke-width="${si === 0 ? "2.2" : "1.5"}" ${si > 0 ? 'stroke-dasharray="4 3"' : ""} />\n`
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 6. Diff Chart (Vertical & Horizontal)
+    if kind === "diff" {
+        const cats = first.categories || fig.categories || []
+        const deltas = first.extraA || first.ys || []
+        const n = Math.min(cats.length, deltas.length)
+        let dMin = 0; let dMax = 0; let net = 0
+        for (let i = 0; i < n; i = i + 1) {
+            net = net + deltas[i]
+            if deltas[i] < dMin { dMin = deltas[i] }
+            if deltas[i] > dMax { dMax = deltas[i] }
+        }
+        if dMax - dMin < 1e-6 { dMin = -1; dMax = 1 }
+        const pad = (dMax - dMin) * 0.15
+        const tks = niceTicks(dMin < 0 ? dMin - pad : 0, dMax > 0 ? dMax + pad : 0, 5)
+        const meanD = net / Math.max(1, n)
+        const sumTxt = `Net ${net > 0 ? "+" : ""}${fmtTick(net)} · Mean ${meanD > 0 ? "+" : ""}${fmtTick(meanD)}`
+        const sw = sumTxt.length * 6.3 + 18
+        body = body + `<rect x="${(W - 28 - sw).toFixed(1)}" y="20" width="${sw.toFixed(1)}" height="22" rx="5" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />`
+        body = body + `<text x="${(W - 28 - sw * 0.5).toFixed(1)}" y="34.5" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(sumTxt)}</text>\n`
+
+        if fig.orientation === "horizontal" {
+            const ml = 136; const mr = 60; const mt = 78; const mb = 52
+            const pw = W - ml - mr; const ph = H - mt - mb
+            const zX = ml + ((0 - tks.min) / (tks.max - tks.min)) * pw
+            body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+                const tv = tks.ticks[i]
+                const tx = ml + ((tv - tks.min) / (tks.max - tks.min)) * pw
+                if fig.showGrid { body = body + `<line x1="${tx.toFixed(1)}" y1="${mt}" x2="${tx.toFixed(1)}" y2="${mt + ph}" stroke="${th.grid}" stroke-width="1" />` }
+                body = body + `<text x="${tx.toFixed(1)}" y="${mt + ph + 19}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+            }
+            body = body + `<line x1="${zX.toFixed(1)}" y1="${mt}" x2="${zX.toFixed(1)}" y2="${mt + ph}" stroke="${th.axis}" stroke-width="1.4" />\n`
+            body = body + renderStatGuidesXSvg(fig, deltas, tks.min, tks.max, ml, mt, pw, ph, th)
+            const rowH = ph / Math.max(1, n)
+            const bh = Math.min(26, rowH * 0.54)
+            for (let i = 0; i < n; i = i + 1) {
+                const d = deltas[i]; const cy = mt + (i + 0.5) * rowH
+                const vx = ml + ((d - tks.min) / (tks.max - tks.min)) * pw
+                const bx = d >= 0 ? zX : vx; const bw = Math.max(2, Math.abs(vx - zX))
+                const col = d >= 0 ? th.positive : th.negative
+                const lbl = (d >= 0 ? "+" : "") + fmtTick(d)
+                body = body + `<text x="${ml - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="500">${escXml(cats[i])}</text>`
+                body = body + `<rect x="${bx.toFixed(1)}" y="${(cy - bh * 0.5).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${escXml(cats[i] + ": " + lbl)}</title></rect>`
+                body = body + `<text x="${(d >= 0 ? vx + 8 : vx - 8).toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="${d >= 0 ? "start" : "end"}" fill="${col}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(lbl)}</text>\n`
+            }
+        } else {
+            const ml = 64; const mr = 32; const mt = 78; const mb = 56
+            const pw = W - ml - mr; const ph = H - mt - mb
+            const zY = mt + ph - ((0 - tks.min) / (tks.max - tks.min)) * ph
+            body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+                const tv = tks.ticks[i]
+                const ty = mt + ph - ((tv - tks.min) / (tks.max - tks.min)) * ph
+                if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
+                body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+            }
+            body = body + `<line x1="${ml}" y1="${zY.toFixed(1)}" x2="${ml + pw}" y2="${zY.toFixed(1)}" stroke="${th.axis}" stroke-width="1.4" />\n`
+            body = body + renderStatGuidesYSvg(fig, deltas, tks.min, tks.max, ml, mt, pw, ph, th)
+            const colW = pw / Math.max(1, n)
+            const bw = Math.min(44, colW * 0.56)
+            for (let i = 0; i < n; i = i + 1) {
+                const d = deltas[i]; const cx = ml + (i + 0.5) * colW
+                const vy = mt + ph - ((d - tks.min) / (tks.max - tks.min)) * ph
+                const by = d >= 0 ? vy : zY; const bh = Math.max(2, Math.abs(vy - zY))
+                const col = d >= 0 ? th.positive : th.negative
+                const lbl = (d >= 0 ? "+" : "") + fmtTick(d)
+                body = body + `<rect x="${(cx - bw * 0.5).toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${escXml(cats[i] + ": " + lbl)}</title></rect>`
+                const ly = Math.max(mt + 12, Math.min(mt + ph - 4, d >= 0 ? vy - 7 : vy + 14))
+                body = body + `<text x="${cx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(lbl)}</text>`
+                body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5">${escXml(cats[i])}</text>\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 7. Range Chart (Horizontal & Vertical)
+    if kind === "range" {
+        const cats = first.categories || fig.categories || []
+        const lows = first.xs || []
+        const highs = first.ys || []
+        const n = Math.min(cats.length, lows.length, highs.length)
+        const allV = lows.concat(highs)
+        const tks = niceTicks(Math.min(...allV), Math.max(...allV), 5)
+        let focal = 0; let bestSp = -1
+        for (let i = 0; i < n; i = i + 1) {
+            const sp = Math.abs(highs[i] - lows[i])
+            if sp > bestSp { bestSp = sp; focal = i }
+        }
+        if fig.orientation === "vertical" {
+            const ml = 64; const mr = 32; const mt = 82; const mb = 58
+            const pw = W - ml - mr; const ph = H - mt - mb
+            body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+                const tv = tks.ticks[i]; const ty = mt + ph - ((tv - tks.min) / (tks.max - tks.min)) * ph
+                if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
+                body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+            }
+            body = body + renderStatGuidesYSvg(fig, allV, tks.min, tks.max, ml, mt, pw, ph, th)
+            const colW = pw / Math.max(1, n)
+            for (let i = 0; i < n; i = i + 1) {
+                const cx = ml + (i + 0.5) * colW
+                const y0 = mt + ph - ((lows[i] - tks.min) / (tks.max - tks.min)) * ph
+                const y1 = mt + ph - ((highs[i] - tks.min) / (tks.max - tks.min)) * ph
+                const col = i === focal ? th.fg : th.palette[1]
+                body = body + `<line x1="${cx.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${col}" stroke-width="${i === focal ? "3.4" : "2.4"}" stroke-linecap="round" />`
+                body = body + `<circle cx="${cx.toFixed(1)}" cy="${y0.toFixed(1)}" r="4.6" fill="${th.panelBg}" stroke="${col}" stroke-width="2.2" />`
+                body = body + `<circle cx="${cx.toFixed(1)}" cy="${y1.toFixed(1)}" r="5" fill="${col}" />`
+                body = body + `<text x="${cx.toFixed(1)}" y="${(Math.min(y0, y1) - 10).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(fmtTick(highs[i]))}</text>`
+                body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${i === focal ? th.fg : th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="${i === focal ? "600" : "500"}">${escXml(cats[i])}</text>\n`
+            }
+        } else {
+            const ml = 140; const mr = 86; const mt = 80; const mb = 52
+            const pw = W - ml - mr; const ph = H - mt - mb
+            body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+            body = body + `<text x="${W - 24}" y="${mt - 8}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">SPREAD</text>\n`
+            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+                const tv = tks.ticks[i]; const tx = ml + ((tv - tks.min) / (tks.max - tks.min)) * pw
+                if fig.showGrid { body = body + `<line x1="${tx.toFixed(1)}" y1="${mt}" x2="${tx.toFixed(1)}" y2="${mt + ph}" stroke="${th.grid}" stroke-width="1" />` }
+                body = body + `<text x="${tx.toFixed(1)}" y="${mt + ph + 19}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+            }
+            body = body + renderStatGuidesXSvg(fig, allV, tks.min, tks.max, ml, mt, pw, ph, th)
+            const rowH = ph / Math.max(1, n)
+            for (let i = 0; i < n; i = i + 1) {
+                const cy = mt + (i + 0.5) * rowH
+                const x0 = ml + ((lows[i] - tks.min) / (tks.max - tks.min)) * pw
+                const x1 = ml + ((highs[i] - tks.min) / (tks.max - tks.min)) * pw
+                const col = i === focal ? th.fg : th.palette[1]
+                body = body + `<text x="${ml - 12}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${i === focal ? th.fg : th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="${i === focal ? "600" : "500"}">${escXml(cats[i])}</text>`
+                body = body + `<line x1="${x0.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="${col}" stroke-width="${i === focal ? "3.4" : "2.4"}" stroke-linecap="round" />`
+                body = body + `<circle cx="${x0.toFixed(1)}" cy="${cy.toFixed(1)}" r="4.6" fill="${th.panelBg}" stroke="${col}" stroke-width="2.2" />`
+                body = body + `<circle cx="${x1.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${col}" />`
+                body = body + `<text x="${W - 24}" y="${(cy + 4).toFixed(1)}" text-anchor="end" fill="${col}" font-family="Roboto Mono, monospace" font-size="11" font-weight="${i === focal ? "700" : "500"}">+${escXml(fmtTick(highs[i] - lows[i]))}</text>\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 8. Horizontal Bar (hbar or bar + setHorizontal(true))
+    const isHorizBar = (kind === "hbar" && fig.orientation !== "vertical") || ((kind === "bar" || kind === "stacked_bar") && fig.orientation === "horizontal")
+    if isHorizBar {
+        const cats = first.categories || fig.categories || []
+        const n = cats.length
+        const allY = []
+        let vMax = 1
+        for (let si = 0; si < fig.series.length; si = si + 1) {
+            for (let i = 0; i < fig.series[si].ys.length; i = i + 1) {
+                allY.push(fig.series[si].ys[i])
+                if fig.series[si].ys[i] > vMax { vMax = fig.series[si].ys[i] }
+            }
+        }
+        const tks = niceTicks(0, vMax, 5)
+        const ml = 140; const mr = 58; const mt = 78; const mb = 52
+        const pw = W - ml - mr; const ph = H - mt - mb
+        body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+        for (let i = 0; i < tks.ticks.length; i = i + 1) {
+            const tv = tks.ticks[i]; const tx = ml + (tv / tks.max) * pw
+            if fig.showGrid { body = body + `<line x1="${tx.toFixed(1)}" y1="${mt}" x2="${tx.toFixed(1)}" y2="${mt + ph}" stroke="${th.grid}" stroke-width="1" />` }
+            body = body + `<text x="${tx.toFixed(1)}" y="${mt + ph + 19}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+        }
+        body = body + `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="${th.axis}" stroke-width="1.2" />\n`
+        body = body + renderStatGuidesXSvg(fig, allY, 0, tks.max, ml, mt, pw, ph, th)
+        const groupH = ph / Math.max(1, n)
+        const ns = fig.series.length
+        const barH = (groupH * 0.62) / Math.max(1, ns)
+        for (let ci = 0; ci < n; ci = ci + 1) {
+            const gy = mt + ci * groupH + groupH * 0.19
+            body = body + `<text x="${ml - 12}" y="${(mt + (ci + 0.56) * groupH).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="500">${escXml(cats[ci])}</text>`
+            for (let si = 0; si < ns; si = si + 1) {
+                const s = fig.series[si]
+                const v = s.ys[ci] || 0
+                const bw = (v / tks.max) * pw
+                const by = gy + si * barH
+                const col = s.color || th.palette[si % th.palette.length]
+                body = body + `<rect x="${ml}" y="${(by + 1.5).toFixed(1)}" width="${Math.max(2, bw).toFixed(1)}" height="${Math.max(3, barH - 3).toFixed(1)}" rx="3" fill="${col}"><title>${escXml(cats[ci] + ": " + fmtTick(v))}</title></rect>`
+                body = body + `<text x="${(ml + bw + 8).toFixed(1)}" y="${(by + barH * 0.68).toFixed(1)}" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="10.5">${escXml(fmtTick(v))}</text>\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 9. Cartesian Charts: Line, Area, Scatter, Bubble, Vertical Bar, Stacked Bar
+    const isCat = kind === "bar" || kind === "hbar" || kind === "stacked_bar"
+    let xMin = Infinity; let xMax = -Infinity; let yMin = Infinity; let yMax = -Infinity
+    const allYs = []; const trendXs = []; const trendYs = []
+    for (let si = 0; si < fig.series.length; si = si + 1) {
+        const s = fig.series[si]
+        if s.useRightAxis { continue }
+        for (let i = 0; i < s.ys.length; i = i + 1) {
+            const xv = s.xs && s.xs[i] != null ? s.xs[i] : i
+            const yv = s.ys[i]
+            allYs.push(yv); trendXs.push(xv); trendYs.push(yv)
+            if xv < xMin { xMin = xv }
+            if xv > xMax { xMax = xv }
+            if yv < yMin { yMin = yv }
+            if yv > yMax { yMax = yv }
+        }
+    }
+    if !Number.isFinite(xMin) { xMin = 0; xMax = 1 }
+    if !Number.isFinite(yMin) { yMin = 0; yMax = 1 }
+    if isCat || kind === "area" { if yMin > 0 { yMin = 0 } }
+    if isCat { xMin = -0.5; xMax = xMax + 0.5 }
+    const yt = niceTicks(yMin, yMax, 5)
+    const xt = isCat ? { min: xMin, max: xMax, ticks: [] } : niceTicks(xMin, xMax, 6)
+    const ml = 64; const mr = 32; const mt = 78; const mb = 56
+    const pw = W - ml - mr; const ph = H - mt - mb
+
+    body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+    for (let i = 0; i < yt.ticks.length; i = i + 1) {
+        const tv = yt.ticks[i]; const ty = mt + ph - ((tv - yt.min) / (yt.max - yt.min)) * ph
+        if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
+        body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+    }
+    body = body + `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="${th.axis}" stroke-width="1.2" />`
+    body = body + `<line x1="${ml}" y1="${mt + ph}" x2="${ml + pw}" y2="${mt + ph}" stroke="${th.axis}" stroke-width="1.2" />\n`
+
+    if isCat {
+        const cats = first.categories || fig.categories || []
+        for (let i = 0; i < cats.length; i = i + 1) {
+            const px = ml + ((i - xt.min) / (xt.max - xt.min)) * pw
+            body = body + `<text x="${px.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(cats[i])}</text>\n`
+        }
+    } else {
+        for (let i = 0; i < xt.ticks.length; i = i + 1) {
+            const tv = xt.ticks[i]; const px = ml + ((tv - xt.min) / (xt.max - xt.min)) * pw
+            body = body + `<text x="${px.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+        }
+    }
+
+    // Reference lines
+    for (let ri = 0; ri < fig.refLines.length; ri = ri + 1) {
+        const rl = fig.refLines[ri]
+        const py = mt + ph - ((rl.y - yt.min) / (yt.max - yt.min)) * ph
+        if py >= mt && py <= mt + ph {
+            const col = rl.color || th.muted
+            body = body + `<line x1="${ml}" y1="${py.toFixed(1)}" x2="${ml + pw}" y2="${py.toFixed(1)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 4" />`
+            if rl.label {
+                const bw = rl.label.length * 6.4 + 14
+                body = body + `<rect x="${ml + 10}" y="${(py - 19).toFixed(1)}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="0.9" />`
+                body = body + `<text x="${(ml + 10 + bw * 0.5).toFixed(1)}" y="${(py - 8).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(rl.label)}</text>\n`
+            }
+        }
+    }
+
+    // Stat guides & OLS Trendline
+    body = body + renderStatGuidesYSvg(fig, allYs, yt.min, yt.max, ml, mt, pw, ph, th)
+    if fig.showTrendline && !isCat && trendXs.length >= 2 {
+        const fit = computeLinearFit(trendXs, trendYs)
+        const x0 = Math.min(...trendXs); const x1 = Math.max(...trendXs)
+        const y0 = Math.max(yt.min, Math.min(yt.max, fit.slope * x0 + fit.intercept))
+        const y1 = Math.max(yt.min, Math.min(yt.max, fit.slope * x1 + fit.intercept))
+        const px0 = ml + ((x0 - xt.min) / (xt.max - xt.min)) * pw
+        const py0 = mt + ph - ((y0 - yt.min) / (yt.max - yt.min)) * ph
+        const px1 = ml + ((x1 - xt.min) / (xt.max - xt.min)) * pw
+        const py1 = mt + ph - ((y1 - yt.min) / (yt.max - yt.min)) * ph
+        const tLbl = "trend R²=" + fit.r2.toFixed(2)
+        const tw = tLbl.length * 6.3 + 14
+        body = body + `<line x1="${px0.toFixed(1)}" y1="${py0.toFixed(1)}" x2="${px1.toFixed(1)}" y2="${py1.toFixed(1)}" stroke="${th.fg}" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.85" />`
+        body = body + `<rect x="${ml + 10}" y="${mt + 8}" width="${tw.toFixed(1)}" height="19" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />`
+        body = body + `<text x="${(ml + 10 + tw * 0.5).toFixed(1)}" y="${mt + 21}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(tLbl)}</text>\n`
+    }
+
+    // Render series
+    const nBars = fig.series.filter((s) => s.kind === "bar" || s.kind === "hbar").length
+    let bIdx = 0
+    for (let si = 0; si < fig.series.length; si = si + 1) {
+        const s = fig.series[si]
+        const col = s.color || th.palette[si % th.palette.length]
+        if s.kind === "bar" || s.kind === "hbar" {
+            const n = s.ys.length
+            const slotW = pw / Math.max(1, n)
+            const bw = (slotW * 0.64) / Math.max(1, nBars)
+            const baseY = mt + ph - ((0 - yt.min) / (yt.max - yt.min)) * ph
+            for (let i = 0; i < n; i = i + 1) {
+                const cx = ml + ((i - xt.min) / (xt.max - xt.min)) * pw
+                const bx = cx - slotW * 0.32 + bIdx * bw
+                const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
+                const bh = Math.max(2, Math.abs(baseY - py))
+                body = body + `<rect x="${(bx + 2).toFixed(1)}" y="${Math.min(py, baseY).toFixed(1)}" width="${Math.max(2, bw - 4).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${escXml(s.label + ": " + fmtTick(s.ys[i]))}</title></rect>\n`
+            }
+            bIdx = bIdx + 1
+        } else if s.kind === "scatter" || s.kind === "bubble" {
+            const maxSz = s.extraA && s.extraA.length ? Math.max(...s.extraA) : 1
+            for (let i = 0; i < s.ys.length; i = i + 1) {
+                const px = ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw
+                const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
+                const r = s.kind === "bubble" && s.extraA && s.extraA[i] != null ? 6 + Math.sqrt(s.extraA[i] / maxSz) * 18 : 5
+                body = body + `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="${s.kind === "bubble" ? "0.24" : "0.9"}" stroke="${s.kind === "bubble" ? col : th.panelBg}" stroke-width="1.6"><title>${escXml(s.label + " (" + fmtTick(s.xs[i]) + ", " + fmtTick(s.ys[i]) + ")")}</title></circle>\n`
+            }
+        } else {
+            let yLoS = yt.min; let yHiS = yt.max
+            if s.useRightAxis {
+                const rt = niceTicks(Math.min(...s.ys), Math.max(...s.ys), 5)
+                yLoS = rt.min; yHiS = rt.max
+            }
+            const pts = s.ys.map((yv, i) => [
+                ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw,
+                mt + ph - ((yv - yLoS) / (yHiS - yLoS)) * ph
+            ])
+            const pathD = buildCurvePath(pts, fig.smooth)
+            if s.kind === "area" && pts.length >= 2 {
+                body = body + `<path d="${pathD} L${pts[pts.length - 1][0].toFixed(1)},${(mt + ph).toFixed(1)} L${pts[0][0].toFixed(1)},${(mt + ph).toFixed(1)} Z" fill="${col}" fill-opacity="0.07" />\n`
+            }
+            body = body + `<path d="${pathD}" fill="none" stroke="${col}" stroke-width="2.2" ${s.dashed ? 'stroke-dasharray="5 4"' : ""} stroke-linecap="round" />\n`
+            if fig.showPoints {
+                for (let i = 0; i < pts.length; i = i + 1) {
+                    body = body + `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.6" fill="${col}" stroke="${th.panelBg}" stroke-width="1.6"><title>${escXml(s.label + ": " + fmtTick(s.ys[i]))}</title></circle>\n`
+                }
+            }
+        }
+    }
+
+    // Legend
+    if fig.showLegend && fig.series.length > 0 {
+        let lx = W - 28
+        for (let i = fig.series.length - 1; i >= 0; i = i - 1) {
+            const s = fig.series[i]
+            if !s.label { continue }
+            const ew = s.label.length * 6.8 + 24
+            lx = lx - ew
+            const col = s.color || th.palette[i % th.palette.length]
+            body = body + `<rect x="${lx.toFixed(1)}" y="23.5" width="9" height="9" rx="2" fill="${col}" />`
+            body = body + `<text x="${(lx + 14).toFixed(1)}" y="32" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="11">${escXml(s.label)}</text>\n`
+            lx = lx - 12
+        }
+    }
+
+    if fig.xLabel {
+        body = body + `<text x="${(ml + pw * 0.5).toFixed(1)}" y="${H - 14}" text-anchor="middle" fill="${th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="12">${escXml(fig.xLabel)}</text>\n`
+    }
+    if fig.yLabel {
+        body = body + `<text x="18" y="${(mt + ph * 0.5).toFixed(1)}" text-anchor="middle" transform="rotate(-90 18 ${(mt + ph * 0.5).toFixed(1)})" fill="${th.muted}" font-family="Plus Jakarta Sans, sans-serif" font-size="12">${escXml(fig.yLabel)}</text>\n`
+    }
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+}
+
+export func runUpPlotCode(code, fallbackThemeName) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : Date.now()
+    const defaultTh = THEMES[fallbackThemeName === "light" ? "light" : "dark"]
+    try {
+        const clean = stripComments(code || "")
+        const env = { __th: defaultTh }
+
+        // 1. Collect variable assignments (multiline brackets supported)
+        let idx = 0
+        while idx < clean.length {
+            const assignRe = /^[ \t]*([a-zA-Z_]\w*)\s*=\s*/gm
+            assignRe.lastIndex = idx
+            const m = assignRe.exec(clean)
+            if !m { break }
+            const varName = m[1]
+            let pos = m.index + m[0].length
+            let depth = 0
+            let inStr = false
+            let endPos = pos
+            while endPos < clean.length {
+                const ch = clean[endPos]
+                if ch === "\"" && (endPos === 0 || clean[endPos - 1] !== "\\") { inStr = !inStr } else if !inStr && (ch === "[" || ch === "(" || ch === "{") { depth = depth + 1 } else if !inStr && (ch === "]" || ch === ")" || ch === "}") { depth = depth - 1 } else if !inStr && depth === 0 && (ch === "\n" || ch === ";") { break }
+                endPos = endPos + 1
+            }
+            const rhs = clean.slice(pos, endPos).trim()
+            if !rhs.startsWith("figure") && !rhs.startsWith("subplots") {
+                const val = evalExpr(rhs, env)
+                if val && val.__theme {
+                    env.__th = THEMES[val.__theme] || defaultTh
+                    env[varName] = env.__th
+                } else {
+                    env[varName] = val
+                }
+            }
+            idx = endPos + 1
+        }
+
+        const fig = {
+            width: 820, height: 460, title: "", subtitle: "", xLabel: "", yLabel: "", rightYLabel: "",
+            theme: env.__th || defaultTh, colormap: "slate",
+            showGrid: true, showLegend: true, smooth: false, showPoints: false,
+            orientation: "auto", donutRatio: 0,
+            showStatMin: false, showStatMax: false, showStatMean: false, showStatMedian: false,
+            showStatBand: false, showTrendline: false,
+            categories: [], series: [], refLines: [], customMarks: []
+        }
+
+        // Check figureSize(w, h)
+        const fsMatch = clean.match(/figureSize\s*\(([^)]*)\)/)
+        if fsMatch {
+            const fArgs = splitTopArgs(fsMatch[1]).map((a) => evalExpr(a, env))
+            if Number.isFinite(fArgs[0]) { fig.width = fArgs[0] }
+            if Number.isFinite(fArgs[1]) { fig.height = fArgs[1] }
+        }
+
+        // 2. Scan method calls .methodName(...) in source order
+        const callRe = /\.([a-zA-Z_]\w*)\s*\(/g
+        while true {
+            const cm = callRe.exec(clean)
+            if !cm { break }
+            const name = cm[1]
+            let pos = cm.index + cm[0].length
+            let depth = 1
+            let inStr = false
+            while pos < clean.length && depth > 0 {
+                const ch = clean[pos]
+                if ch === "\"" && clean[pos - 1] !== "\\" { inStr = !inStr } else if !inStr && ch === "(" { depth = depth + 1 } else if !inStr && ch === ")" { depth = depth - 1 }
+                pos = pos + 1
+            }
+            const rawArgs = clean.slice(cm.index + cm[0].length, pos - 1)
+            const args = splitTopArgs(rawArgs).map((a) => evalExpr(a, env))
+            const nextColor = (c) => (typeof c === "string" && c.length > 0 && c.startsWith("#")) ? c : fig.theme.palette[fig.series.length % fig.theme.palette.length]
+
+            if name === "setTitle" { fig.title = String(args[0] || "") } else if name === "setSubtitle" { fig.subtitle = String(args[0] || "") } else if name === "setXLabel" { fig.xLabel = String(args[0] || "") } else if name === "setYLabel" { fig.yLabel = String(args[0] || "") } else if name === "setRightYLabel" { fig.rightYLabel = String(args[0] || "") } else if name === "setTheme" && args[0] && args[0].__theme { fig.theme = THEMES[args[0].__theme] || fig.theme; env.__th = fig.theme } else if name === "setColormap" { fig.colormap = String(args[0] || "slate") } else if name === "setSmooth" { fig.smooth = !!args[0] } else if name === "setPoints" { fig.showPoints = !!args[0] } else if name === "setGrid" { fig.showGrid = !!args[0] } else if name === "setLegend" { fig.showLegend = !!args[0] } else if name === "setHorizontal" { fig.orientation = args[0] ? "horizontal" : "vertical" } else if name === "setVertical" { fig.orientation = args[0] ? "vertical" : "horizontal" } else if name === "setOrientation" { fig.orientation = String(args[0] || "auto") } else if name === "setStatGuides" {
+                fig.showStatMin = !!args[0]; fig.showStatMax = !!args[1]
+                fig.showStatMean = !!args[2]; fig.showStatMedian = !!args[3]
+            } else if name === "addStatSummary" { fig.showStatMin = true; fig.showStatMax = true; fig.showStatMean = true } else if name === "setStatBand" { fig.showStatBand = !!args[0] } else if name === "setTrendline" { fig.showTrendline = !!args[0] } else if name === "addReferenceLine" { fig.refLines.push({ y: Number(args[0] || 0), label: String(args[1] || ""), color: typeof args[2] === "string" ? args[2] : "" }) } else if name === "addLine" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "line", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addDashedLine" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "line", dashed: true, label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addRightLine" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "line", useRightAxis: true, label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addArea" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "area", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addScatter" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "scatter", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addBubble" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "bubble", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), extraA: Array.isArray(args[3]) ? args[3].map(Number) : [], color: nextColor(args[4]) })
+            } else if Array.isArray(args[1]) && Array.isArray(args[2]) && (name === "addBar" || name === "addHorizontalBar" || name === "addStackedBar") {
+                const cats = args[1].map(String)
+                const ys = args[2].map(Number)
+                if fig.categories.length === 0 { fig.categories = cats }
+                const k = name === "addHorizontalBar" ? "hbar" : (name === "addStackedBar" ? "stacked_bar" : "bar")
+                fig.series.push({ kind: k, label: String(args[0] || ""), categories: cats, xs: ys.map((_, i) => i), ys: ys, color: nextColor(args[3]) })
+            } else if name === "addRange" && Array.isArray(args[1]) && Array.isArray(args[2]) && Array.isArray(args[3]) {
+                const cats = args[1].map(String)
+                if fig.categories.length === 0 { fig.categories = cats }
+                fig.series.push({ kind: "range", label: String(args[0] || ""), categories: cats, xs: args[2].map(Number), ys: args[3].map(Number), color: nextColor(args[4]) })
+            } else if name === "addDiff" && Array.isArray(args[1]) && Array.isArray(args[2]) && Array.isArray(args[3]) {
+                const cats = args[1].map(String)
+                const base = args[2].map(Number); const curr = args[3].map(Number)
+                const deltas = curr.map((v, i) => v - (base[i] || 0))
+                if fig.categories.length === 0 { fig.categories = cats }
+                fig.series.push({ kind: "diff", label: String(args[0] || ""), categories: cats, xs: base, ys: curr, extraA: deltas, color: fig.theme.positive })
+            } else if name === "addDiffDelta" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                const cats = args[1].map(String)
+                const deltas = args[2].map(Number)
+                if fig.categories.length === 0 { fig.categories = cats }
+                fig.series.push({ kind: "diff", label: String(args[0] || ""), categories: cats, xs: deltas.map(() => 0), ys: deltas, extraA: deltas, color: fig.theme.positive })
+            } else if name === "addFunnel" && Array.isArray(args[0]) && Array.isArray(args[1]) {
+                fig.series.push({ kind: "funnel", label: "Funnel", categories: args[0].map(String), ys: args[1].map(Number) })
+            } else if name === "addRadar" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "radar", label: String(args[0] || ""), categories: args[1].map(String), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addPie" && Array.isArray(args[0]) && Array.isArray(args[1]) {
+                fig.donutRatio = Number(args[2] || 0)
+                fig.series.push({ kind: "pie", label: "Share", categories: args[0].map(String), ys: args[1].map(Number) })
+            } else if name === "addWorldMap" && Array.isArray(args[0]) && Array.isArray(args[1]) {
+                fig.series.push({ kind: "worldmap", label: "World Map", categories: args[0].map(String), ys: args[1].map(Number) })
+            } else if name === "addTable" && Array.isArray(args[0]) && Array.isArray(args[1]) {
+                fig.series.push({ kind: "table", label: "Table", categories: args[0].map(String), tableRows: args[1], ys: [] })
+            } else if name === "addCustomRect" {
+                fig.customMarks.push({ kind: "rect", x: Number(args[0] || 0), y: Number(args[1] || 0), w: Number(args[2] || 0.1), h: Number(args[3] || 0.1), fill: String(args[4] || fig.theme.fg), stroke: String(args[5] || "none") })
+            } else if name === "addCustomLine" {
+                fig.customMarks.push({ kind: "line", x1: Number(args[0] || 0), y1: Number(args[1] || 0), x2: Number(args[2] || 0), y2: Number(args[3] || 0), stroke: String(args[4] || fig.theme.positive), sw: Number(args[5] || 2.2) })
+            } else if name === "addCustomCircle" {
+                fig.customMarks.push({ kind: "circle", cx: Number(args[0] || 0), cy: Number(args[1] || 0), r: Number(args[2] || 4.8), fill: String(args[3] || fig.theme.fg), stroke: String(args[4] || fig.theme.bg) })
+            } else if name === "addCustomText" {
+                fig.customMarks.push({ kind: "text", x: Number(args[0] || 0), y: Number(args[1] || 0), text: String(args[2] || ""), color: String(args[3] || fig.theme.fg) })
+            }
+        }
+
+        const svg = renderFigureToSvg(fig)
+        const logs = []
+        const numVals = []
+        for (let si = 0; si < fig.series.length; si = si + 1) {
+            const s = fig.series[si]
+            const arr = s.kind === "diff" ? s.extraA : s.ys
+            if Array.isArray(arr) {
+                for (let i = 0; i < arr.length; i = i + 1) {
+                    if Number.isFinite(arr[i]) { numVals.push(arr[i]) }
+                }
+            }
+        }
+        const st = computeStats(numVals)
+        const svgKb = (svg.length / 1024).toFixed(1)
+
+        const saveSvgM = clean.match(/saveSvg\s*\(\s*"([^"]+)"/)
+        const saveEmbedM = clean.match(/saveEmbed\s*\(\s*"([^"]+)"/)
+        const savePngM = clean.match(/savePng\s*\(\s*"([^"]+)"/)
+        const hasShow = /show\s*\(/.test(clean)
+
+        if saveSvgM { logs.push(`[saveSvg] rendered ${saveSvgM[1]} (${fig.width}x${fig.height}, ${svgKb} KB)`) }
+        if saveEmbedM { logs.push(`[saveEmbed] wrote interactive widget ${saveEmbedM[1]} (zoom/pan + tooltips)`) }
+        if savePngM { logs.push(`[savePng] rasterized ${savePngM[1]} (${fig.width}x${fig.height} RGBA)`) }
+        if hasShow { logs.push(`UPNOTE_MIME:application/vnd.up.plot+json {"interactive":true,"series":${fig.series.length},"bytes":${svg.length}}`) }
+        if st.count > 0 {
+            logs.push(`[stats] n=${st.count}  min=${fmtTick(st.min)}  mean=${fmtTick(st.mean)}  median=${fmtTick(st.median)}  max=${fmtTick(st.max)}  std=${fmtTick(st.std)}`)
+        }
+        if logs.length === 0 {
+            logs.push(`[renderSvg] ${fig.width}x${fig.height} (${svgKb} KB, ${fig.series.length} series)`)
+        }
+
+        const elapsed = ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(1)
+        return {
+            ok: true,
+            svg: svg,
+            output: logs.join("\n"),
+            elapsedMs: elapsed,
+            engine: "up.plot live engine",
+            stats: st,
+            error: null
+        }
+    } catch (err) {
+        const elapsed = ((typeof performance !== "undefined" ? performance.now() : Date.now()) - t0).toFixed(1)
+        return {
+            ok: false,
+            svg: "",
+            output: "",
+            elapsedMs: elapsed,
+            engine: "up.plot live engine",
+            stats: null,
+            error: String(err && err.message ? err.message : err)
+        }
+    }
+}

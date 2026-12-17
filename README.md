@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  Native data visualization for <a href="https://uplang.dev">up</a> — 25 chart &amp; table geometries, interactive <code>show()</code> &amp; web/<code>upnote</code> embeds, pure-<code>up</code> SVG/PNG export, and <code>wrapup</code> Light/Dark themes.
+  Native data visualization for <a href="https://uplang.dev">up</a> — 26 chart &amp; table geometries, min/max/mean/trend statistical guides, vertical/horizontal orientation options, diverging diff charts, interactive <code>show()</code> &amp; web/<code>upnote</code> embeds, and <code>wrapup</code> Light/Dark themes.
 </p>
 
 <p align="center">
@@ -59,13 +59,17 @@ Design charts visually with live preview and real-time `up.plot` code at **[plot
 
 Every preview below is an animated WebP rendered directly from native `up.plot` SVG output in Dark and Light themes. See [docs/GUIDE.md](./docs/GUIDE.md) for copy-paste runnable snippets and parameter explanations for every chart.
 
-| Dual-Axis Area Combo (`addArea` + `addRightLine`) | Executive Conversion Funnel (`addFunnel`) |
+| Scatter + Stat Guides &amp; Trendline (`setStatGuides` + `setTrendline`) | Diverging Diff Chart (`addDiff` + `setHorizontal`) |
 | :---: | :---: |
-| <img src="./docs/assets/chart_line_dark.webp#gh-dark-mode-only" width="400" alt="Dual-axis smooth area combo" /><img src="./docs/assets/chart_line_light.webp#gh-light-mode-only" width="400" alt="Dual-axis smooth area combo" /> | <img src="./docs/assets/chart_funnel_dark.webp#gh-dark-mode-only" width="400" alt="Executive conversion funnel" /><img src="./docs/assets/chart_funnel_light.webp#gh-light-mode-only" width="400" alt="Executive conversion funnel" /> |
+| <img src="./docs/assets/chart_scatter_stats_dark.webp#gh-dark-mode-only" width="400" alt="Scatter chart with min/max/mean guides and OLS trendline" /><img src="./docs/assets/chart_scatter_stats_light.webp#gh-light-mode-only" width="400" alt="Scatter chart with min/max/mean guides and OLS trendline" /> | <img src="./docs/assets/chart_diff_dark.webp#gh-dark-mode-only" width="400" alt="Diverging diff comparison chart" /><img src="./docs/assets/chart_diff_light.webp#gh-light-mode-only" width="400" alt="Diverging diff comparison chart" /> |
 
-| Robinson World Map (`addWorldMap`) | Styled Data Table (`addTable`) |
+| Horizontal Bar + Stat Guides (`setHorizontal(true)` + `addStatSummary`) | Latency Range + Stats (`addRange` + `setVertical`/`setHorizontal`) |
 | :---: | :---: |
-| <img src="./docs/assets/chart_world_dark.webp#gh-dark-mode-only" width="400" alt="Robinson world map" /><img src="./docs/assets/chart_world_light.webp#gh-light-mode-only" width="400" alt="Robinson world map" /> | <img src="./docs/assets/chart_table_dark.webp#gh-dark-mode-only" width="400" alt="Styled data table" /><img src="./docs/assets/chart_table_light.webp#gh-light-mode-only" width="400" alt="Styled data table" /> |
+| <img src="./docs/assets/chart_hbar_stats_dark.webp#gh-dark-mode-only" width="400" alt="Horizontal bar with stat guides" /><img src="./docs/assets/chart_hbar_stats_light.webp#gh-light-mode-only" width="400" alt="Horizontal bar with stat guides" /> | <img src="./docs/assets/chart_range_dark.webp#gh-dark-mode-only" width="400" alt="Latency range dumbbell chart with stat guides" /><img src="./docs/assets/chart_range_light.webp#gh-light-mode-only" width="400" alt="Latency range dumbbell chart with stat guides" /> |
+
+| Dual-Axis Area Combo (`addArea` + `addRightLine`) | Natural Earth 50m World Map (`addWorldMap`) |
+| :---: | :---: |
+| <img src="./docs/assets/chart_line_dark.webp#gh-dark-mode-only" width="400" alt="Dual-axis smooth area combo" /><img src="./docs/assets/chart_line_light.webp#gh-light-mode-only" width="400" alt="Dual-axis smooth area combo" /> | <img src="./docs/assets/chart_world_dark.webp#gh-dark-mode-only" width="400" alt="Robinson world map" /><img src="./docs/assets/chart_world_light.webp#gh-light-mode-only" width="400" alt="Robinson world map" /> |
 
 | Equity Stock OHLC + Volume (`addStock`) | Diverging Heatmap (`addHeatmap`) |
 | :---: | :---: |
@@ -133,8 +137,8 @@ gh workflow run bench-n2-gcp.yml -R KennethanCeyer/up --ref main \
 
 | Guide | What it covers |
 | --- | --- |
-| [Visual Chart Editor](https://plot.uplang.dev/editor) | Edit data rows, titles, themes, and Natural Earth 50m maps live with synchronized `up.plot` code & SVG download |
-| [Live Interactive Studio](https://plot.uplang.dev/playground) | Try 11 live interactive charts, switch palettes, hover/toggle series, copy `up` code |
+| [Visual Chart Editor &amp; Runner](https://plot.uplang.dev/editor) | Visual inspector (Vertical/Horizontal orientation, min/max/mean/trend guides, Natural Earth 50m maps) + runnable `up.plot` code editor (`Ctrl+Enter`) |
+| [Live Interactive Studio](https://plot.uplang.dev/playground) | Try 13 live interactive charts with runnable `up` snippets and hover inspection |
 | [Cookbook &amp; Chart Guide](./docs/GUIDE.md) | Step-by-step runnable snippets, parameter notes, and animated previews for every chart |
 | [Themes &amp; Custom Charts](./docs/CUSTOMIZATION.md) | Theme tokens, colormaps, `CustomMark` primitives, and `Subplots` dashboards |
 | [Comparison &amp; Benchmarks](./docs/COMPARISON.md) | Feature matrix vs Matplotlib, Seaborn, Plotly, Rust `plotters`, and GCP `n2-standard-8` audit |

@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 196 exported symbols across 9 modules.
+Complete API reference for `up.plot` covering 217 exported symbols across 9 modules.
 
 ## Modules
 
@@ -8,11 +8,11 @@ Complete API reference for `up.plot` covering 196 exported symbols across 9 modu
 | --- | --- | ---: | --- |
 | [Package Entry Point](#mod) | `src/mod.up` | 1 | Unified re-export of all up.plot themes, scales, rasterizer, charts, SVG, and exporters. |
 | [Themes & Palettes](#theme) | `src/theme.up` | 21 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
-| [Scales & Statistics](#scale) | `src/scale.up` | 13 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
+| [Scales & Statistics](#scale) | `src/scale.up` | 17 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
 | [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
-| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 99 | Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
+| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 112 | Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
 | [Natural Earth 50m World Geometry](#world_data) | `src/world_data.up` | 9 | Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries. |
-| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 17 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
+| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 21 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
 | [Vector SVG Renderer](#svg) | `src/svg.up` | 9 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
@@ -511,6 +511,65 @@ Parameters:
 
 Returns: BoxSummary record.
 
+### `StatSummary`
+
+```up
+class StatSummary
+```
+
+Descriptive summary statistics (min, max, mean, median, standard deviation) used for statistical guide overlays.
+
+Fields:
+- `minVal: float`
+- `maxVal: float`
+- `mean: float`
+- `median: float`
+- `std: float`
+- `count: int`
+
+### `StatSummary.init`
+
+```up
+func StatSummary.init(minVal: float, maxVal: float, mean: float, median: float, std: float, count: int) -> StatSummary
+```
+
+Construct a StatSummary record.
+
+Parameters:
+- `minVal`: Minimum observation.
+- `maxVal`: Maximum observation.
+- `mean`: Arithmetic mean.
+- `median`: Sample median (50th percentile).
+- `std`: Population standard deviation.
+- `count`: Number of observations.
+
+### `computeStatSummary`
+
+```up
+func computeStatSummary(vals: List<float>) -> StatSummary
+```
+
+Compute min, max, arithmetic mean, median, and standard deviation over a numeric list.
+
+Parameters:
+- `vals`: Raw numeric observations.
+
+Returns: StatSummary record.
+
+### `computeLinearFit`
+
+```up
+func computeLinearFit(xs: List<float>, ys: List<float>) -> List<float>
+```
+
+Fit an ordinary least-squares linear trendline y = slope * x + intercept and R^2 goodness of fit.
+
+Parameters:
+- `xs`: Independent X coordinates.
+- `ys`: Dependent Y coordinates.
+
+Returns: 3-element float list [slope, intercept, r2].
+
 <a id="raster"></a>
 ## Raster Canvas, PNG, Kitty & Braille
 
@@ -891,6 +950,38 @@ const KIND_TABLE: int = 24
 
 Chart geometry kind: publication-grade styled data table.
 
+### `KIND_DIFF`
+
+```up
+const KIND_DIFF: int = 25
+```
+
+Chart geometry kind: diverging positive/negative diff comparison chart.
+
+### `ORIENT_AUTO`
+
+```up
+const ORIENT_AUTO: str = "auto"
+```
+
+Layout orientation constant: choose default orientation per chart kind.
+
+### `ORIENT_VERTICAL`
+
+```up
+const ORIENT_VERTICAL: str = "vertical"
+```
+
+Layout orientation constant: upright vertical bars, ranges, or diff columns.
+
+### `ORIENT_HORIZONTAL`
+
+```up
+const ORIENT_HORIZONTAL: str = "horizontal"
+```
+
+Layout orientation constant: horizontal bars, ranges, or diff rows.
+
 ### `MARK_RECT`
 
 ```up
@@ -1097,6 +1188,13 @@ Fields:
 - `animated: bool`
 - `smooth: bool`
 - `showPoints: bool`
+- `orientation: str`
+- `showStatMin: bool`
+- `showStatMax: bool`
+- `showStatMean: bool`
+- `showStatMedian: bool`
+- `showStatBand: bool`
+- `showTrendline: bool`
 - `donutRatio: float`
 - `categories: List<str>`
 - `yCategories: List<str>`
@@ -1297,6 +1395,97 @@ Show haloed vertex dots along line and area series.
 
 Parameters:
 - `on`: Render vertex markers when true.
+
+Returns: This Figure for chaining.
+
+### `Figure.setOrientation`
+
+```up
+func Figure.setOrientation(orient: str) -> Figure
+```
+
+Set explicit chart layout orientation ("auto", "vertical", or "horizontal") for bar, stacked bar, range, and diff charts.
+
+Parameters:
+- `orient`: Orientation identifier (ORIENT_AUTO, ORIENT_VERTICAL, or ORIENT_HORIZONTAL).
+
+Returns: This Figure for chaining.
+
+### `Figure.setHorizontal`
+
+```up
+func Figure.setHorizontal(on: bool) -> Figure
+```
+
+Toggle horizontal layout orientation for bar, stacked bar, range, and diff charts.
+
+Parameters:
+- `on`: Render horizontally when true, vertically when false.
+
+Returns: This Figure for chaining.
+
+### `Figure.setVertical`
+
+```up
+func Figure.setVertical(on: bool) -> Figure
+```
+
+Toggle vertical layout orientation for bar, stacked bar, range, and diff charts.
+
+Parameters:
+- `on`: Render vertically when true, horizontally when false.
+
+Returns: This Figure for chaining.
+
+### `Figure.setStatGuides`
+
+```up
+func Figure.setStatGuides(showMin: bool, showMax: bool, showMean: bool, showMedian: bool) -> Figure
+```
+
+Enable or disable descriptive statistical guide lines (min, max, mean, median) across scatter, bar, line, range, and diff charts.
+
+Parameters:
+- `showMin`: Draw a minimum threshold guide line and badge when true.
+- `showMax`: Draw a maximum threshold guide line and badge when true.
+- `showMean`: Draw an arithmetic mean guide line and badge when true.
+- `showMedian`: Draw a median guide line and badge when true.
+
+Returns: This Figure for chaining.
+
+### `Figure.addStatSummary`
+
+```up
+func Figure.addStatSummary() -> Figure
+```
+
+Enable min, max, and mean statistical guide overlays in a single call.
+
+Returns: This Figure for chaining.
+
+### `Figure.setStatBand`
+
+```up
+func Figure.setStatBand(on: bool) -> Figure
+```
+
+Toggle a shaded +/- 1 standard deviation band around the arithmetic mean.
+
+Parameters:
+- `on`: Render the +/- 1 sigma band when true.
+
+Returns: This Figure for chaining.
+
+### `Figure.setTrendline`
+
+```up
+func Figure.setTrendline(on: bool) -> Figure
+```
+
+Toggle an ordinary least-squares linear regression trendline with R^2 badge on scatter, bubble, or line charts.
+
+Parameters:
+- `on`: Render linear trendline when true.
 
 Returns: This Figure for chaining.
 
@@ -1767,6 +1956,37 @@ Parameters:
 
 Returns: This Figure for chaining.
 
+### `Figure.addDiff`
+
+```up
+func Figure.addDiff(label: str, cats: List<str>, baseline: List<float>, current: List<float>) -> Figure
+```
+
+Add a before-vs-after diverging diff comparison chart plotting signed deltas (current - baseline) around a zero axis.
+
+Parameters:
+- `label`: Series caption.
+- `cats`: Category labels.
+- `baseline`: Reference (before) values.
+- `current`: Observed (after) values.
+
+Returns: This Figure for chaining.
+
+### `Figure.addDiffDelta`
+
+```up
+func Figure.addDiffDelta(label: str, cats: List<str>, deltas: List<float>) -> Figure
+```
+
+Add a diverging signed-delta diff chart directly from precomputed +/- differences.
+
+Parameters:
+- `label`: Series caption.
+- `cats`: Category labels.
+- `deltas`: Signed positive or negative difference values.
+
+Returns: This Figure for chaining.
+
 ### `Figure.addAnnotation`
 
 ```up
@@ -2162,7 +2382,7 @@ Parameters:
 func renderSvgRange(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a horizontal range (dumbbell) chart Figure to SVG with focal widest-spread highlight, dedicated non-overlapping span column, and collision-free endpoint labels.
+Render a range (dumbbell) chart Figure to SVG in horizontal (default) or vertical orientation with focal widest-spread highlight, collision-free endpoint labels, and optional min/max/mean/median statistical guides.
 
 Parameters:
 - `fig`: Figure containing KIND_RANGE series.
@@ -2310,6 +2530,78 @@ Parameters:
 - `mt`: Top plot margin in pixels.
 - `pw`: Plot area width in pixels.
 - `ph`: Plot area height in pixels.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgStatGuidesY`
+
+```up
+func renderSvgStatGuidesY(fig: Figure, vals: List<float>, yLo: float, yHi: float, ml: float, mt: float, pw: float, ph: float, sb: StrBuf) -> nil
+```
+
+Render horizontal statistical guide lines (min, max, mean, median, and +/-1 sigma band) along a vertical Y scale with collision-free badges.
+
+Parameters:
+- `fig`: Figure with stat-guide flags enabled.
+- `vals`: Data values over which statistics are computed.
+- `yLo`: Minimum Y axis bound.
+- `yHi`: Maximum Y axis bound.
+- `ml`: Plot left margin.
+- `mt`: Plot top margin.
+- `pw`: Plot width.
+- `ph`: Plot height.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgStatGuidesX`
+
+```up
+func renderSvgStatGuidesX(fig: Figure, vals: List<float>, xLo: float, xHi: float, ml: float, mt: float, pw: float, ph: float, sb: StrBuf) -> nil
+```
+
+Render vertical statistical guide lines (min, max, mean, median, and +/-1 sigma band) along a horizontal X scale with collision-free badges.
+
+Parameters:
+- `fig`: Figure with stat-guide flags enabled.
+- `vals`: Data values over which statistics are computed.
+- `xLo`: Minimum X axis bound.
+- `xHi`: Maximum X axis bound.
+- `ml`: Plot left margin.
+- `mt`: Plot top margin.
+- `pw`: Plot width.
+- `ph`: Plot height.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgTrendline`
+
+```up
+func renderSvgTrendline(fig: Figure, xs: List<float>, ys: List<float>, xLo: float, xHi: float, yLo: float, yHi: float, ml: float, mt: float, pw: float, ph: float, sb: StrBuf) -> nil
+```
+
+Render an ordinary least-squares linear trendline and R^2 readout pill across a Cartesian plot area.
+
+Parameters:
+- `fig`: Figure with showTrendline enabled.
+- `xs`: Independent X coordinates.
+- `ys`: Dependent Y coordinates.
+- `xLo`: Minimum X axis bound.
+- `xHi`: Maximum X axis bound.
+- `yLo`: Minimum Y axis bound.
+- `yHi`: Maximum Y axis bound.
+- `ml`: Plot left margin.
+- `mt`: Plot top margin.
+- `pw`: Plot width.
+- `ph`: Plot height.
+- `sb`: Output SVG string buffer.
+
+### `renderSvgDiff`
+
+```up
+func renderSvgDiff(fig: Figure, sb: StrBuf) -> nil
+```
+
+Render a diverging positive/negative diff comparison chart in vertical (default) or horizontal orientation with zero baseline, signed labels, net summary pill, and optional statistical guides.
+
+Parameters:
+- `fig`: Figure containing KIND_DIFF series.
 - `sb`: Output SVG string buffer.
 
 <a id="svg"></a>

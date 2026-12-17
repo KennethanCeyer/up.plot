@@ -323,3 +323,95 @@ func computeBoxStats(label: str, vals: List<float>) -> BoxSummary {
     if wLo > wHi { wLo = q1; wHi = q3 }
     return BoxSummary(label, wLo, q1, med, q3, wHi, outs)
 }
+
+## Descriptive summary statistics (min, max, mean, median, standard deviation) used for statistical guide overlays.
+class StatSummary {
+    minVal: float
+    maxVal: float
+    mean: float
+    median: float
+    std: float
+    count: int
+
+    ## Construct a StatSummary record.
+    ##
+    ## @param minVal Minimum observation.
+    ## @param maxVal Maximum observation.
+    ## @param mean Arithmetic mean.
+    ## @param median Sample median (50th percentile).
+    ## @param std Population standard deviation.
+    ## @param count Number of observations.
+    func init(minVal: float, maxVal: float, mean: float, median: float, std: float, count: int) {
+        this.minVal = minVal
+        this.maxVal = maxVal
+        this.mean = mean
+        this.median = median
+        this.std = std
+        this.count = count
+    }
+}
+
+## Compute min, max, arithmetic mean, median, and standard deviation over a numeric list.
+##
+## @param vals Raw numeric observations.
+## @return StatSummary record.
+func computeStatSummary(vals: List<float>) -> StatSummary {
+    n = len(vals)
+    if n == 0 {
+        return StatSummary(0.0, 0.0, 0.0, 0.0, 0.0, 0)
+    }
+    s = plotSortFloats(vals)
+    lo = s[0]
+    hi = s[n - 1]
+    sumV = 0.0
+    for i in range(n) { sumV += s[i] }
+    meanV = sumV / float(n)
+    medV = s[n / 2]
+    if n % 2 == 0 {
+        medV = (s[n / 2 - 1] + s[n / 2]) * 0.5
+    }
+    sq = 0.0
+    for i in range(n) {
+        d = s[i] - meanV
+        sq += d * d
+    }
+    sd = math.sqrt(sq / float(n))
+    return StatSummary(lo, hi, meanV, medV, sd, n)
+}
+
+## Fit an ordinary least-squares linear trendline y = slope * x + intercept and R^2 goodness of fit.
+##
+## @param xs Independent X coordinates.
+## @param ys Dependent Y coordinates.
+## @return 3-element float list [slope, intercept, r2].
+func computeLinearFit(xs: List<float>, ys: List<float>) -> List<float> {
+    n = min(len(xs), len(ys))
+    if n < 2 { return [0.0, 0.0, 0.0] }
+    mx = 0.0
+    my = 0.0
+    for i in range(n) {
+        mx += xs[i]
+        my += ys[i]
+    }
+    mx /= float(n)
+    my /= float(n)
+    sxx = 0.0
+    sxy = 0.0
+    syy = 0.0
+    for i in range(n) {
+        dx = xs[i] - mx
+        dy = ys[i] - my
+        sxx += dx * dx
+        sxy += dx * dy
+        syy += dy * dy
+    }
+    if sxx < 1e-12 { return [0.0, my, 0.0] }
+    slope = sxy / sxx
+    intercept = my - slope * mx
+    r2 = 0.0
+    if syy > 1e-12 {
+        r = sxy / math.sqrt(sxx * syy)
+        r2 = r * r
+    }
+    return [slope, intercept, r2]
+}

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
-import { highlightCode } from 'wrapup'
+import { CodeBlock } from './CodeBlock.upx'
+import { runUpPlotCode } from '../lib/plotRunner.upx'
 import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_PARALLELS, WORLD_REGIONS, WORLD_COUNTRIES } from '../data/worldGeo.upx'
 
 const WORLD_DEMO_VALS = { NA: 84, SA: 38, EU: 76, AF: 22, AS: 92, OC: 51 }
@@ -20,8 +21,10 @@ const PALETTES = {
 
 const CHART_TABS = [
     { id: "combo", label: "Dual-Axis Combo" },
-    { id: "bar", label: "Grouped Bar" },
-    { id: "range", label: "Latency Range" },
+    { id: "scatter", label: "Scatter + Stats" },
+    { id: "diff", label: "Diff Chart" },
+    { id: "bar", label: "Bar (V / H)" },
+    { id: "range", label: "Range (H / V)" },
     { id: "funnel", label: "Flow Funnel" },
     { id: "table", label: "Data Table" },
     { id: "world", label: "World Map" },
@@ -33,6 +36,22 @@ const CHART_TABS = [
 ]
 
 const GUIDE_META = {
+    scatter: {
+        summary: "Scatter plot combined with min, mean, max guides, +/-1 sigma band, and ordinary least-squares trendline (R^2).",
+        tips: [
+            "setStatGuides(showMin, showMax, showMean, showMedian) overlays collision-free threshold badges.",
+            "setStatBand(true) shades the +/- 1 standard deviation band around the arithmetic mean.",
+            "setTrendline(true) fits y = a*x + b via OLS and displays the R^2 goodness-of-fit pill."
+        ]
+    },
+    diff: {
+        summary: "Diverging signed delta chart comparing Before vs After around a zero baseline in vertical or horizontal orientation.",
+        tips: [
+            "addDiff(label, categories, baseline, current) computes current - baseline automatically.",
+            "Chain setHorizontal(true) or setVertical(true) to flip orientation without rewriting series calls.",
+            "Combine with setStatGuides(...) to overlay mean/min/max delta thresholds."
+        ]
+    },
     combo: {
         summary: "Layer a flat monochrome-anchored area, dashed moving average, and secondary right-axis line on a calm plot surface.",
         tips: [
@@ -229,10 +248,12 @@ func buildSmoothPath(pts, smooth) {
     return d
 }
 
-export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
+export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }) {
     const [chartKind, setChartKind] = useState(initialChart)
     const [paletteKey, setPaletteKey] = useState("wrapup")
     const [smooth, setSmooth] = useState(true)
+    const [orientHoriz, setOrientHoriz] = useState(false)
+    const [showStats, setShowStats] = useState(true)
     const [showEma, setShowEma] = useState(true)
     const [showRate, setShowRate] = useState(true)
     const [barVis, setBarVis] = useState({ core: true, edge: true, batch: true })
@@ -253,11 +274,17 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
             : paletteKey === "editorial"
                 ? (isDark ? "themeEditorialDark()" : "themeEditorialLight()")
                 : (isDark ? "themeDark()" : "themeLight()")
+        if chartKind === "scatter" {
+            return `import up.plot\n\nfunc main() {\n    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]\n    ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8, 34.5, 41.2]\n    fig = figure()\n        .setTitle("Batch Size vs Tail Latency (Stat Guides)")\n        .setXLabel("Batch Size (k)").setYLabel("Latency (ms)")\n        .setTheme(${thCall})\n        .addScatter("Observations", xs, ys, "")${showStats ? `\n        .setStatGuides(true, true, true, false)\n        .setStatBand(true)\n        .setTrendline(true)` : ""}\n    saveSvg("scatter_stats.svg", fig)\n    print(show(fig))\n}`
+        }
+        if chartKind === "diff" {
+            return `import up.plot\n\nfunc main() {\n    cats = ["Parser", "Planner", "Cache", "Codec", "Vector", "Network"]\n    v1 = [18.4, 24.0, 9.5, 31.2, 42.0, 14.8]\n    v2 = [12.2, 27.6, 6.1, 21.8, 29.4, 17.2]\n    fig = figure()\n        .setTitle("Engine Latency Diff (v2 vs v1)")\n        .setXLabel("${orientHoriz ? "Delta (ms)" : "Subsystem"}").setYLabel("Delta (ms)")\n        .setTheme(${thCall})\n        .addDiff("v2 vs v1", cats, v1, v2)${orientHoriz ? `\n        .setHorizontal(true)` : ""}${showStats ? `\n        .setStatGuides(true, true, true, false)\n        .setStatBand(true)` : ""}\n    saveSvg("diff.svg", fig)\n    print(show(fig))\n}`
+        }
         if chartKind === "bar" {
-            return `import up.plot\n\nfunc main() {\n    quarters = ["Q1", "Q2", "Q3", "Q4"]\n    fig = figure()\n        .setTitle("Quarterly Pipeline Throughput")\n        .setXLabel("Quarter").setYLabel("Jobs (k)")\n        .setTheme(${thCall})\n        .addBar("Core", quarters, [42.0, 56.0, 68.0, 84.0], "")\n        .addBar("Edge", quarters, [28.0, 39.0, 51.0, 66.0], "")\n        .addBar("Batch", quarters, [19.0, 24.0, 29.0, 35.0], "")\n    saveSvg("bars.svg", fig)\n    print(show(fig))\n}`
+            return `import up.plot\n\nfunc main() {\n    quarters = ["Q1", "Q2", "Q3", "Q4"]\n    fig = figure()\n        .setTitle("Quarterly Pipeline Throughput")\n        .setXLabel("${orientHoriz ? "Jobs (k)" : "Quarter"}").setYLabel("Jobs (k)")\n        .setTheme(${thCall})\n        .addBar("Core", quarters, [42.0, 56.0, 68.0, 84.0], "")\n        .addBar("Edge", quarters, [28.0, 39.0, 51.0, 66.0], "")${orientHoriz ? `\n        .setHorizontal(true)` : ""}${showStats ? `\n        .addStatSummary()` : ""}\n    saveSvg("bars.svg", fig)\n    print(show(fig))\n}`
         }
         if chartKind === "range" {
-            return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Service Tail Latency Spread (p10 to p99)")\n        .setXLabel("Latency (ms)")\n        .setTheme(${thCall})\n        .addRange(\n            "p10-p99",\n            ["API Gateway", "Auth Verify", "Vector Search", "SQL Read", "Edge Cache"],\n            [4.2, 2.8, 11.5, 6.4, 0.8],\n            [18.6, 11.2, 34.0, 26.8, 3.6],\n            ""\n        )\n    saveSvg("range.svg", fig)\n    print(show(fig))\n}`
+            return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Service Tail Latency Spread (p10 to p99)")\n        .setXLabel("Latency (ms)").setYLabel("Latency (ms)")\n        .setTheme(${thCall})\n        .addRange(\n            "p10-p99",\n            ["API Gateway", "Auth Verify", "Vector Search", "SQL Read", "Edge Cache"],\n            [4.2, 2.8, 11.5, 6.4, 0.8],\n            [18.6, 11.2, 34.0, 26.8, 3.6],\n            ""\n        )${orientHoriz ? `\n        .setVertical(true)` : ""}${showStats ? `\n        .setStatGuides(false, false, true, false)\n        .setStatBand(true)` : ""}\n    saveSvg("range.svg", fig)\n    print(show(fig))\n}`
         }
         if chartKind === "funnel" {
             return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Developer Activation Funnel")\n        .setSubtitle("Stage retention, smooth conversion flow, and drop-off")\n        .setTheme(${thCall})\n        .addFunnel(\n            ["Landing", "CLI Install", "First Build", "Embed", "Weekly Active"],\n            [12400.0, 6820.0, 4390.0, 2610.0, 1580.0]\n        )\n    saveSvg("funnel.svg", fig)\n    print(show(fig))\n}`
@@ -283,16 +310,15 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
         if chartKind === "donut" {
             return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Runtime Bundle Share")\n        .setTheme(${thCall})\n        .addPie(["Core LLVM", "SVG Engine", "PNG Raster", "Scales & Themes"], [44.0, 26.0, 14.0, 16.0], 0.58)\n    print(show(fig))\n}`
         }
-        return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Monthly Throughput and Conversion")\n        .setXLabel("Month").setYLabel("Jobs (k)").setRightYLabel("Rate (%)")\n        .setTheme(${thCall})\n        .setSmooth(${smooth ? "true" : "false"})\n        .setPoints(true)\n        .setAnimated(true)\n        .addArea("Actual", xs, actual, "")\n        .addDashedLine("EMA", xs, ema, "")\n        .addRightLine("Rate", xs, rate, "")\n        .addReferenceLine(80.0, "Target 80k", "")\n    saveEmbed("combo_embed.html", fig)\n    print(show(fig))\n}`
-    }, [chartKind, paletteKey, smooth, isDark])
+        return `import up.plot\n\nfunc main() {\n    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]\n    actual = [42.0, 49.0, 54.0, 63.0, 76.0, 82.0, 91.0, 98.0]\n    ema = [42.0, 44.8, 48.5, 54.3, 62.9, 70.6, 78.7, 86.4]\n    rate = [2.1, 2.4, 2.6, 3.0, 3.4, 3.6, 3.9, 4.3]\n    fig = figure()\n        .setTitle("Monthly Throughput and Conversion")\n        .setXLabel("Month").setYLabel("Jobs (k)").setRightYLabel("Rate (%)")\n        .setTheme(${thCall})\n        .setSmooth(${smooth ? "true" : "false"})\n        .setPoints(true)\n        .addArea("Actual", xs, actual, "")\n        .addDashedLine("EMA", xs, ema, "")\n        .addRightLine("Rate", xs, rate, "")\n        .addReferenceLine(80.0, "Target 80k", "")\n    saveEmbed("combo_embed.html", fig)\n    print(show(fig))\n}`
+    }, [chartKind, paletteKey, smooth, orientHoriz, showStats, isDark])
 
-    const onCopy = () => {
-        try {
-            navigator.clipboard.writeText(snippet)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1600)
-        } catch (e) {}
-    }
+    const liveRunnerSvg = useMemo(() => {
+        if chartKind === "scatter" || chartKind === "diff" || (chartKind === "bar" && (orientHoriz || showStats)) || (chartKind === "range" && (orientHoriz || showStats)) {
+            return runUpPlotCode(snippet, isDark ? "dark" : "light").svg
+        }
+        return ""
+    }, [chartKind, snippet, orientHoriz, showStats, isDark])
 
     const sortedTable = useMemo(() => {
         const list = TABLE_ROWS.slice()
@@ -429,6 +455,16 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                             Smooth: {smooth ? "ON" : "OFF"}
                         </button>
                     ) : null}
+                    {(chartKind === "diff" || chartKind === "bar" || chartKind === "range") ? (
+                        <button type="button" className={orientHoriz ? "studio-pill active" : "studio-pill"} onClick={() => setOrientHoriz(!orientHoriz)}>
+                            {chartKind === "range" ? (orientHoriz ? "Vertical" : "Horizontal") : (orientHoriz ? "Horizontal" : "Vertical")}
+                        </button>
+                    ) : null}
+                    {(chartKind === "scatter" || chartKind === "diff" || chartKind === "bar" || chartKind === "range") ? (
+                        <button type="button" className={showStats ? "studio-pill active" : "studio-pill"} onClick={() => setShowStats(!showStats)}>
+                            Stat Guides: {showStats ? "ON" : "OFF"}
+                        </button>
+                    ) : null}
                     <button type="button" className="studio-pill" onClick={() => setAnimKey((k) => k + 1)}>Replay</button>
                 </div>
             </div>
@@ -438,8 +474,10 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                 <span>{hoverInfo}</span>
             </div>
 
-            <div className="studio-canvas" key={`${chartKind}-${paletteKey}-${animKey}`}>
-                {chartKind === "combo" ? (
+            <div className="studio-canvas" key={`${chartKind}-${paletteKey}-${orientHoriz}-${showStats}-${animKey}`}>
+                {liveRunnerSvg ? (
+                    <div className="code-output-svg" dangerouslySetInnerHTML={{ __html: liveRunnerSvg }} />
+                ) : chartKind === "combo" ? (
                     <svg viewBox="0 0 820 400" className="studio-svg" onMouseLeave={() => { setHoverIdx(-1); setHoverInfo("Hover any point or click legend chips to toggle series") }}>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Monthly Throughput and Conversion</text>
@@ -875,14 +913,20 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                 <div className="studio-explain-card">
                     <div className="studio-explain-head">
                         <strong>How to build this in up.plot</strong>
-                        <button type="button" className="studio-pill" onClick={onCopy}>{copied ? "Copied!" : "Copy Snippet"}</button>
                     </div>
                     <p className="studio-explain-sub">{guide.summary}</p>
                     <ul className="studio-tips">
                         {guide.tips.map((tip, idx) => <li key={idx}>{tip}</li>)}
                     </ul>
                 </div>
-                <pre className="code-card"><code>{highlightCode(snippet, "up")}</code></pre>
+                <CodeBlock
+                    code={snippet}
+                    title={`${chartKind}_demo.up`}
+                    lang="up"
+                    runnable={true}
+                    theme={theme}
+                    onOpenEditor={onOpenEditor}
+                />
             </div>
         </div>
     )

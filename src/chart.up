@@ -78,6 +78,18 @@ const KIND_GAUGE: int = 23
 ## Chart geometry kind: publication-grade styled data table.
 const KIND_TABLE: int = 24
 
+## Chart geometry kind: diverging positive/negative diff comparison chart.
+const KIND_DIFF: int = 25
+
+## Layout orientation constant: choose default orientation per chart kind.
+const ORIENT_AUTO: str = "auto"
+
+## Layout orientation constant: upright vertical bars, ranges, or diff columns.
+const ORIENT_VERTICAL: str = "vertical"
+
+## Layout orientation constant: horizontal bars, ranges, or diff rows.
+const ORIENT_HORIZONTAL: str = "horizontal"
+
 ## Custom mark primitive kind: rectangle.
 const MARK_RECT: int = 0
 
@@ -245,6 +257,13 @@ class Figure {
     animated: bool
     smooth: bool
     showPoints: bool
+    orientation: str
+    showStatMin: bool
+    showStatMax: bool
+    showStatMean: bool
+    showStatMedian: bool
+    showStatBand: bool
+    showTrendline: bool
     donutRatio: float
     categories: List<str>
     yCategories: List<str>
@@ -275,6 +294,13 @@ class Figure {
         this.animated = false
         this.smooth = false
         this.showPoints = false
+        this.orientation = ORIENT_AUTO
+        this.showStatMin = false
+        this.showStatMax = false
+        this.showStatMean = false
+        this.showStatMedian = false
+        this.showStatBand = false
+        this.showTrendline = false
         this.donutRatio = 0.0
         this.categories = List<str>()
         this.yCategories = List<str>()
@@ -408,6 +434,84 @@ class Figure {
     ## @return This Figure for chaining.
     func setPoints(on: bool) -> Figure {
         this.showPoints = on
+        return this
+    }
+
+    ## Set explicit chart layout orientation ("auto", "vertical", or "horizontal") for bar, stacked bar, range, and diff charts.
+    ##
+    ## @param orient Orientation identifier (ORIENT_AUTO, ORIENT_VERTICAL, or ORIENT_HORIZONTAL).
+    ## @return This Figure for chaining.
+    func setOrientation(orient: str) -> Figure {
+        this.orientation = orient
+        return this
+    }
+
+    ## Toggle horizontal layout orientation for bar, stacked bar, range, and diff charts.
+    ##
+    ## @param on Render horizontally when true, vertically when false.
+    ## @return This Figure for chaining.
+    func setHorizontal(on: bool) -> Figure {
+        if on {
+            this.orientation = ORIENT_HORIZONTAL
+        } else {
+            this.orientation = ORIENT_VERTICAL
+        }
+        return this
+    }
+
+    ## Toggle vertical layout orientation for bar, stacked bar, range, and diff charts.
+    ##
+    ## @param on Render vertically when true, horizontally when false.
+    ## @return This Figure for chaining.
+    func setVertical(on: bool) -> Figure {
+        if on {
+            this.orientation = ORIENT_VERTICAL
+        } else {
+            this.orientation = ORIENT_HORIZONTAL
+        }
+        return this
+    }
+
+    ## Enable or disable descriptive statistical guide lines (min, max, mean, median) across scatter, bar, line, range, and diff charts.
+    ##
+    ## @param showMin Draw a minimum threshold guide line and badge when true.
+    ## @param showMax Draw a maximum threshold guide line and badge when true.
+    ## @param showMean Draw an arithmetic mean guide line and badge when true.
+    ## @param showMedian Draw a median guide line and badge when true.
+    ## @return This Figure for chaining.
+    func setStatGuides(showMin: bool, showMax: bool, showMean: bool, showMedian: bool) -> Figure {
+        this.showStatMin = showMin
+        this.showStatMax = showMax
+        this.showStatMean = showMean
+        this.showStatMedian = showMedian
+        return this
+    }
+
+    ## Enable min, max, and mean statistical guide overlays in a single call.
+    ##
+    ## @return This Figure for chaining.
+    func addStatSummary() -> Figure {
+        this.showStatMin = true
+        this.showStatMax = true
+        this.showStatMean = true
+        return this
+    }
+
+    ## Toggle a shaded +/- 1 standard deviation band around the arithmetic mean.
+    ##
+    ## @param on Render the +/- 1 sigma band when true.
+    ## @return This Figure for chaining.
+    func setStatBand(on: bool) -> Figure {
+        this.showStatBand = on
+        return this
+    }
+
+    ## Toggle an ordinary least-squares linear regression trendline with R^2 badge on scatter, bubble, or line charts.
+    ##
+    ## @param on Render linear trendline when true.
+    ## @return This Figure for chaining.
+    func setTrendline(on: bool) -> Figure {
+        this.showTrendline = on
         return this
     }
 
@@ -866,6 +970,42 @@ class Figure {
                 }
             }
         }
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a before-vs-after diverging diff comparison chart plotting signed deltas (current - baseline) around a zero axis.
+    ##
+    ## @param label Series caption.
+    ## @param cats Category labels.
+    ## @param baseline Reference (before) values.
+    ## @param current Observed (after) values.
+    ## @return This Figure for chaining.
+    func addDiff(label: str, cats: List<str>, baseline: List<float>, current: List<float>) -> Figure {
+        if len(this.categories) == 0 { this.categories = cats }
+        n = min(len(cats), min(len(baseline), len(current)))
+        deltas = listFill(n, 0.0)
+        for i in range(n) { deltas[i] = current[i] - baseline[i] }
+        s = PlotSeries(KIND_DIFF, label, baseline, current, this.theme.positive)
+        s.extraA = deltas
+        s.categories = cats
+        this.series.push(s)
+        return this
+    }
+
+    ## Add a diverging signed-delta diff chart directly from precomputed +/- differences.
+    ##
+    ## @param label Series caption.
+    ## @param cats Category labels.
+    ## @param deltas Signed positive or negative difference values.
+    ## @return This Figure for chaining.
+    func addDiffDelta(label: str, cats: List<str>, deltas: List<float>) -> Figure {
+        if len(this.categories) == 0 { this.categories = cats }
+        n = min(len(cats), len(deltas))
+        zeros = listFill(n, 0.0)
+        s = PlotSeries(KIND_DIFF, label, zeros, deltas, this.theme.positive)
+        s.extraA = deltas
+        s.categories = cats
         this.series.push(s)
         return this
     }

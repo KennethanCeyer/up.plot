@@ -34,6 +34,9 @@ CHARTS = [
     ("chart_waterfall", "waterfall"),
     ("chart_violin", "violin"),
     ("chart_table", "table"),
+    ("chart_scatter_stats", "bubble"),
+    ("chart_diff", "bar"),
+    ("chart_hbar_stats", "bar"),
     ("custom_bullet", "bullet"),
     ("custom_dashboard", "dashboard"),
 ]

@@ -246,11 +246,25 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
     th = fig.theme
     nCats = len(fig.categories)
     if nCats == 0 { return }
+    isStacked = len(fig.series) > 0 && fig.series[0].kind == KIND_STACKED_BAR
     vMax = 0.0
-    for si in range(len(fig.series)) {
-        ys = fig.series[si].ys
-        for i in range(len(ys)) {
-            if ys[i] > vMax { vMax = ys[i] }
+    statVals = List<float>()
+    if isStacked {
+        for ci in range(nCats) {
+            tot = 0.0
+            for si in range(len(fig.series)) {
+                if ci < len(fig.series[si].ys) { tot += max(0.0, fig.series[si].ys[ci]) }
+            }
+            statVals.push(tot)
+            if tot > vMax { vMax = tot }
+        }
+    } else {
+        for si in range(len(fig.series)) {
+            ys = fig.series[si].ys
+            for i in range(len(ys)) {
+                statVals.push(ys[i])
+                if ys[i] > vMax { vMax = ys[i] }
+            }
         }
     }
     if vMax <= 0.0 { vMax = 1.0 }
@@ -271,20 +285,55 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
         sb.append("<text x=\"" + svgNum(tx) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
     }
     sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\" />\n")
+
+    renderSvgStatGuidesX(fig, statVals, 0.0, xt.maxVal, ml, mt, pw, ph, sb)
+
     ns = len(fig.series)
     groupH = ph / float(nCats)
     barH = (groupH * 0.62) / float(max(1, ns))
+    if isStacked { barH = groupH * 0.52 }
     for ci in range(nCats) {
         gy = mt + float(ci) * groupH + groupH * 0.19
         sb.append("<text x=\"" + svgNum(ml - 14.0) + "\" y=\"" + svgNum(mt + (float(ci) + 0.56) * groupH) + "\" text-anchor=\"end\" fill=\"" + th.fg + "\" font-family=\"" + th.fontFamily + "\" font-size=\"12\" font-weight=\"500\">" + svgEscape(fig.categories[ci]) + "</text>\n")
-        for si in range(ns) {
-            s = fig.series[si]
-            v = 0.0
-            if ci < len(s.ys) { v = s.ys[ci] }
-            bw = (v / xt.maxVal) * pw
-            by = gy + float(si) * barH
-            sb.append("<rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(fig.categories[ci]) + "\" data-value=\"" + svgEscape(plotFormatTick(v)) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(by + 1.5) + "\" width=\"" + svgNum(max(2.0, bw)) + "\" height=\"" + svgNum(max(3.0, barH - 3.0)) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(fig.categories[ci] + ": " + plotFormatTick(v)) + "</title></rect>\n")
-            sb.append("<text x=\"" + svgNum(ml + bw + 9.0) + "\" y=\"" + svgNum(by + barH * 0.68) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\">" + svgEscape(plotFormatTick(v)) + "</text>\n")
+        if isStacked {
+            acc = 0.0
+            by = mt + float(ci) * groupH + (groupH - barH) * 0.5
+            for si in range(ns) {
+                s = fig.series[si]
+                v = 0.0
+                if ci < len(s.ys) { v = max(0.0, s.ys[ci]) }
+                x0 = ml + (acc / xt.maxVal) * pw
+                bw = (v / xt.maxVal) * pw
+                sb.append("<rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(fig.categories[ci]) + "\" data-value=\"" + svgEscape(plotFormatTick(v)) + "\" x=\"" + svgNum(x0 + 0.6) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(max(1.5, bw - 1.2)) + "\" height=\"" + svgNum(barH) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(s.label + " - " + fig.categories[ci] + ": " + plotFormatTick(v)) + "</title></rect>\n")
+                acc += v
+            }
+            sb.append("<text x=\"" + svgNum(ml + (acc / xt.maxVal) * pw + 9.0) + "\" y=\"" + svgNum(by + barH * 0.68) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\">" + svgEscape(plotFormatTick(acc)) + "</text>\n")
+        } else {
+            for si in range(ns) {
+                s = fig.series[si]
+                v = 0.0
+                if ci < len(s.ys) { v = s.ys[ci] }
+                bw = (v / xt.maxVal) * pw
+                by = gy + float(si) * barH
+                sb.append("<rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(fig.categories[ci]) + "\" data-value=\"" + svgEscape(plotFormatTick(v)) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(by + 1.5) + "\" width=\"" + svgNum(max(2.0, bw)) + "\" height=\"" + svgNum(max(3.0, barH - 3.0)) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(s.label + " - " + fig.categories[ci] + ": " + plotFormatTick(v)) + "</title></rect>\n")
+                sb.append("<text x=\"" + svgNum(ml + bw + 9.0) + "\" y=\"" + svgNum(by + barH * 0.68) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\">" + svgEscape(plotFormatTick(v)) + "</text>\n")
+            }
+        }
+    }
+    if fig.showLegend && ns > 1 {
+        lx = float(fig.width) - 28.0
+        ly = 32.0
+        idx = ns - 1
+        while idx >= 0 {
+            s = fig.series[idx]
+            if len(s.label) > 0 {
+                estW = float(len(s.label)) * 6.8 + 24.0
+                lx -= estW
+                sb.append("<rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 8.5) + "\" width=\"9\" height=\"9\" rx=\"2\" fill=\"" + s.color + "\" />\n")
+                sb.append("<text x=\"" + svgNum(lx + 14.0) + "\" y=\"" + svgNum(ly) + "\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(s.label) + "</text>\n")
+                lx -= 12.0
+            }
+            idx -= 1
         }
     }
     if len(fig.xLabel) > 0 {
@@ -324,7 +373,8 @@ func renderSvg(fig: Figure) -> str {
     firstKind = fig.series[0].kind
     if firstKind == KIND_HEATMAP { renderSvgHeatmap(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_PIE { renderSvgPie(fig, sb); sb.append("</svg>\n"); return sb.str() }
-    if firstKind == KIND_HBAR { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return sb.str() }
+    if firstKind == KIND_HBAR && fig.orientation != ORIENT_VERTICAL { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return sb.str() }
+    if (firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR) && fig.orientation == ORIENT_HORIZONTAL { renderSvgHBar(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_FUNNEL { renderSvgFunnel(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_RANGE { renderSvgRange(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_RADAR { renderSvgRadar(fig, sb); sb.append("</svg>\n"); return sb.str() }
@@ -336,6 +386,7 @@ func renderSvg(fig: Figure) -> str {
     if firstKind == KIND_STOCK { renderSvgStock(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_GAUGE { renderSvgGauge(fig, sb); sb.append("</svg>\n"); return sb.str() }
     if firstKind == KIND_TABLE { renderSvgTable(fig, sb); sb.append("</svg>\n"); return sb.str() }
+    if firstKind == KIND_DIFF { renderSvgDiff(fig, sb); sb.append("</svg>\n"); return sb.str() }
 
     # Detect dual-axis combo series
     hasRightAxis = false
@@ -360,7 +411,7 @@ func renderSvg(fig: Figure) -> str {
     hasX = false
     hasY = false
     hasRY = false
-    isCategoricalX = firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_BOX || firstKind == KIND_VIOLIN || firstKind == KIND_CANDLE
+    isCategoricalX = firstKind == KIND_BAR || firstKind == KIND_HBAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_BOX || firstKind == KIND_VIOLIN || firstKind == KIND_CANDLE
 
     if firstKind == KIND_BOX {
         nb = len(fig.boxes)
@@ -441,7 +492,7 @@ func renderSvg(fig: Figure) -> str {
         }
     }
 
-    if firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_HIST || firstKind == KIND_AREA {
+    if firstKind == KIND_BAR || firstKind == KIND_HBAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_HIST || firstKind == KIND_AREA {
         if yMin > 0.0 { yMin = 0.0 }
     }
     if isCategoricalX && firstKind != KIND_BOX && firstKind != KIND_VIOLIN {
@@ -539,9 +590,32 @@ func renderSvg(fig: Figure) -> str {
         }
     }
 
+    # Statistical guide overlays (min, max, mean, median, +/-1 sigma band, OLS trendline)
+    if fig.showStatMin || fig.showStatMax || fig.showStatMean || fig.showStatMedian || fig.showStatBand || fig.showTrendline {
+        statYs = List<float>()
+        trendXs = List<float>()
+        trendYs = List<float>()
+        for si in range(len(fig.series)) {
+            s = fig.series[si]
+            if !s.useRightAxis {
+                for i in range(len(s.ys)) {
+                    statYs.push(s.ys[i])
+                    if i < len(s.xs) {
+                        trendXs.push(s.xs[i])
+                        trendYs.push(s.ys[i])
+                    }
+                }
+            }
+        }
+        renderSvgStatGuidesY(fig, statYs, yLo, yHi, ml, mt, pw, ph, sb)
+        if fig.showTrendline && !isCategoricalX {
+            renderSvgTrendline(fig, trendXs, trendYs, xLo, xHi, yLo, yHi, ml, mt, pw, ph, sb)
+        }
+    }
+
     nBarSeries = 0
     for si in range(len(fig.series)) {
-        if fig.series[si].kind == KIND_BAR { nBarSeries += 1 }
+        if fig.series[si].kind == KIND_BAR || fig.series[si].kind == KIND_HBAR { nBarSeries += 1 }
     }
     barIdx = 0
     stackAcc = List<float>()
@@ -686,7 +760,7 @@ func renderSvg(fig: Figure) -> str {
                     sb.append("<text class=\"up-focal-lbl\" x=\"" + svgNum(px + rPx + 7.0) + "\" y=\"" + svgNum(py + 4.0) + "\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\">" + svgEscape(plotFormatTick(s.ys[i])) + "</text>\n")
                 }
             }
-        } else if s.kind == KIND_BAR {
+        } else if s.kind == KIND_BAR || s.kind == KIND_HBAR {
             n = len(s.ys)
             slotW = pw / float(max(1, n))
             bw = (slotW * 0.64) / float(max(1, nBarSeries))

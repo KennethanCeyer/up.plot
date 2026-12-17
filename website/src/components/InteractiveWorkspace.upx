@@ -4,20 +4,21 @@ import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_REGIONS } from '../data/worldGeo.
 
 const PALETTES = {
     dark: {
-        wrapup: { bg: "#000000", panel: "#111111", fg: "#ffffff", muted: "#a1a1aa", grid: "#1f1f23", axis: "#3f3f46", border: "#262626", pos: "#34d399", neg: "#fb7185", series: ["#ffffff", "#60a5fa", "#34d399", "#fbbf24", "#c084fc"] },
-        editorial: { bg: "#09090b", panel: "#141417", fg: "#fafafa", muted: "#a1a1aa", grid: "#222227", axis: "#3f3f46", border: "#27272a", pos: "#4ade80", neg: "#f87171", series: ["#fafafa", "#818cf8", "#2dd4bf", "#f59e0b", "#f472b6"] },
-        mono: { bg: "#000000", panel: "#111111", fg: "#ffffff", muted: "#a1a1aa", grid: "#1f1f23", axis: "#3f3f46", border: "#262626", pos: "#ffffff", neg: "#71717a", series: ["#ffffff", "#a1a1aa", "#71717a", "#d4d4d8", "#52525b"] }
+        wrapup: { bg: "#000000", panel: "#0e0f12", fg: "#ffffff", muted: "#8b92a1", grid: "#1c1e24", axis: "#3f434e", border: "#262626", pos: "#68a88b", neg: "#c9767b", series: ["#ffffff", "#8590a2", "#7593b5", "#5a6270", "#68a88b"] },
+        editorial: { bg: "#09090b", panel: "#131317", fg: "#f4f4f6", muted: "#8e93a0", grid: "#202128", axis: "#3f424d", border: "#27272a", pos: "#6ca88b", neg: "#c97a7e", series: ["#f4f4f6", "#8391b0", "#6da398", "#c29f6d", "#b58599"] },
+        mono: { bg: "#000000", panel: "#0e0f12", fg: "#ffffff", muted: "#8b92a1", grid: "#1c1e24", axis: "#4b505c", border: "#262626", pos: "#ffffff", neg: "#71717a", series: ["#ffffff", "#9ca3af", "#6b7280", "#d4d4d8", "#4b5563"] }
     },
     light: {
-        wrapup: { bg: "#ffffff", panel: "#fafafa", fg: "#101216", muted: "#52525b", grid: "#ececef", axis: "#d4d4d8", border: "#eaeaea", pos: "#059669", neg: "#e11d48", series: ["#101216", "#2563eb", "#059669", "#d97706", "#7c3aed"] },
-        editorial: { bg: "#fcfcfb", panel: "#f5f5f3", fg: "#111317", muted: "#57534e", grid: "#e7e5e4", axis: "#d6d3d1", border: "#e5e5e2", pos: "#15803d", neg: "#dc2626", series: ["#111317", "#4f46e5", "#0d9488", "#d97706", "#db2777"] },
-        mono: { bg: "#ffffff", panel: "#fafafa", fg: "#101216", muted: "#52525b", grid: "#ececef", axis: "#d4d4d8", border: "#eaeaea", pos: "#101216", neg: "#71717a", series: ["#101216", "#52525b", "#8b8b94", "#27272a", "#a1a1aa"] }
+        wrapup: { bg: "#ffffff", panel: "#f6f7f9", fg: "#101216", muted: "#6b7280", grid: "#e7ebf1", axis: "#101216", border: "#e5e7eb", pos: "#2e6e54", neg: "#a8464c", series: ["#101216", "#8c94a3", "#436082", "#b8c0cd", "#2e6e54"] },
+        editorial: { bg: "#fcfcfb", panel: "#f4f4f1", fg: "#111317", muted: "#57534e", grid: "#e7e5e0", axis: "#292524", border: "#e5e5e0", pos: "#2d6a4f", neg: "#a4464a", series: ["#111317", "#485e82", "#357268", "#9c7238", "#8f4e68"] },
+        mono: { bg: "#ffffff", panel: "#f6f7f9", fg: "#101216", muted: "#6b7280", grid: "#e7ebf1", axis: "#101216", border: "#e5e7eb", pos: "#101216", neg: "#71717a", series: ["#101216", "#6b7280", "#9ca3af", "#374151", "#c5cad3"] }
     }
 }
 
 const CHART_TABS = [
     { id: "combo", label: "Dual-Axis Combo" },
     { id: "bar", label: "Grouped Bar" },
+    { id: "range", label: "Latency Range" },
     { id: "funnel", label: "Flow Funnel" },
     { id: "table", label: "Data Table" },
     { id: "world", label: "World Map" },
@@ -30,75 +31,83 @@ const CHART_TABS = [
 
 const GUIDE_META = {
     combo: {
-        summary: "Layer a smooth gradient area, dashed moving average, and secondary right-axis line on one canvas.",
+        summary: "Layer a flat monochrome-anchored area, dashed moving average, and secondary right-axis line on a calm plot surface.",
         tips: [
-            "setSmooth(true) interpolates points with Catmull-Rom cubic Beziers; setPoints(true) draws haloed dots.",
+            "setSmooth(true) interpolates points with Catmull-Rom cubic Beziers; setPoints(true) draws crisp data dots.",
             "addRightLine() attaches a series to the secondary right Y axis automatically.",
             "Click EMA or Rate chips in the chart legend to toggle series visibility live."
         ]
     },
     bar: {
-        summary: "Compare multiple named series across discrete categories with Matplotlib-style spines and outward ticks.",
+        summary: "Compare multiple named series across discrete categories with focal ink hierarchy and a peak callout.",
         tips: [
             "Pass matching category lists into multiple addBar() calls to form grouped bars.",
-            "Pass \"\" for color to auto-pick the next design-system palette color, or pass an explicit hex.",
+            "Series 0 renders in primary ink; supporting series use restrained slate and outlined surface fills.",
             "Click Core / Edge / Batch in the legend to isolate series."
         ]
     },
+    range: {
+        summary: "Compare low-to-high latency spreads with an automatic focal highlight on the widest bottleneck and a dedicated right-hand SPREAD column.",
+        tips: [
+            "addRange(label, categories, lows, highs, color) pairs hollow Low dots with solid High dots.",
+            "Endpoint values sit cleanly above each dumbbell with automatic single-label collapsing for tight spans.",
+            "The widest spread row is highlighted in focal ink automatically."
+        ]
+    },
     funnel: {
-        summary: "Track multi-stage user activation with stage KPI headers, vertical bars, smooth Bezier flow ribbons, and step conversion pills.",
+        summary: "Track multi-stage user activation with flat stepped columns, subtle Bezier flow connectors, and step conversion pills.",
         tips: [
             "addFunnel(stages, values) accepts stage names and descending non-negative counts.",
             "Step-to-step conversion % badges and drop-off percentages are computed automatically.",
-            "Automatically switches to aligned horizontal bars when len(stages) > 6."
+            "Zero flashy gradients: retention drop is conveyed cleanly through flat tonal steps."
         ]
     },
     table: {
         summary: "Render structured metrics tables natively as SVG, PNG, interactive embeds, or Subplots dashboard panels.",
         tips: [
             "addTable(headers, rows) auto-computes column widths and right-aligns numeric cells in Roboto Mono.",
-            "Signed + and - delta cells automatically pick semantic theme.positive and theme.negative colors.",
+            "Signed + and - delta cells automatically pick calm semantic theme.positive and theme.negative tones.",
             "Click any column header below to sort rows interactively."
         ]
     },
     world: {
-        summary: "Plot global regional metrics on a curved Robinson projection with Natural Earth multi-polygon coastlines.",
+        summary: "Plot global regional metrics on a flat Robinson projection with Natural Earth coastlines and discrete stepped legend swatches.",
         tips: [
             "addWorldMap(codes, values) accepts region codes NA, SA, EU, AF, AS, OC.",
-            "Use setColormap(\"cobalt\" | \"emerald\" | \"amber\" | \"diverging\" | \"ink\") to switch ramps.",
+            "The top-performing region receives an inverted focal ink badge automatically.",
             "Hover any continent to inspect regional telemetry values."
         ]
     },
     bubble: {
-        summary: "Compare three numeric dimensions (X, Y, and area-scaled bubble size) across multiple groups.",
+        summary: "Compare three numeric dimensions (X, Y, and area-scaled bubble size) with solid vs dashed series distinction.",
         tips: [
             "addBubble(label, xs, ys, sizes, color) maps sizes to circle area (sqrt scaling) with center precision dots.",
-            "Pair with addReferenceLine(y, label, color) to mark SLA or quality targets."
+            "Primary frontier group uses solid focal stroke; comparison group uses calm dashed slate."
         ]
     },
     heatmap: {
-        summary: "Visualize 2D matrices such as correlations or confusion matrices with perceptual colormaps and auto-contrast cell text.",
+        summary: "Visualize 2D matrices such as correlations with restrained steel-to-terracotta diverging tones and WCAG auto-contrast text.",
         tips: [
             "addHeatmap(rowLabels, colLabels, flatMatrix) takes a row-major flat List<float>.",
-            "setColormap(\"diverging\") centers neutral values at 0; contrastTextColor() guarantees readable cell labels."
+            "setColormap(\"diverging\") centers neutral values cleanly without blinding neon glare."
         ]
     },
     stock: {
-        summary: "Display financial OHLC candlesticks with aligned trading volume bars and a right-edge last-close badge.",
+        summary: "Display financial OHLC candlesticks with aligned trading volume bars and calm editorial sage/terracotta tones.",
         tips: [
             "addStock(ticker, opens, highs, lows, closes, volumes) renders a 70/30 price-and-volume split.",
-            "Bullish and bearish candles automatically follow theme.positive and theme.negative tokens."
+            "Bullish and bearish candles follow restrained theme.positive and theme.negative tokens."
         ]
     },
     radar: {
-        summary: "Compare multi-axis profiles (such as runtime benchmarks or product scorecards) around shared spokes.",
+        summary: "Compare multi-axis profiles around shared spokes with solid focal primary vs dashed slate baseline.",
         tips: [
             "Call addRadar(label, axes, values, color) once per profile over matching perimeter axis labels.",
-            "Ring scale ticks and haloed vertex dots are computed automatically from the series maximum."
+            "Haloed scale labels avoid colliding with polygon strokes or vertices."
         ]
     },
     donut: {
-        summary: "Show part-to-whole composition with C3.js-inspired arc proportions, centered TOTAL KPI, and tabular % legend.",
+        summary: "Show part-to-whole composition with flat tonal hierarchy, centered TOTAL KPI, and tabular % legend.",
         tips: [
             "addPie(labels, values, donutRatio) renders a full pie at 0.0 or a donut with center KPI readout at 0.58.",
             "Hover any arc slice to inspect its exact share and value."
@@ -122,6 +131,14 @@ const BAR_DATA = [
     { q: "Q2", core: 56, edge: 39, batch: 24 },
     { q: "Q3", core: 68, edge: 51, batch: 29 },
     { q: "Q4", core: 84, edge: 66, batch: 35 }
+]
+
+const RANGE_DATA = [
+    { svc: "API Gateway", lo: 4.2, hi: 18.6 },
+    { svc: "Auth Verify", lo: 2.8, hi: 11.2 },
+    { svc: "Vector Search", lo: 11.5, hi: 34.0, focal: true },
+    { svc: "SQL Read", lo: 6.4, hi: 26.8 },
+    { svc: "Edge Cache", lo: 0.8, hi: 3.6 }
 ]
 
 const FUNNEL_DATA = [
@@ -236,6 +253,9 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
         if chartKind === "bar" {
             return `import up.plot\n\nfunc main() {\n    quarters = ["Q1", "Q2", "Q3", "Q4"]\n    fig = figure()\n        .setTitle("Quarterly Pipeline Throughput")\n        .setXLabel("Quarter").setYLabel("Jobs (k)")\n        .setTheme(${thCall})\n        .addBar("Core", quarters, [42.0, 56.0, 68.0, 84.0], "")\n        .addBar("Edge", quarters, [28.0, 39.0, 51.0, 66.0], "")\n        .addBar("Batch", quarters, [19.0, 24.0, 29.0, 35.0], "")\n    saveSvg("bars.svg", fig)\n    print(show(fig))\n}`
         }
+        if chartKind === "range" {
+            return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Service Tail Latency Spread (p10 to p99)")\n        .setXLabel("Latency (ms)")\n        .setTheme(${thCall})\n        .addRange(\n            "p10-p99",\n            ["API Gateway", "Auth Verify", "Vector Search", "SQL Read", "Edge Cache"],\n            [4.2, 2.8, 11.5, 6.4, 0.8],\n            [18.6, 11.2, 34.0, 26.8, 3.6],\n            ""\n        )\n    saveSvg("range.svg", fig)\n    print(show(fig))\n}`
+        }
         if chartKind === "funnel" {
             return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Developer Activation Funnel")\n        .setSubtitle("Stage retention, smooth conversion flow, and drop-off")\n        .setTheme(${thCall})\n        .addFunnel(\n            ["Landing", "CLI Install", "First Build", "Embed", "Weekly Active"],\n            [12400.0, 6820.0, 4390.0, 2610.0, 1580.0]\n        )\n    saveSvg("funnel.svg", fig)\n    print(show(fig))\n}`
         }
@@ -243,7 +263,7 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
             return `import up.plot\n\nfunc main() {\n    fig = figureSize(820, 340)\n        .setTitle("Regional Telemetry Summary")\n        .setTheme(${thCall})\n        .addTable(\n            ["Region", "Requests", "P95 Latency", "Availability", "QoQ Delta"],\n            [\n                ["North America", "4.82M", "11.4 ms", "99.98%", "+14.2%"],\n                ["Europe",        "3.41M", "13.8 ms", "99.95%", "+9.6%"],\n                ["Asia Pacific",  "5.19M", "10.2 ms", "99.99%", "+21.8%"],\n                ["South America", "1.14M", "19.5 ms", "99.87%", "-2.1%"]\n            ]\n        )\n    saveSvg("table.svg", fig)\n    print(show(fig))\n}`
         }
         if chartKind === "world" {
-            return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Global Edge Node Distribution")\n        .setTheme(${thCall})\n        .setColormap("cobalt")\n        .addWorldMap(\n            ["NA", "SA", "EU", "AF", "AS", "OC"],\n            [88.0, 34.0, 76.0, 22.0, 92.0, 48.0]\n        )\n    saveSvg("world.svg", fig)\n    print(show(fig))\n}`
+            return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Global Edge Node Distribution")\n        .setTheme(${thCall})\n        .setColormap("slate")\n        .addWorldMap(\n            ["NA", "SA", "EU", "AF", "AS", "OC"],\n            [88.0, 34.0, 76.0, 22.0, 92.0, 48.0]\n        )\n    saveSvg("world.svg", fig)\n    print(show(fig))\n}`
         }
         if chartKind === "bubble" {
             return `import up.plot\n\nfunc main() {\n    fig = figure()\n        .setTitle("Inference Efficiency Frontier")\n        .setXLabel("Median Latency (ms)").setYLabel("Score")\n        .setTheme(${thCall})\n        .addBubble("Native up", [4.2, 7.8, 12.4, 18.0], [82.0, 88.5, 93.2, 96.4], [18.0, 42.0, 78.0, 124.0], "")\n        .addBubble("Runtime B", [9.5, 15.2, 22.8, 31.0], [76.0, 83.0, 89.4, 93.8], [32.0, 64.0, 110.0, 160.0], "")\n        .addReferenceLine(90.0, "Quality Bar 90", "")\n    print(show(fig))\n}`
@@ -298,39 +318,34 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
     const ratePath = buildSmoothPath(ratePts, smooth)
 
     const heatColor = (v) => {
-        if v >= 0.65 { return isDark ? "#fb7185" : "#e11d48" }
-        if v >= 0.3 { return isDark ? "#7f2d42" : "#fda4af" }
-        if v > -0.3 { return isDark ? "#18181b" : "#f4f4f5" }
-        if v > -0.6 { return isDark ? "#1e3a5f" : "#93c5fd" }
-        return isDark ? "#3b82f6" : "#1d4ed8"
+        if v >= 0.65 { return isDark ? "#bf7378" : "#9c474e" }
+        if v >= 0.3 { return isDark ? "#5c363a" : "#dfb9bc" }
+        if v > -0.3 { return isDark ? "#181a20" : "#f2f3f5" }
+        if v > -0.6 { return isDark ? "#2d3c4f" : "#acc0d6" }
+        return isDark ? "#6d8eb5" : "#3b5c82"
     }
     const heatInk = (v) => {
         if Math.abs(v) >= 0.65 { return isDark ? "#101216" : "#ffffff" }
         return isDark ? "#ffffff" : "#101216"
     }
+    const mapSteps = isDark
+        ? ["#1c202a", "#303b4d", "#516684", "#849dba", "#cad8e8"]
+        : ["#eef1f5", "#cfd8e3", "#8ea3bc", "#4a627d", "#182330"]
     const mapFill = (v) => {
-        const t = (v - 22) / 70
-        if isDark {
-            if t > 0.85 { return "#93c5fd" }
-            if t > 0.65 { return "#60a5fa" }
-            if t > 0.35 { return "#2563eb" }
-            if t > 0.15 { return "#1e3a5f" }
-            return "#1a2234"
-        }
-        if t > 0.85 { return "#1d4ed8" }
-        if t > 0.65 { return "#2563eb" }
-        if t > 0.35 { return "#60a5fa" }
-        if t > 0.15 { return "#bfdbfe" }
-        return "#e2ecfb"
+        const t = Math.max(0, Math.min(1, (v - 22) / 70))
+        const idx = Math.min(4, Math.floor(t * 4.99))
+        return mapSteps[idx]
     }
 
-    const funnelAccent = paletteKey === "mono" ? p.fg : p.series[1]
+    const funnelFills = isDark
+        ? [p.fg, "#c1c5cc", "#959aa5", "#727884", p.series[2]]
+        : [p.fg, "#4d535e", "#767d8a", "#a4abb7", p.series[2]]
     const funnelMax = FUNNEL_DATA[0].val
     const funnelColW = 122
     const funnelGap = 36
     const funnelStartX = 34
-    const funnelBaseY = 358
-    const funnelH = 216
+    const funnelBaseY = 356
+    const funnelH = 212
 
     const radarPoly = (vals) => {
         const cx = 356
@@ -416,56 +431,53 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
             </div>
 
             <div className="studio-readout">
-                <span className="studio-dot" style={{ background: p.series[1] }} />
+                <span className="studio-dot" style={{ background: p.fg }} />
                 <span>{hoverInfo}</span>
             </div>
 
             <div className="studio-canvas" key={`${chartKind}-${paletteKey}-${animKey}`}>
                 {chartKind === "combo" ? (
                     <svg viewBox="0 0 820 400" className="studio-svg" onMouseLeave={() => { setHoverIdx(-1); setHoverInfo("Hover any point or click legend chips to toggle series") }}>
-                        <defs>
-                            <linearGradient id="stArea" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor={p.series[0]} stopOpacity="0.22" />
-                                <stop offset="100%" stopColor={p.series[0]} stopOpacity="0.0" />
-                            </linearGradient>
-                        </defs>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Monthly Throughput and Conversion</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Interactive crosshair · click EMA / Rate legend chips to toggle</text>
-                        <line x1="68" y1="82" x2="68" y2="342" stroke={p.axis} />
-                        {[0, 25, 50, 75, 100].map((v) => {
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Flat surface · interactive crosshair · click EMA / Rate legend chips</text>
+                        <rect x="68" y="78" width="690" height="264" rx="10" fill={p.panel} />
+                        {[25, 50, 75, 100].map((v) => {
                             const py = 342 - (v / 110) * 250
                             return (
                                 <g key={v}>
-                                    <line x1="68" y1={py} x2="758" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <line x1="68" y1={py} x2="758" y2={py} stroke={p.grid} />
                                     <line x1="64" y1={py} x2="68" y2={py} stroke={p.axis} />
                                     <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{v}</text>
                                 </g>
                             )
                         })}
-                        <line x1="68" y1="342" x2="758" y2="342" stroke={p.axis} />
+                        <line x1="68" y1="78" x2="68" y2="342" stroke={p.axis} strokeWidth="1.2" />
+                        <line x1="68" y1="342" x2="758" y2="342" stroke={p.axis} strokeWidth="1.2" />
                         <line x1="68" y1={342 - (80 / 110) * 250} x2="758" y2={342 - (80 / 110) * 250} stroke={p.pos} strokeDasharray="4 4" opacity="0.8" />
-                        <text x="754" y={342 - (80 / 110) * 250 - 6} textAnchor="end" fill={p.pos} fontSize="10" fontFamily="var(--font-mono)">Target 80k</text>
-                        <path d={areaPath} fill="url(#stArea)" className="studio-fade" />
-                        <path d={actualPath} fill="none" stroke={p.series[0]} strokeWidth="2.3" strokeLinecap="round" className="studio-draw" />
-                        {showEma ? <path d={emaPath} fill="none" stroke={p.series[1]} strokeWidth="2.1" strokeDasharray="5 4" className="studio-fade" /> : null}
-                        {showRate ? <path d={ratePath} fill="none" stroke={p.series[2]} strokeWidth="2.1" className="studio-draw" /> : null}
-                        {hoverIdx >= 0 ? <line x1={actualPts[hoverIdx][0]} y1="82" x2={actualPts[hoverIdx][0]} y2="342" stroke={p.axis} strokeDasharray="3 3" /> : null}
+                        <text x="78" y={342 - (80 / 110) * 250 - 7} fill={p.pos} fontSize="10" fontWeight="600" fontFamily="var(--font-mono)">Target 80k</text>
+                        <path d={areaPath} fill={p.series[0]} fillOpacity={isDark ? "0.07" : "0.05"} className="studio-fade" />
+                        <path d={actualPath} fill="none" stroke={p.series[0]} strokeWidth="2.4" strokeLinecap="round" className="studio-draw" />
+                        {showEma ? <path d={emaPath} fill="none" stroke={p.series[1]} strokeWidth="2" strokeDasharray="5 4" className="studio-fade" style={{ animationDelay: "120ms" }} /> : null}
+                        {showRate ? <path d={ratePath} fill="none" stroke={p.series[2]} strokeWidth="2.1" className="studio-draw" style={{ animationDelay: "180ms" }} /> : null}
+                        {hoverIdx >= 0 ? <line x1={actualPts[hoverIdx][0]} y1="78" x2={actualPts[hoverIdx][0]} y2="342" stroke={p.axis} strokeDasharray="3 3" /> : null}
                         {COMBO_DATA.map((d, i) => (
                             <g key={d.m} onMouseEnter={() => { setHoverIdx(i); setHoverInfo(`${d.m}  ·  Actual: ${d.actual}k  ·  EMA: ${d.ema}k  ·  Conversion: ${d.rate}%`) }} style={{ cursor: "pointer" }}>
-                                <rect x={actualPts[i][0] - 42} y="82" width="84" height="260" fill="transparent" />
-                                <circle cx={actualPts[i][0]} cy={actualPts[i][1]} r={hoverIdx === i ? 5.5 : 3.6} fill={p.series[0]} stroke={p.bg} strokeWidth="1.8" />
-                                {showEma ? <circle cx={emaPts[i][0]} cy={emaPts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[1]} stroke={p.bg} strokeWidth="1.6" /> : null}
-                                {showRate ? <circle cx={ratePts[i][0]} cy={ratePts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[2]} stroke={p.bg} strokeWidth="1.6" /> : null}
+                                <rect x={actualPts[i][0] - 42} y="78" width="84" height="264" fill="transparent" />
+                                <circle cx={actualPts[i][0]} cy={actualPts[i][1]} r={hoverIdx === i ? 5.5 : 3.8} fill={p.series[0]} stroke={p.panel} strokeWidth="1.8" className="studio-fade" style={{ animationDelay: `${i * 55}ms` }} />
+                                {showEma ? <circle cx={emaPts[i][0]} cy={emaPts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[1]} stroke={p.panel} strokeWidth="1.6" className="studio-fade" style={{ animationDelay: `${120 + i * 55}ms` }} /> : null}
+                                {showRate ? <circle cx={ratePts[i][0]} cy={ratePts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[2]} stroke={p.panel} strokeWidth="1.6" className="studio-fade" style={{ animationDelay: `${180 + i * 55}ms` }} /> : null}
                                 <text x={actualPts[i][0]} y="366" textAnchor="middle" fill={hoverIdx === i ? p.fg : p.muted} fontSize="11" fontFamily="var(--font-mono)">{d.m}</text>
                             </g>
                         ))}
+                        <circle cx={actualPts[7][0]} cy={actualPts[7][1]} r="7.5" fill="none" stroke={p.fg} strokeWidth="1.4" opacity="0.4" className="studio-fade" style={{ animationDelay: "520ms" }} />
+                        <text x={actualPts[7][0] - 10} y={actualPts[7][1] - 12} textAnchor="end" fill={p.fg} fontSize="10.5" fontWeight="700" fontFamily="var(--font-mono)" className="studio-fade" style={{ animationDelay: "540ms" }}>98k peak</text>
                         <g onClick={() => setShowEma(!showEma)} style={{ cursor: "pointer", opacity: showEma ? 1 : 0.35 }}>
-                            <rect x="630" y="24" width="9" height="9" rx="2.5" fill={p.series[1]} />
+                            <rect x="630" y="24" width="9" height="9" rx="2" fill={p.series[1]} />
                             <text x="644" y="32" fill={p.fg} fontSize="11" fontFamily="var(--font-mono)">EMA</text>
                         </g>
                         <g onClick={() => setShowRate(!showRate)} style={{ cursor: "pointer", opacity: showRate ? 1 : 0.35 }}>
-                            <rect x="698" y="24" width="9" height="9" rx="2.5" fill={p.series[2]} />
+                            <rect x="698" y="24" width="9" height="9" rx="2" fill={p.series[2]} />
                             <text x="712" y="32" fill={p.fg} fontSize="11" fontFamily="var(--font-mono)">Rate</text>
                         </g>
                     </svg>
@@ -473,29 +485,30 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                     <svg viewBox="0 0 820 400" className="studio-svg">
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Quarterly Pipeline Throughput (Grouped Bar)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Click Core / Edge / Batch legend chips to toggle series</text>
-                        <line x1="68" y1="82" x2="68" y2="342" stroke={p.axis} />
-                        <line x1="68" y1="342" x2="778" y2="342" stroke={p.axis} />
-                        {[0, 25, 50, 75, 100].map((v) => {
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Monochrome focal hierarchy · click Core / Edge / Batch to toggle</text>
+                        <rect x="68" y="78" width="710" height="264" rx="10" fill={p.panel} />
+                        {[25, 50, 75, 100].map((v) => {
                             const py = 342 - (v / 100) * 250
                             return (
                                 <g key={v}>
-                                    <line x1="68" y1={py} x2="778" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <line x1="68" y1={py} x2="778" y2={py} stroke={p.grid} />
                                     <line x1="64" y1={py} x2="68" y2={py} stroke={p.axis} />
                                     <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{v}</text>
                                 </g>
                             )
                         })}
+                        <line x1="68" y1="78" x2="68" y2="342" stroke={p.axis} strokeWidth="1.2" />
+                        <line x1="68" y1="342" x2="778" y2="342" stroke={p.axis} strokeWidth="1.2" />
                         {BAR_DATA.map((d, i) => {
                             const cx = 160 + i * 168
                             const items = [
-                                { k: "core", lbl: "Core", v: d.core, col: p.series[0], off: -42 },
-                                { k: "edge", lbl: "Edge", v: d.edge, col: p.series[1], off: -12 },
-                                { k: "batch", lbl: "Batch", v: d.batch, col: p.series[2], off: 18 }
+                                { k: "core", lbl: "Core", v: d.core, col: p.series[0], stroke: "none", off: -42 },
+                                { k: "edge", lbl: "Edge", v: d.edge, col: p.series[1], stroke: "none", off: -12 },
+                                { k: "batch", lbl: "Batch", v: d.batch, col: p.bg, stroke: p.muted, off: 18 }
                             ]
                             return (
                                 <g key={d.q}>
-                                    {items.map((it) => {
+                                    {items.map((it, si) => {
                                         if !barVis[it.k] { return null }
                                         const h = (it.v / 100) * 250
                                         return (
@@ -505,10 +518,12 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                                                 y={342 - h}
                                                 width="26"
                                                 height={h}
-                                                rx="4"
+                                                rx="3"
                                                 fill={it.col}
-                                                className="studio-fade"
-                                                style={{ cursor: "pointer" }}
+                                                stroke={it.stroke}
+                                                strokeWidth="1.2"
+                                                className="studio-rise"
+                                                style={{ cursor: "pointer", transformOrigin: `${cx + it.off + 13}px 342px`, animationDelay: `${i * 80 + si * 40}ms` }}
                                                 onMouseEnter={() => setHoverInfo(`${d.q}  ·  ${it.lbl}: ${it.v}k jobs`)}
                                             />
                                         )
@@ -517,29 +532,75 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                                 </g>
                             )
                         })}
+                        {barVis.core ? <text x="635" y="124" textAnchor="middle" fill={p.fg} fontSize="11" fontWeight="700" fontFamily="var(--font-mono)" className="studio-fade" style={{ animationDelay: "420ms" }}>84</text> : null}
                         {[
-                            { k: "core", lbl: "Core", x: 560, col: p.series[0] },
-                            { k: "edge", lbl: "Edge", x: 632, col: p.series[1] },
-                            { k: "batch", lbl: "Batch", x: 704, col: p.series[2] }
+                            { k: "core", lbl: "Core", x: 560, col: p.series[0], st: "none" },
+                            { k: "edge", lbl: "Edge", x: 632, col: p.series[1], st: "none" },
+                            { k: "batch", lbl: "Batch", x: 704, col: p.bg, st: p.muted }
                         ].map((lg) => (
                             <g key={lg.k} onClick={() => setBarVis({ ...barVis, [lg.k]: !barVis[lg.k] })} style={{ cursor: "pointer", opacity: barVis[lg.k] ? 1 : 0.35 }}>
-                                <rect x={lg.x} y="24" width="9" height="9" rx="2.5" fill={lg.col} />
+                                <rect x={lg.x} y="24" width="9" height="9" rx="2" fill={lg.col} stroke={lg.st} strokeWidth="1" />
                                 <text x={lg.x + 14} y="32" fill={p.fg} fontSize="11" fontFamily="var(--font-mono)">{lg.lbl}</text>
                             </g>
                         ))}
                     </svg>
+                ) : chartKind === "range" ? (
+                    <svg viewBox="0 0 820 400" className="studio-svg">
+                        <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                        <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Service Tail Latency Spread (p10 to p99)</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Widest bottleneck highlighted in focal ink · dedicated SPREAD column</text>
+                        <circle cx="632" cy="28" r="4.2" fill={p.bg} stroke={p.fg} strokeWidth="2" />
+                        <text x="642" y="32" fill={p.muted} fontSize="10.5" fontFamily="var(--font-mono)">Low</text>
+                        <circle cx="686" cy="28" r="4.4" fill={p.fg} />
+                        <text x="696" y="32" fill={p.muted} fontSize="10.5" fontFamily="var(--font-mono)">High</text>
+                        <text x="792" y="72" textAnchor="end" fill={p.muted} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">SPREAD</text>
+                        <rect x="148" y="78" width="568" height="270" rx="10" fill={p.panel} />
+                        {[0, 10, 20, 30, 40].map((tv) => {
+                            const tx = 148 + (tv / 40) * 568
+                            return (
+                                <g key={tv}>
+                                    {tv > 0 && tv < 40 ? <line x1={tx} y1="78" x2={tx} y2="348" stroke={p.grid} /> : null}
+                                    <text x={tx} y="370" textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{tv}</text>
+                                </g>
+                            )
+                        })}
+                        <line x1="148" y1="348" x2="716" y2="348" stroke={p.axis} strokeWidth="1.2" />
+                        {RANGE_DATA.map((row, idx) => {
+                            const cy = 78 + (idx + 0.5) * 54
+                            const x0 = 148 + (row.lo / 40) * 568
+                            const x1 = 148 + (row.hi / 40) * 568
+                            const col = row.focal ? p.fg : p.series[1]
+                            const span = (row.hi - row.lo).toFixed(1)
+                            const tight = (x1 - x0) < 54
+                            return (
+                                <g key={row.svc} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${row.svc}  ·  p10: ${row.lo} ms  ·  p99: ${row.hi} ms  ·  Spread: +${span} ms`)}>
+                                    <line x1="148" y1={cy} x2="716" y2={cy} stroke={p.grid} opacity="0.7" />
+                                    <text x="134" y={cy + 4} textAnchor="end" fill={row.focal ? p.fg : p.muted} fontSize="12" fontWeight={row.focal ? 600 : 500}>{row.svc}</text>
+                                    <g className="studio-fade" style={{ animationDelay: `${idx * 85}ms` }}>
+                                        <line x1={x0} y1={cy} x2={x1} y2={cy} stroke={col} strokeWidth={row.focal ? "3.4" : "2.4"} strokeLinecap="round" />
+                                        <circle cx={x0} cy={cy} r="4.6" fill={p.panel} stroke={col} strokeWidth="2.2" />
+                                        <circle cx={x1} cy={cy} r="5.0" fill={col} stroke={p.panel} strokeWidth="1.4" />
+                                        {tight ? (
+                                            <text x={Math.max(178, (x0 + x1) / 2)} y={cy - 11} textAnchor="middle" fill={row.focal ? p.fg : p.muted} fontSize="9.5" fontFamily="var(--font-mono)">{row.lo}–{row.hi}</text>
+                                        ) : (
+                                            <g>
+                                                <text x={x0} y={cy - 11} textAnchor="middle" fill={row.focal ? p.fg : p.muted} fontSize="9.5" fontFamily="var(--font-mono)">{row.lo}</text>
+                                                <text x={x1} y={cy - 11} textAnchor="middle" fill={row.focal ? p.fg : p.muted} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{row.hi}</text>
+                                            </g>
+                                        )}
+                                        <text x="792" y={cy + 4} textAnchor="end" fill={row.focal ? p.fg : p.muted} fontSize="11" fontWeight={row.focal ? 700 : 500} fontFamily="var(--font-mono)">+{span}</text>
+                                    </g>
+                                </g>
+                            )
+                        })}
+                    </svg>
                 ) : chartKind === "funnel" ? (
                     <svg viewBox="0 0 820 400" className="studio-svg">
-                        <defs>
-                            <linearGradient id="stFunG" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="0%" stopColor={funnelAccent} stopOpacity="0.92" />
-                                <stop offset="100%" stopColor={funnelAccent} stopOpacity="0.40" />
-                            </linearGradient>
-                        </defs>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Developer Activation Funnel</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Stage retention columns, smooth cubic-Bezier flow ribbons &amp; step conversion</text>
-                        <line x1="34" y1={funnelBaseY} x2="786" y2={funnelBaseY} stroke={p.axis} />
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Flat stepped tonal columns · subtle Bezier flow · zero gradients</text>
+                        <rect x="28" y="134" width="764" height="228" rx="10" fill={p.panel} />
+                        <line x1="34" y1={funnelBaseY} x2="786" y2={funnelBaseY} stroke={p.axis} strokeWidth="1.2" />
                         {FUNNEL_DATA.map((d, i) => {
                             if i === FUNNEL_DATA.length - 1 { return null }
                             const next = FUNNEL_DATA[i + 1]
@@ -549,14 +610,12 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                             const y1 = funnelBaseY - (next.val / funnelMax) * funnelH
                             const mx = (x0 + x1) / 2
                             const ribD = `M ${x0} ${y0} C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1} L ${x1} ${funnelBaseY} L ${x0} ${funnelBaseY} Z`
-                            const topD = `M ${x0} ${y0} C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`
                             const rate = Math.round((next.val / d.val) * 100)
-                            const by = Math.min(funnelBaseY - 22, (y0 + y1) / 2 + 12)
+                            const by = Math.min(funnelBaseY - 18, (y0 + y1) / 2 + 8)
                             return (
-                                <g key={d.stage} className="studio-fade">
-                                    <path d={ribD} fill={funnelAccent} fillOpacity="0.12" />
-                                    <path d={topD} fill="none" stroke={funnelAccent} strokeWidth="1.2" strokeOpacity="0.45" strokeDasharray="3 3" />
-                                    <rect x={mx - 19} y={by - 10} width="38" height="18" rx="9" fill={p.panel} stroke={p.border} />
+                                <g key={d.stage} className="studio-fade" style={{ animationDelay: `${(i + 1) * 95 + 100}ms` }}>
+                                    <path d={ribD} fill={p.fg} fillOpacity="0.05" />
+                                    <rect x={mx - 18} y={by - 10} width="36" height="18" rx="9" fill={p.bg} stroke={p.border} />
                                     <text x={mx} y={by + 2.5} textAnchor="middle" fill={p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{rate}%</text>
                                 </g>
                             )
@@ -568,13 +627,14 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                             const pct = ((d.val / funnelMax) * 100).toFixed(1)
                             const drop = i === 0 ? "Baseline" : (((d.val - FUNNEL_DATA[i - 1].val) / FUNNEL_DATA[i - 1].val) * 100).toFixed(1) + "%"
                             return (
-                                <g key={d.stage} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`0${i + 1} ${d.stage}  ·  ${d.val.toLocaleString()} users (${pct}% of total · ${drop})`)}>
-                                    <text x={bx} y="82" fill={p.muted} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">0{i + 1}</text>
-                                    <text x={bx + 18} y="82" fill={p.fg} fontSize="11.5" fontWeight="600">{d.stage}</text>
-                                    <text x={bx} y="103" fill={p.fg} fontSize="15" fontWeight="700" fontFamily="var(--font-mono)">{(d.val / 1000).toFixed(1)}k</text>
-                                    <text x={bx} y="118" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">{pct}% of total</text>
-                                    <rect x={bx} y={funnelBaseY - funnelH} width={funnelColW} height={funnelH} rx="6" fill={p.panel} fillOpacity="0.5" stroke={p.border} strokeWidth="0.7" />
-                                    <rect x={bx} y={by} width={funnelColW} height={bh} rx="6" fill="url(#stFunG)" stroke={funnelAccent} strokeWidth="1.2" className="studio-fade" />
+                                <g key={d.stage} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`0${i + 1} ${d.stage}  ·  ${(d.val / 1000).toFixed(1)}k users (${pct}% of total · ${drop})`)}>
+                                    <g className="studio-fade" style={{ animationDelay: `${i * 95}ms` }}>
+                                        <text x={bx} y="82" fill={p.muted} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">0{i + 1}</text>
+                                        <text x={bx + 18} y="82" fill={p.fg} fontSize="11.5" fontWeight="600">{d.stage}</text>
+                                        <text x={bx} y="103" fill={p.fg} fontSize="15" fontWeight="700" fontFamily="var(--font-mono)">{(d.val / 1000).toFixed(1)}k</text>
+                                        <text x={bx} y="118" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">{pct}%</text>
+                                    </g>
+                                    <rect x={bx} y={by} width={funnelColW} height={bh} rx="5" fill={funnelFills[i]} className="studio-rise" style={{ transformOrigin: `${bx + funnelColW / 2}px ${funnelBaseY}px`, animationDelay: `${i * 95 + 40}ms` }} />
                                     <text x={bx + funnelColW / 2} y={funnelBaseY + 20} textAnchor="middle" fill={i === 0 ? p.muted : p.neg} fontSize="10" fontFamily="var(--font-mono)">{drop}</text>
                                 </g>
                             )
@@ -585,7 +645,7 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px", marginBottom: "14px" }}>
                             <div>
                                 <div style={{ fontSize: "15.5px", fontWeight: 600, color: p.fg }}>Regional Telemetry Summary (Native Table)</div>
-                                <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: p.muted, marginTop: "3px" }}>Click any column header to sort · automatic tabular alignment &amp; semantic deltas</div>
+                                <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: p.muted, marginTop: "3px" }}>Click any column header to sort · automatic tabular alignment &amp; restrained semantic deltas</div>
                             </div>
                         </div>
                         <table className="nb-tbl" style={{ marginTop: 0 }}>
@@ -599,8 +659,8 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {sortedTable.map((r) => (
-                                    <tr key={r.region} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.region}  ·  ${r.reqTxt} req  ·  P95 ${r.p95Txt}  ·  ${r.availTxt}  ·  ${r.deltaTxt}`)}>
+                                {sortedTable.map((r, ri) => (
+                                    <tr key={r.region} className="studio-fade" style={{ cursor: "pointer", animationDelay: `${ri * 65}ms` }} onMouseEnter={() => setHoverInfo(`${r.region}  ·  ${r.reqTxt} req  ·  P95 ${r.p95Txt}  ·  ${r.availTxt}  ·  ${r.deltaTxt}`)}>
                                         <td style={{ fontWeight: 600, color: p.fg }}>{r.region}</td>
                                         <td style={{ textAlign: "right" }}>{r.reqTxt}</td>
                                         <td style={{ textAlign: "right" }}>{r.p95Txt}</td>
@@ -613,58 +673,59 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                     </div>
                 ) : chartKind === "world" ? (
                     <svg viewBox="0 0 820 448" className="studio-svg">
-                        <defs>
-                            <linearGradient id="stMapG" x1="0" y1="0" x2="1" y2="0">
-                                <stop offset="0%" stopColor={isDark ? "#1a2234" : "#e2ecfb"} />
-                                <stop offset="50%" stopColor={isDark ? "#2563eb" : "#60a5fa"} />
-                                <stop offset="100%" stopColor={isDark ? "#93c5fd" : "#1d4ed8"} />
-                            </linearGradient>
-                        </defs>
                         <rect width="820" height="448" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Global Edge Node Distribution (Robinson World Map)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Natural Earth multi-polygon coastlines · hover any continent for telemetry</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Natural Earth coastlines · flat architectural slate ramp · top region focal badge</text>
                         <path d={WORLD_GLOBE_D} fill={p.panel} stroke={p.border} strokeWidth="1" />
                         {WORLD_MERIDIANS.map((m, idx) => (
-                            <path key={idx} d={m} fill="none" stroke={p.grid} strokeWidth="0.8" strokeDasharray="2 4" opacity="0.75" />
+                            <path key={idx} d={m} fill="none" stroke={p.grid} strokeWidth="0.8" opacity="0.8" />
                         ))}
-                        <line x1="54.2" y1="262.4" x2="765.8" y2="262.4" stroke={p.axis} strokeWidth="0.8" strokeDasharray="3 4" opacity="0.45" />
-                        {WORLD_REGIONS.map((reg) => (
-                            <g key={reg.code} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${reg.name} (${reg.code})  ·  Active Edge Index: ${reg.val}`)}>
-                                <path d={reg.d} fill={mapFill(reg.val)} stroke={p.bg} strokeWidth="0.9" strokeLinejoin="round" className="studio-fade" />
-                                <rect x={reg.lx - 27} y={reg.ly - 11} width="54" height="20" rx="10" fill={p.bg} fillOpacity="0.86" stroke={p.border} strokeWidth="0.9" style={{ pointerEvents: "none" }} />
-                                <text x={reg.lx} y={reg.ly + 2.5} textAnchor="middle" fill={p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)" style={{ pointerEvents: "none" }}>{reg.code} {reg.val}</text>
-                            </g>
-                        ))}
+                        <line x1="54.2" y1="262.4" x2="765.8" y2="262.4" stroke={p.axis} strokeWidth="0.8" strokeDasharray="3 4" opacity="0.38" />
+                        {WORLD_REGIONS.map((reg, idx) => {
+                            const isTop = reg.code === "AS"
+                            return (
+                                <g key={reg.code} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${reg.name} (${reg.code})  ·  Active Edge Index: ${reg.val}`)}>
+                                    <path d={reg.d} fill={mapFill(reg.val)} stroke={p.bg} strokeWidth="0.9" strokeLinejoin="round" className="studio-fade" style={{ animationDelay: `${idx * 75}ms` }} />
+                                    <g className="studio-fade" style={{ animationDelay: `${idx * 75 + 120}ms`, pointerEvents: "none" }}>
+                                        <rect x={reg.lx - 27} y={reg.ly - 10.5} width="54" height="19" rx="9.5" fill={isTop ? p.fg : p.bg} fillOpacity="0.92" stroke={isTop ? p.fg : p.border} strokeWidth="0.9" />
+                                        <text x={reg.lx} y={reg.ly + 2.5} textAnchor="middle" fill={isTop ? p.bg : p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{reg.code} {reg.val}</text>
+                                    </g>
+                                </g>
+                            )
+                        })}
                         <text x="58" y="430" fill={p.muted} fontSize="9.5" fontFamily="var(--font-mono)">Robinson Projection · Natural Earth Coastlines</text>
-                        <rect x="552" y="422" width="200" height="8" rx="4" fill="url(#stMapG)" stroke={p.border} strokeWidth="0.8" />
                         <text x="544" y="430" textAnchor="end" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">22</text>
-                        <text x="760" y="430" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">92</text>
+                        {mapSteps.map((col, idx) => (
+                            <rect key={idx} x={552 + idx * 40} y="421" width="38" height="9" rx="2" fill={col} />
+                        ))}
+                        <text x="758" y="430" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">92</text>
                     </svg>
                 ) : chartKind === "bubble" ? (
                     <svg viewBox="0 0 820 400" className="studio-svg">
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Inference Efficiency Frontier (Bubble)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Latency (ms) vs Benchmark Score · area proportional to parameter count</text>
-                        <line x1="68" y1="82" x2="68" y2="342" stroke={p.axis} />
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Solid focal frontier vs dashed slate baseline · area proportional to parameters</text>
+                        <rect x="68" y="78" width="710" height="264" rx="10" fill={p.panel} />
                         {[75, 85, 95].map((y) => {
                             const py = 342 - ((y - 70) / 30) * 250
                             return (
                                 <g key={y}>
-                                    <line x1="68" y1={py} x2="778" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <line x1="68" y1={py} x2="778" y2={py} stroke={p.grid} />
                                     <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{y}</text>
                                 </g>
                             )
                         })}
-                        <line x1="68" y1="342" x2="778" y2="342" stroke={p.axis} />
-                        {BUBBLE_DATA.map((b) => {
+                        <line x1="68" y1="78" x2="68" y2="342" stroke={p.axis} strokeWidth="1.2" />
+                        <line x1="68" y1="342" x2="778" y2="342" stroke={p.axis} strokeWidth="1.2" />
+                        {BUBBLE_DATA.map((b, idx) => {
                             const cx = 68 + (b.x / 35) * 700
                             const cy = 342 - ((b.y - 70) / 30) * 250
-                            const r = 8 + Math.sqrt(b.sz / 160) * 24
+                            const r = 8 + Math.sqrt(b.sz / 160) * 22
                             const col = p.series[b.group]
                             return (
                                 <g key={b.name} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${b.name}  ·  Latency: ${b.x} ms  ·  Score: ${b.y}  ·  Size: ${b.sz}M`)}>
-                                    <circle cx={cx} cy={cy} r={r} fill={col} fillOpacity="0.30" stroke={col} strokeWidth="1.8" className="studio-fade" />
-                                    <circle cx={cx} cy={cy} r="2.3" fill={col} />
+                                    <circle cx={cx} cy={cy} r={r} fill={col} fillOpacity={b.group === 0 ? "0.18" : "0.10"} stroke={col} strokeWidth="1.8" strokeDasharray={b.group === 0 ? undefined : "4 3"} className="studio-fade" style={{ animationDelay: `${idx * 65}ms` }} />
+                                    <circle cx={cx} cy={cy} r="2.4" fill={col} className="studio-fade" style={{ animationDelay: `${idx * 65}ms` }} />
                                 </g>
                             )
                         })}
@@ -673,13 +734,13 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                     <svg viewBox="0 0 820 400" className="studio-svg">
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Telemetry Correlation Matrix (Diverging Heatmap)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Hover any cell for exact pairwise Pearson coefficient</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Restrained steel-neutral-terracotta palette · hover cells for Pearson r</text>
                         {HEAT_MATRIX.map((row, r) => (
                             <g key={HEAT_LABELS[r]}>
                                 <text x="92" y={108 + r * 52} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{HEAT_LABELS[r]}</text>
                                 {row.map((val, c) => (
-                                    <g key={`${r}-${c}`} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${HEAT_LABELS[r]} × ${HEAT_LABELS[c]}  ·  r = ${val.toFixed(2)}`)}>
-                                        <rect x={106 + c * 126} y={78 + r * 52} width="120" height="46" rx="6" fill={heatColor(val)} className="studio-fade" />
+                                    <g key={`${r}-${c}`} className="studio-fade" style={{ cursor: "pointer", animationDelay: `${(r + c) * 45}ms` }} onMouseEnter={() => setHoverInfo(`${HEAT_LABELS[r]} × ${HEAT_LABELS[c]}  ·  r = ${val.toFixed(2)}`)}>
+                                        <rect x={106 + c * 126} y={78 + r * 52} width="120" height="46" rx="4" fill={heatColor(val)} />
                                         <text x={166 + c * 126} y={105 + r * 52} textAnchor="middle" fill={heatInk(val)} fontSize="11" fontWeight="600" fontFamily="var(--font-mono)">{val.toFixed(2)}</text>
                                     </g>
                                 ))}
@@ -693,17 +754,18 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                     <svg viewBox="0 0 820 400" className="studio-svg">
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Equity OHLC and Volume (Stock)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Hover candles for O / H / L / C / Volume inspection</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Calm sage / terracotta candles · hover sessions for O / H / L / C / Volume</text>
+                        <rect x="68" y="78" width="702" height="190" rx="8" fill={p.panel} />
+                        <rect x="68" y="280" width="702" height="76" rx="6" fill={p.panel} />
                         {[100, 115, 130].map((pr) => {
                             const py = 266 - ((pr - 98) / 34) * 184
                             return (
                                 <g key={pr}>
-                                    <line x1="68" y1={py} x2="770" y2={py} stroke={p.grid} strokeDasharray="2 3" />
+                                    <line x1="68" y1={py} x2="770" y2={py} stroke={p.grid} />
                                     <text x="56" y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{pr}</text>
                                 </g>
                             )
                         })}
-                        <line x1="68" y1="278" x2="770" y2="278" stroke={p.border} />
                         {STOCK_DATA.map((s, i) => {
                             const cx = 96 + i * 58
                             const col = s.c >= s.o ? p.pos : p.neg
@@ -715,10 +777,10 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                             const bh = Math.max(3, Math.abs(yO - yC))
                             const vh = (s.v / 2800) * 68
                             return (
-                                <g key={s.d} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${s.d}  ·  O:${s.o}  H:${s.h}  L:${s.l}  C:${s.c}  ·  Vol:${s.v}`)}>
+                                <g key={s.d} className="studio-fade" style={{ cursor: "pointer", animationDelay: `${i * 45}ms` }} onMouseEnter={() => setHoverInfo(`${s.d}  ·  O:${s.o}  H:${s.h}  L:${s.l}  C:${s.c}  ·  Vol:${s.v}`)}>
                                     <line x1={cx} y1={yH} x2={cx} y2={yL} stroke={col} strokeWidth="1.6" />
-                                    <rect x={cx - 9} y={top} width="18" height={bh} rx="2" fill={col} className="studio-fade" />
-                                    <rect x={cx - 9} y={356 - vh} width="18" height={vh} rx="1.5" fill={col} fillOpacity="0.34" />
+                                    <rect x={cx - 9} y={top} width="18" height={bh} rx="2" fill={col} />
+                                    <rect x={cx - 9} y={356 - vh} width="18" height={vh} rx="1.5" fill={col} fillOpacity="0.32" />
                                     <text x={cx} y="378" textAnchor="middle" fill={p.muted} fontSize="10.5" fontFamily="var(--font-mono)">{s.d}</text>
                                 </g>
                             )
@@ -728,13 +790,13 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                     <svg viewBox="0 0 820 400" className="studio-svg">
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Runtime Profile (Polar Radar)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Hover vertex markers for exact axis scores</text>
-                        {[0.25, 0.5, 0.75, 1.0].map((frac) => {
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Solid focal primary vs dashed slate baseline · hover vertices</text>
+                        {[1.0, 0.75, 0.5, 0.25].map((frac) => {
                             const pts = RADAR_AXES.map((_, i) => {
                                 const ang = -Math.PI / 2 + (i / RADAR_AXES.length) * Math.PI * 2
                                 return `${(356 + 132 * frac * Math.cos(ang)).toFixed(1)},${(224 + 132 * frac * Math.sin(ang)).toFixed(1)}`
                             }).join(" ")
-                            return <polygon key={frac} points={pts} fill="none" stroke={p.grid} strokeDasharray="2 2" />
+                            return <polygon key={frac} points={pts} fill={frac === 1.0 ? p.panel : "none"} stroke={p.grid} />
                         })}
                         {RADAR_AXES.map((ax, i) => {
                             const ang = -Math.PI / 2 + (i / RADAR_AXES.length) * Math.PI * 2
@@ -750,8 +812,8 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                                 </g>
                             )
                         })}
-                        <polygon points={radarPoly(RADAR_UP)} fill={p.series[0]} fillOpacity="0.18" stroke={p.series[0]} strokeWidth="2.2" className="studio-fade" />
-                        <polygon points={radarPoly(RADAR_BASE)} fill={p.series[1]} fillOpacity="0.18" stroke={p.series[1]} strokeWidth="2.2" className="studio-fade" />
+                        <polygon points={radarPoly(RADAR_UP)} fill={p.series[0]} fillOpacity="0.10" stroke={p.series[0]} strokeWidth="2.4" className="studio-fade" />
+                        <polygon points={radarPoly(RADAR_BASE)} fill={p.series[1]} fillOpacity="0.05" stroke={p.series[1]} strokeWidth="1.7" strokeDasharray="5 4" className="studio-fade" style={{ animationDelay: "140ms" }} />
                         {RADAR_AXES.map((ax, i) => {
                             const ang = -Math.PI / 2 + (i / RADAR_AXES.length) * Math.PI * 2
                             const x1 = 356 + (RADAR_UP[i] / 100) * 132 * Math.cos(ang)
@@ -760,25 +822,25 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                             const y2 = 224 + (RADAR_BASE[i] / 100) * 132 * Math.sin(ang)
                             return (
                                 <g key={ax}>
-                                    <circle cx={x1} cy={y1} r="4.5" fill={p.series[0]} stroke={p.bg} strokeWidth="1.6" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`Native up · ${ax}: ${RADAR_UP[i]} / 100`)} />
-                                    <circle cx={x2} cy={y2} r="4.5" fill={p.series[1]} stroke={p.bg} strokeWidth="1.6" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`Baseline · ${ax}: ${RADAR_BASE[i]} / 100`)} />
+                                    <circle cx={x1} cy={y1} r="4.2" fill={p.series[0]} stroke={p.panel} strokeWidth="1.6" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`Native up · ${ax}: ${RADAR_UP[i]} / 100`)} />
+                                    <circle cx={x2} cy={y2} r="4.0" fill={p.series[1]} stroke={p.panel} strokeWidth="1.6" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`Baseline · ${ax}: ${RADAR_BASE[i]} / 100`)} />
                                 </g>
                             )
                         })}
-                        <rect x="612" y="124" width="10" height="10" rx="3" fill={p.series[0]} />
+                        <rect x="612" y="124" width="10" height="10" rx="2.5" fill={p.series[0]} />
                         <text x="628" y="133" fill={p.fg} fontSize="11.5" fontFamily="var(--font-mono)">Native up</text>
-                        <rect x="612" y="150" width="10" height="10" rx="3" fill={p.series[1]} />
+                        <rect x="612" y="150" width="10" height="10" rx="2.5" fill={p.series[1]} />
                         <text x="628" y="159" fill={p.fg} fontSize="11.5" fontFamily="var(--font-mono)">Baseline</text>
                     </svg>
                 ) : (
                     <svg viewBox="0 0 820 400" className="studio-svg">
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Runtime Bundle Share (Donut KPI)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">C3.js-inspired arc proportions · hover slices for exact share</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Flat monochrome-anchored hierarchy · hover slices for exact share</text>
                         {donutPaths.map((sl, i) => (
                             <g key={sl.label} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${sl.label}  ·  ${sl.val} KB (${sl.pct})`)}>
-                                <path d={sl.d} fill={sl.col} stroke={p.bg} strokeWidth="2.4" className="studio-fade" />
-                                <rect x="524" y={134 + i * 32} width="10" height="10" rx="3" fill={sl.col} />
+                                <path d={sl.d} fill={sl.col} stroke={p.bg} strokeWidth="2.4" className="studio-fade" style={{ animationDelay: `${i * 80}ms` }} />
+                                <rect x="524" y={134 + i * 32} width="10" height="10" rx="2.5" fill={sl.col} />
                                 <text x="542" y={143 + i * 32} fill={p.fg} fontSize="12.5" fontWeight="500">{sl.label}</text>
                                 <text x="760" y={143 + i * 32} textAnchor="end" fill={p.muted} fontSize="11.5" fontFamily="var(--font-mono)">{sl.pct}</text>
                             </g>

@@ -223,7 +223,7 @@ func makeViolin(th: PlotTheme) -> Figure {
 func makeCustomPalettes(th: PlotTheme) -> Figure {
     fig = figureSize(820, 360)
         .setTitle("Design-System Color Palettes and Colormaps")
-        .setSubtitle("Native wrapup v0.2.4 series accents and 5 perceptual sequential/diverging ramps")
+        .setSubtitle("Flat monochrome-anchored wrapup tokens and 5 restrained editorial ramps")
         .setTheme(th)
     fig.addCustomText(0.0, 0.04, "Series Palette (themeDark / themeLight)", th.muted)
     nPal = len(th.palette)
@@ -234,7 +234,7 @@ func makeCustomPalettes(th: PlotTheme) -> Figure {
         fig.addCustomRect(x, 0.10, swW, 0.24, c, th.border)
         fig.addCustomText(x + 0.008, 0.41, c, th.muted)
     }
-    maps = ["cobalt", "diverging", "emerald", "amber", "ink"]
+    maps = ["slate", "diverging", "sage", "amber", "ink"]
     for mi in range(len(maps)) {
         mName = maps[mi]
         ry = 0.50 + float(mi) * 0.105
@@ -256,19 +256,20 @@ func makeCustomBullet(th: PlotTheme) -> Figure {
     maxVal = 100.0
     aFrac = actual / maxVal
     tFrac = target / maxVal
-    return figureSize(820, 210)
+    return figureSize(820, 220)
         .setTitle("Custom Chart Recipe: Quarterly SLA Bullet Meter")
         .setSubtitle("Authored in 10 lines with normalized CustomMark primitives")
         .setTheme(th)
-        .addCustomRect(0.0, 0.26, 1.0, 0.44, th.grid, "none")
-        .addCustomRect(0.0, 0.26, 0.85, 0.44, th.border, "none")
-        .addCustomRect(0.0, 0.36, aFrac, 0.24, th.seriesColor(1), "none")
-        .addCustomLine(tFrac, 0.18, tFrac, 0.78, th.positive, 2.6)
-        .addCustomCircle(aFrac, 0.48, 5.0, th.fg, th.bg)
-        .addCustomText(0.0, 0.90, "0%", th.muted)
-        .addCustomText(0.48, 0.90, "50%", th.muted)
-        .addCustomText(0.84, 0.15, "Target 99.0%", th.positive)
-        .addCustomText(0.02, 0.15, "Actual: 99.4% (+0.4% above SLA)", th.fg)
+        .addCustomRect(0.0, 0.34, 1.0, 0.40, th.panelBg, th.border)
+        .addCustomRect(0.0, 0.34, 0.85, 0.40, th.grid, "none")
+        .addCustomRect(0.0, 0.43, aFrac, 0.22, th.fg, "none")
+        .addCustomLine(tFrac, 0.26, tFrac, 0.82, th.positive, 2.4)
+        .addCustomCircle(aFrac, 0.54, 4.8, th.fg, th.bg)
+        .addCustomText(0.0, 0.96, "0%", th.muted)
+        .addCustomText(0.48, 0.96, "50%", th.muted)
+        .addCustomText(0.95, 0.96, "100%", th.muted)
+        .addCustomText(0.76, 0.16, "Target 99.0%", th.positive)
+        .addCustomText(0.0, 0.16, "Actual: 99.4% (+0.4% above SLA)", th.fg)
 }
 
 func makeCustomDashboard(th: PlotTheme) -> Subplots {

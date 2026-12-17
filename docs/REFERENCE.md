@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 186 exported symbols across 8 modules.
+Complete API reference for `up.plot` covering 187 exported symbols across 8 modules.
 
 ## Modules
 
@@ -11,7 +11,7 @@ Complete API reference for `up.plot` covering 186 exported symbols across 8 modu
 | [Scales & Statistics](#scale) | `src/scale.up` | 13 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
 | [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
 | [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 99 | Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
-| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 16 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
+| [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 17 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
 | [Vector SVG Renderer](#svg) | `src/svg.up` | 9 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
@@ -150,10 +150,10 @@ Returns: Interpolated hex color string.
 func colormapColor(mapName: str, t: float, isDark: bool) -> str
 ```
 
-Sample a calibrated perceptual sequential or diverging colormap at t in [0, 1].
+Sample a calibrated, restrained editorial sequential or diverging colormap at t in [0, 1].
 
 Parameters:
-- `mapName`: Colormap name: "cobalt" (or "slate"), "ink", "emerald" (or "sage"), "amber", or "diverging".
+- `mapName`: Colormap name: "slate" (or "cobalt"), "ink", "sage" (or "emerald"), "amber", or "diverging".
 - `t`: Normalized scalar in [0, 1].
 - `isDark`: True when rendering on a dark canvas.
 
@@ -193,15 +193,15 @@ Initialize a PlotTheme.
 Parameters:
 - `name`: Theme identifier ("dark", "light", "mono-dark", "mono-light", "editorial-dark", "editorial-light", or custom).
 - `bg`: Outer canvas background hex color.
-- `panelBg`: Subtle elevated surface hex color (tooltips, badges, secondary panels).
-- `fg`: Primary title and label foreground hex color.
+- `panelBg`: Flat subtle plot surface hex color (zero drop shadows, zero gradients).
+- `fg`: Primary title and focal ink foreground hex color.
 - `muted`: Secondary tick and subtitle foreground hex color.
 - `grid`: Hairline gridline stroke hex color.
 - `axis`: Baseline axis line stroke hex color.
 - `border`: Card frame border hex color.
-- `positive`: Semantic positive color (gains, bullish candles, upward deltas).
-- `negative`: Semantic negative color (losses, bearish candles, downward deltas).
-- `palette`: Ordered list of series stroke/fill hex colors.
+- `positive`: Restrained semantic positive tone (gains, bullish candles, upward deltas).
+- `negative`: Restrained semantic negative tone (losses, bearish candles, downward deltas).
+- `palette`: Ordered list of series stroke/fill hex colors (index 0 = focal primary ink).
 - `fontFamily`: Primary sans-serif font stack.
 - `monoFamily`: Monospace font stack for tabular ticks and legends.
 
@@ -234,9 +234,9 @@ Returns: True for dark themes.
 func themeDark() -> PlotTheme
 ```
 
-Return the default dark theme locked to the wrapup v0.2.4 design system tokens.
+Return the default dark theme locked to wrapup v0.2.4 and blog.sungmin.me flat monochrome-first aesthetics.
 
-Returns: Dark PlotTheme with pure black canvas, pure white primary anchor, and crisp modern accents.
+Returns: Dark PlotTheme with pure black canvas, soft dark plot surface, focal white ink, and calm slate/editorial tones.
 
 ### `themeLight`
 
@@ -244,9 +244,9 @@ Returns: Dark PlotTheme with pure black canvas, pure white primary anchor, and c
 func themeLight() -> PlotTheme
 ```
 
-Return the default light theme locked to the wrapup v0.2.4 design system tokens.
+Return the default light theme locked to wrapup v0.2.4 and blog.sungmin.me flat editorial aesthetics.
 
-Returns: Light PlotTheme with pure white canvas, deep ink primary anchor, and crisp Swiss accents.
+Returns: Light PlotTheme with pure white canvas, #f6f7f9 plot surface, #101216 focal ink, and restrained cool slate tones.
 
 ### `themeMonochromeDark`
 
@@ -264,7 +264,7 @@ Returns: Monochrome dark PlotTheme.
 func themeMonochromeLight() -> PlotTheme
 ```
 
-Return a flat monochrome light theme using pure grayscale ink steps.
+Return a flat monochrome light theme using pure grayscale ink steps (matching up benchmark charts).
 
 Returns: Monochrome light PlotTheme.
 
@@ -276,7 +276,7 @@ func themeEditorialDark() -> PlotTheme
 
 Return a refined editorial dark theme inspired by financial and scientific publications.
 
-Returns: Editorial dark PlotTheme with high-contrast zinc surfaces and curated mineral pigments.
+Returns: Editorial dark PlotTheme with zinc surfaces and restrained mineral pigments.
 
 ### `themeEditorialLight`
 
@@ -2022,6 +2022,19 @@ Parameters:
 
 Returns: Compact coordinate string.
 
+### `advCompactMetric`
+
+```up
+func advCompactMetric(v: float) -> str
+```
+
+Format a numeric metric compactly (e.g. 12400 -> "12.4k", 6820 -> "6.8k") for consistent KPI headers.
+
+Parameters:
+- `v`: Numeric value.
+
+Returns: Compact formatted string.
+
 ### `advIsNumericCell`
 
 ```up
@@ -2041,7 +2054,7 @@ Returns: True when the cell should be right-aligned in tabular monospace.
 func renderSvgFunnel(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render an executive conversion funnel Figure to SVG using sleek stage columns, smooth Bezier flow ribbons, and step conversion pills.
+Render a flat executive conversion funnel Figure to SVG using clean monochrome-to-slate stage columns, subtle Bezier flow connectors, and step conversion badges.
 
 Parameters:
 - `fig`: Figure containing a KIND_FUNNEL series.
@@ -2053,7 +2066,7 @@ Parameters:
 func renderSvgRange(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a horizontal range (dumbbell) chart Figure to SVG with value readouts and delta pills.
+Render a horizontal range (dumbbell) chart Figure to SVG with focal widest-spread highlight, dedicated non-overlapping span column, and collision-free endpoint labels.
 
 Parameters:
 - `fig`: Figure containing KIND_RANGE series.
@@ -2065,7 +2078,7 @@ Parameters:
 func renderSvgRadar(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a polar radar / spider polygon Figure to SVG with ring scales and haloed vertex dots.
+Render a flat polar radar / spider polygon Figure to SVG with non-overlapping scale ticks and clear primary vs baseline hierarchy.
 
 Parameters:
 - `fig`: Figure containing KIND_RADAR series.
@@ -2077,7 +2090,7 @@ Parameters:
 func advRenderTreemapRange(fig: Figure, indices: List<int>, start: int, end: int, rx: float, ry: float, rw: float, rh: float, total: float, sb: StrBuf) -> nil
 ```
 
-Recursively partition a sorted index range into weight-balanced treemap rectangles.
+Recursively partition a sorted index range into weight-balanced flat treemap rectangles.
 
 Parameters:
 - `fig`: Source Figure.
@@ -2109,7 +2122,7 @@ Parameters:
 func renderSvgTree(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a hierarchical left-to-right node-link tree Figure with smooth cubic Bezier branches.
+Render a hierarchical left-to-right node-link tree Figure with flat pill cards for internal nodes so branches never cross text.
 
 Parameters:
 - `fig`: Figure containing a KIND_TREE series.
@@ -2121,7 +2134,7 @@ Parameters:
 func renderSvgGraph(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a directed node-link network graph Figure to SVG with curved Bezier edges and arrowheads.
+Render a flat directed node-link network graph Figure to SVG aligned with blog.sungmin.me architectural diagrams.
 
 Parameters:
 - `fig`: Figure containing a KIND_GRAPH series.
@@ -2133,7 +2146,7 @@ Parameters:
 func renderSvgWaterfall(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a cumulative financial waterfall chart Figure to SVG with direct delta labels.
+Render a flat cumulative financial waterfall chart Figure to SVG with restrained semantic delta colors.
 
 Parameters:
 - `fig`: Figure containing a KIND_WATERFALL series.
@@ -2145,7 +2158,7 @@ Parameters:
 func renderSvgWorldMap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a high-precision Robinson-projected vector world choropleth map Figure to SVG with Natural Earth coastline accuracy.
+Render a high-precision flat Robinson-projected vector world choropleth map Figure to SVG with discrete stepped legend and focal peak badge.
 
 Parameters:
 - `fig`: Figure containing a KIND_WORLDMAP series with codes NA, SA, EU, AF, AS, OC.
@@ -2157,7 +2170,7 @@ Parameters:
 func renderSvgStock(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a combined OHLC stock candlestick + volume histogram Figure to SVG with last-price reference badge.
+Render a flat combined OHLC stock candlestick + volume histogram Figure to SVG with calm editorial semantic tones and last-close badge.
 
 Parameters:
 - `fig`: Figure containing a KIND_STOCK series.
@@ -2169,7 +2182,7 @@ Parameters:
 func renderSvgGauge(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a radial semi-circular KPI gauge Figure to SVG (C3.js-inspired arc proportions).
+Render a flat radial semi-circular KPI gauge Figure to SVG.
 
 Parameters:
 - `fig`: Figure containing a KIND_GAUGE series.
@@ -2181,7 +2194,7 @@ Parameters:
 func renderSvgTable(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a publication-grade styled data table Figure to SVG with smart alignment, zebra rows, and semantic delta tones.
+Render a flat publication-grade styled data table Figure to SVG with smart alignment, hairline dividers, and restrained semantic delta tones.
 
 Parameters:
 - `fig`: Figure containing a KIND_TABLE series.
@@ -2267,7 +2280,7 @@ Returns: SVG path "d" attribute string.
 func renderSvgHeatmap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a heatmap Figure to SVG with WCAG auto-contrast labels and a smooth gradient colorbar.
+Render a flat heatmap Figure to SVG with WCAG auto-contrast cell readouts and discrete stepped legend swatches.
 
 Parameters:
 - `fig`: Figure containing a KIND_HEATMAP series.
@@ -2291,7 +2304,7 @@ Parameters:
 func renderSvgHBar(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a horizontal bar chart Figure to SVG.
+Render a flat horizontal bar chart Figure to SVG.
 
 Parameters:
 - `fig`: Figure containing KIND_HBAR series.
@@ -2303,7 +2316,7 @@ Parameters:
 func renderSvg(fig: Figure) -> str
 ```
 
-Render any Figure into a standalone, self-contained vector SVG string.
+Render any Figure into a standalone, self-contained flat vector SVG string aligned with wrapup and blog.sungmin.me aesthetics.
 
 Parameters:
 - `fig`: Configured Figure instance.

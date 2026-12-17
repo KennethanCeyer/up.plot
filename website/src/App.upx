@@ -129,18 +129,18 @@ const ASSETS = [
     { "title": "Diverging Correlation Heatmap", "call": "addHeatmap(rows, cols, mat)", "base": "chart_heatmap", "demo": "heatmap" },
     { "title": "Equity Stock OHLC & Volume", "call": "addStock(sym, o, h, l, c, v)", "base": "chart_candle", "demo": "stock" },
     { "title": "Polar Radar Profile", "call": "addRadar(label, axes, vals)", "base": "chart_radar", "demo": "radar" },
-    { "title": "Tail Latency Range (p10-p99)", "call": "addRange(lbl, cats, lo, hi)", "base": "chart_range", "demo": "combo" },
+    { "title": "Tail Latency Range (p10-p99)", "call": "addRange(lbl, cats, lo, hi)", "base": "chart_range", "demo": "range" },
     { "title": "Hierarchical Node-Link Tree", "call": "addTree(labels, parents, v)", "base": "chart_tree", "demo": "combo" },
     { "title": "Margin Bridge Waterfall", "call": "addWaterfall(labels, deltas)", "base": "chart_waterfall", "demo": "combo" }
 ]
 
 const THEME_ROWS = [
-    { fn: "themeDark()", bg: "#000000", fg: "#ffffff", gain: "#34d399 / #fb7185", style: "Default wrapup dark tokens + crisp accents" },
-    { fn: "themeLight()", bg: "#ffffff", fg: "#101216", gain: "#059669 / #e11d48", style: "Default wrapup light tokens + Swiss accents" },
+    { fn: "themeDark()", bg: "#000000", fg: "#ffffff", gain: "#68a88b / #c9767b", style: "Flat wrapup dark tokens + calm slate hierarchy" },
+    { fn: "themeLight()", bg: "#ffffff", fg: "#101216", gain: "#2e6e54 / #a8464c", style: "Flat wrapup light tokens + blog.sungmin.me slate" },
     { fn: "themeMonochromeDark()", bg: "#000000", fg: "#ffffff", gain: "#ffffff / #71717a", style: "Pure grayscale luminance hierarchy" },
     { fn: "themeMonochromeLight()", bg: "#ffffff", fg: "#101216", gain: "#101216 / #71717a", style: "Print-ready ink-to-zinc tonal steps" },
-    { fn: "themeEditorialDark()", bg: "#09090b", fg: "#fafafa", gain: "#4ade80 / #f87171", style: "Zinc dark canvas + indigo/teal accents" },
-    { fn: "themeEditorialLight()", bg: "#fcfcfb", fg: "#111317", gain: "#15803d / #dc2626", style: "Warm paper canvas + editorial pigments" }
+    { fn: "themeEditorialDark()", bg: "#09090b", fg: "#f4f4f6", gain: "#6ca88b / #c97a7e", style: "Zinc dark canvas + restrained mineral tones" },
+    { fn: "themeEditorialLight()", bg: "#fcfcfb", fg: "#111317", gain: "#2d6a4f / #a4464a", style: "Warm paper canvas + editorial pigments" }
 ]
 
 const MARK_ROWS = [
@@ -247,8 +247,8 @@ export func App({ initialPath = "/" }) {
                     </section>
                 ) : route === "/playground" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
-                        <h1>Interactive Live Studio (10 Chart Families)</h1>
-                        <p className="sec-sub">Explore every chart live, inspect exact values on hover, sort table rows, toggle legend series, switch wrapup themes, and copy runnable up snippets.</p>
+                        <h1>Interactive Live Studio (11 Chart Families)</h1>
+                        <p className="sec-sub">Explore every chart live, inspect exact values on hover, sort table rows, toggle legend series, switch flat wrapup themes, and copy runnable up snippets.</p>
                         <InteractiveWorkspace key={demoChart} theme={theme} initialChart={demoChart} />
                     </section>
                 ) : route === "/benchmarks" ? (
@@ -329,8 +329,8 @@ export func App({ initialPath = "/" }) {
                         </section>
 
                         <section className="sec">
-                            <h2>Try 10 Charts Live</h2>
-                            <p className="sec-sub">Hover marks, sort tables, toggle legend series, switch palettes, read parameter tips, and copy runnable up code.</p>
+                            <h2>Try 11 Charts Live</h2>
+                            <p className="sec-sub">Hover marks, sort tables, toggle legend series, switch flat monochrome-anchored palettes, read parameter tips, and copy runnable up code.</p>
                             <InteractiveWorkspace theme={theme} />
                         </section>
 

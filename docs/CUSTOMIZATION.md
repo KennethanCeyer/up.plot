@@ -13,26 +13,26 @@ Customize colors to match your brand, control curves and annotations, or build b
 
 | Theme | Canvas (`bg`) | Ink (`fg`) | Gain / Loss | Style |
 | --- | --- | --- | --- | --- |
-| `themeDark()` | `#000000` | `#ffffff` | `#34d399` / `#fb7185` | Default `wrapup` dark tokens + crisp accents |
-| `themeLight()` | `#ffffff` | `#101216` | `#059669` / `#e11d48` | Default `wrapup` light tokens + Swiss accents |
+| `themeDark()` | `#000000` | `#ffffff` | `#68a88b` / `#c9767b` | Flat `wrapup` dark tokens + calm slate hierarchy |
+| `themeLight()` | `#ffffff` | `#101216` | `#2e6e54` / `#a8464c` | Flat `wrapup` light tokens + `blog.sungmin.me` slate |
 | `themeMonochromeDark()` | `#000000` | `#ffffff` | `#ffffff` / `#71717a` | Pure grayscale hierarchy |
 | `themeMonochromeLight()` | `#ffffff` | `#101216` | `#101216` / `#71717a` | Print-ready ink-to-zinc tonal steps |
-| `themeEditorialDark()` | `#09090b` | `#fafafa` | `#4ade80` / `#f87171` | Zinc dark canvas + mineral accents |
-| `themeEditorialLight()` | `#fcfcfb` | `#111317` | `#15803d` / `#dc2626` | Warm paper canvas + editorial pigments |
+| `themeEditorialDark()` | `#09090b` | `#f4f4f6` | `#6ca88b` / `#c97a7e` | Zinc dark canvas + restrained mineral tones |
+| `themeEditorialLight()` | `#fcfcfb` | `#111317` | `#2d6a4f` / `#a4464a` | Warm paper canvas + editorial pigments |
 
-**Colormaps** (`fig.setColormap(name)`): `"cobalt"` (default, sequential), `"diverging"` (correlation/signed deltas), `"emerald"` (uptime/retention), `"amber"` (thermal/latency), `"ink"` (monochrome). Labels drawn over filled regions automatically select readable contrast via `contrastTextColor(hex)`.
+**Colormaps** (`fig.setColormap(name)`): `"slate"` / `"cobalt"` (default, architectural steel-slate), `"diverging"` (calm steel-neutral-terracotta), `"sage"` / `"emerald"` (botanical sage), `"amber"` (warm editorial ochre), `"ink"` (pure monochrome). Labels drawn over filled regions automatically select readable contrast via `contrastTextColor(hex)`.
 
 ### Quick Theme Customization
 
 ```up
-# 1. Swap only the series palette while keeping wrapup surfaces & typography
-brand = themeWithPalette(themeDark(), ["#ffffff", "#38bdf8", "#a78bfa", "#34d399"])
+# 1. Swap only the series palette while keeping flat wrapup surfaces & typography
+brand = themeWithPalette(themeDark(), ["#ffffff", "#8590a2", "#7593b5", "#68a88b"])
 
 # 2. Override canvas background, ink, and palette together
-paper = themeCustom(themeEditorialLight(), "paper", "#fbfaf7", "#141416", ["#141416", "#2563eb", "#0d9488"])
+paper = themeCustom(themeEditorialLight(), "paper", "#fbfaf7", "#141416", ["#141416", "#485e82", "#357268"])
 
 # 3. Override a single layer's color directly (last parameter of addLine/addBar/addArea/...)
-fig = figure().setTheme(brand).addArea("Throughput", xs, ys, "#38bdf8").addDashedLine("EMA", xs, ema, "#71717a")
+fig = figure().setTheme(brand).addArea("Throughput", xs, ys, "#ffffff").addDashedLine("EMA", xs, ema, "#8590a2")
 ```
 
 <details>
@@ -40,11 +40,11 @@ fig = figure().setTheme(brand).addArea("Throughput", xs, ys, "#38bdf8").addDashe
 
 | Field | `themeDark()` | `themeLight()` | Role |
 | --- | --- | --- | --- |
-| `bg` / `panelBg` | `#000000` / `#111111` | `#ffffff` / `#fafafa` | Outer canvas / pills, headers, tooltips |
-| `fg` / `muted` | `#ffffff` / `#a1a1aa` | `#101216` / `#52525b` | Primary text / ticks & subtitles |
-| `grid` / `axis` / `border` | `#1f1f23` / `#3f3f46` / `#262626` | `#ececef` / `#d4d4d8` / `#eaeaea` | Gridlines / spines / card border |
-| `positive` / `negative` | `#34d399` / `#fb7185` | `#059669` / `#e11d48` | Gains, bullish candles, `+` deltas / losses |
-| `palette` | 8 hex stops | 8 hex stops | Auto-cycled via `th.seriesColor(i)` |
+| `bg` / `panelBg` | `#000000` / `#0e0f12` | `#ffffff` / `#f6f7f9` | Outer canvas / flat borderless plot surface |
+| `fg` / `muted` | `#ffffff` / `#8b92a1` | `#101216` / `#6b7280` | Focal primary ink / ticks & subtitles |
+| `grid` / `axis` / `border` | `#1c1e24` / `#3f434e` / `#262626` | `#e7ebf1` / `#101216` / `#e5e7eb` | Hairline solid gridlines / spines / card border |
+| `positive` / `negative` | `#68a88b` / `#c9767b` | `#2e6e54` / `#a8464c` | Restrained editorial gain/loss tones |
+| `palette` | 8 hex stops | 8 hex stops | Focal-first monochrome + slate + editorial stops |
 | `fontFamily` / `monoFamily` | Gilroy / Roboto Mono | Gilroy / Roboto Mono | Headings / tabular numbers & legends |
 
 </details>

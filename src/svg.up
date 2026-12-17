@@ -1,4 +1,4 @@
-# up.plot: Publication-grade vector SVG renderer for all 25 chart geometries (including styled data tables), dual axes, smooth splines, subplots, and custom marks
+# up.plot: Publication-grade flat vector SVG renderer for all 25 chart geometries, dual axes, smooth splines, subplots, and custom marks
 
 import math
 import theme
@@ -103,7 +103,7 @@ func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str 
     return sb.str()
 }
 
-## Render a heatmap Figure to SVG with WCAG auto-contrast labels and a smooth gradient colorbar.
+## Render a flat heatmap Figure to SVG with WCAG auto-contrast cell readouts and discrete stepped legend swatches.
 ##
 ## @param fig Figure containing a KIND_HEATMAP series.
 ## @param sb Output string buffer.
@@ -122,19 +122,13 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
     }
     if vMax - vMin < 1e-12 { vMax = vMin + 1.0 }
     ml = 96.0
-    mr = 76.0
-    mt = 82.0
+    mr = 84.0
+    mt = 80.0
     mb = 56.0
     pw = float(fig.width) - ml - mr
     ph = float(fig.height) - mt - mb
     cw = pw / float(cols)
     ch = ph / float(rows)
-    sb.append("<defs><linearGradient id=\"upHeatGrad\" x1=\"0\" y1=\"1\" x2=\"0\" y2=\"0\">")
-    for st in range(5) {
-        ft = float(st) / 4.0
-        sb.append("<stop offset=\"" + str(st * 25) + "%\" stop-color=\"" + colormapColor(fig.colormap, ft, th.isDark()) + "\" />")
-    }
-    sb.append("</linearGradient></defs>\n")
     drawLabels = fig.showCellLabels && cw >= 40.0 && ch >= 24.0 && rows * cols <= 64
     for r in range(rows) {
         rLbl = "R" + str(r + 1)
@@ -153,10 +147,10 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
             x = ml + float(c) * cw
             y = mt + float(r) * ch
             vStr = formatFloat(v, 2)
-            sb.append("<rect class=\"up-mark\" data-series=\"Heatmap\" data-label=\"" + svgEscape(rLbl + " / " + cLbl) + "\" data-value=\"" + vStr + "\" x=\"" + svgNum(x + 2.0) + "\" y=\"" + svgNum(y + 2.0) + "\" width=\"" + svgNum(max(2.0, cw - 4.0)) + "\" height=\"" + svgNum(max(2.0, ch - 4.0)) + "\" rx=\"5\" fill=\"" + fill + "\"><title>" + svgEscape(rLbl + " / " + cLbl + ": " + vStr) + "</title></rect>\n")
+            sb.append("<rect class=\"up-mark\" data-series=\"Heatmap\" data-row=\"" + str(r) + "\" data-col=\"" + str(c) + "\" data-label=\"" + svgEscape(rLbl + " / " + cLbl) + "\" data-value=\"" + vStr + "\" x=\"" + svgNum(x + 2.0) + "\" y=\"" + svgNum(y + 2.0) + "\" width=\"" + svgNum(max(2.0, cw - 4.0)) + "\" height=\"" + svgNum(max(2.0, ch - 4.0)) + "\" rx=\"4\" fill=\"" + fill + "\"><title>" + svgEscape(rLbl + " / " + cLbl + ": " + vStr) + "</title></rect>\n")
             if drawLabels {
                 txtCol = contrastTextColor(fill)
-                sb.append("<text x=\"" + svgNum(x + cw * 0.5) + "\" y=\"" + svgNum(y + ch * 0.57) + "\" text-anchor=\"middle\" fill=\"" + txtCol + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\" style=\"pointer-events:none\">" + vStr + "</text>\n")
+                sb.append("<text class=\"up-cell-lbl\" data-row=\"" + str(r) + "\" data-col=\"" + str(c) + "\" x=\"" + svgNum(x + cw * 0.5) + "\" y=\"" + svgNum(y + ch * 0.57) + "\" text-anchor=\"middle\" fill=\"" + txtCol + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\" style=\"pointer-events:none\">" + vStr + "</text>\n")
             }
         }
     }
@@ -165,13 +159,21 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
             sb.append("<text x=\"" + svgNum(ml + (float(c) + 0.5) * cw) + "\" y=\"" + svgNum(mt + ph + 22.0) + "\" text-anchor=\"middle\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(fig.categories[c]) + "</text>\n")
         }
     }
-    # Smooth gradient colorbar legend
+    # Flat 5-step discrete colorbar legend (zero gradients)
     cbX = ml + pw + 20.0
-    cbSvg = "<rect x=\"" + svgNum(cbX) + "\" y=\"" + svgNum(mt + 2.0) + "\" width=\"10\" height=\"" + svgNum(ph - 4.0) + "\" rx=\"5\" fill=\"url(#upHeatGrad)\" stroke=\"" + th.border + "\" stroke-width=\"0.8\" />\n"
-    cbSvg = cbSvg + "<text x=\"" + svgNum(cbX + 16.0) + "\" y=\"" + svgNum(mt + 10.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(vMax)) + "</text>\n"
-    cbSvg = cbSvg + "<text x=\"" + svgNum(cbX + 16.0) + "\" y=\"" + svgNum(mt + ph * 0.5 + 3.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick((vMin + vMax) * 0.5)) + "</text>\n"
-    cbSvg = cbSvg + "<text x=\"" + svgNum(cbX + 16.0) + "\" y=\"" + svgNum(mt + ph - 2.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(vMin)) + "</text>\n"
-    sb.append(cbSvg)
+    nSteps = 5
+    segH = (ph - 4.0) / float(nSteps)
+    sb.append("<g class=\"up-heat-legend\">\n")
+    for st in range(nSteps) {
+        ft = 1.0 - (float(st) / float(nSteps - 1))
+        col = colormapColor(fig.colormap, ft, th.isDark())
+        sy = mt + 2.0 + float(st) * segH
+        sb.append("<rect x=\"" + svgNum(cbX) + "\" y=\"" + svgNum(sy + 1.0) + "\" width=\"12\" height=\"" + svgNum(max(4.0, segH - 2.0)) + "\" rx=\"2\" fill=\"" + col + "\" />\n")
+    }
+    cbTxt = "<text x=\"" + svgNum(cbX + 18.0) + "\" y=\"" + svgNum(mt + 12.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(vMax)) + "</text>\n"
+    cbTxt = cbTxt + "<text x=\"" + svgNum(cbX + 18.0) + "\" y=\"" + svgNum(mt + ph * 0.5 + 3.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick((vMin + vMax) * 0.5)) + "</text>\n"
+    cbTxt = cbTxt + "<text x=\"" + svgNum(cbX + 18.0) + "\" y=\"" + svgNum(mt + ph - 3.0) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(vMin)) + "</text>\n</g>\n"
+    sb.append(cbTxt)
 }
 
 ## Render a pie or donut Figure to SVG with center KPI readout and aligned percentage legend.
@@ -225,7 +227,7 @@ func renderSvgPie(fig: Figure, sb: StrBuf) {
         }
         lx = float(fig.width) * 0.64
         ly = 114.0 + float(i) * 28.0
-        sb.append("<rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 9.0) + "\" width=\"10\" height=\"10\" rx=\"3\" fill=\"" + col + "\" />\n")
+        sb.append("<rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 9.0) + "\" width=\"10\" height=\"10\" rx=\"2.5\" fill=\"" + col + "\" />\n")
         sb.append("<text x=\"" + svgNum(lx + 18.0) + "\" y=\"" + svgNum(ly) + "\" fill=\"" + th.fg + "\" font-family=\"" + th.fontFamily + "\" font-size=\"12\" font-weight=\"500\">" + svgEscape(lbl) + "</text>\n")
         sb.append("<text x=\"" + svgNum(float(fig.width) - 34.0) + "\" y=\"" + svgNum(ly) + "\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + pct + "</text>\n")
         ang = a1
@@ -236,7 +238,7 @@ func renderSvgPie(fig: Figure, sb: StrBuf) {
     }
 }
 
-## Render a horizontal bar chart Figure to SVG.
+## Render a flat horizontal bar chart Figure to SVG.
 ##
 ## @param fig Figure containing KIND_HBAR series.
 ## @param sb Output string buffer.
@@ -254,25 +256,26 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
     if vMax <= 0.0 { vMax = 1.0 }
     xt = computeNiceTicks(0.0, vMax, 5)
     ml = 156.0
-    mr = 58.0
-    mt = 82.0
+    mr = 62.0
+    mt = 80.0
     mb = 54.0
     pw = float(fig.width) - ml - mr
     ph = float(fig.height) - mt - mb
+    sb.append("<rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" rx=\"10\" fill=\"" + th.panelBg + "\" />\n")
     for ti in range(len(xt.ticks)) {
         tv = xt.ticks[ti]
         tx = ml + (tv / xt.maxVal) * pw
         if fig.showGrid {
-            sb.append("<line x1=\"" + svgNum(tx) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(tx) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\" stroke-dasharray=\"2 3\" />\n")
+            sb.append("<line x1=\"" + svgNum(tx) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(tx) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\" />\n")
         }
         sb.append("<text x=\"" + svgNum(tx) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
     }
-    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
+    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\" />\n")
     ns = len(fig.series)
     groupH = ph / float(nCats)
-    barH = (groupH * 0.64) / float(max(1, ns))
+    barH = (groupH * 0.62) / float(max(1, ns))
     for ci in range(nCats) {
-        gy = mt + float(ci) * groupH + groupH * 0.18
+        gy = mt + float(ci) * groupH + groupH * 0.19
         sb.append("<text x=\"" + svgNum(ml - 14.0) + "\" y=\"" + svgNum(mt + (float(ci) + 0.56) * groupH) + "\" text-anchor=\"end\" fill=\"" + th.fg + "\" font-family=\"" + th.fontFamily + "\" font-size=\"12\" font-weight=\"500\">" + svgEscape(fig.categories[ci]) + "</text>\n")
         for si in range(ns) {
             s = fig.series[si]
@@ -280,7 +283,7 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
             if ci < len(s.ys) { v = s.ys[ci] }
             bw = (v / xt.maxVal) * pw
             by = gy + float(si) * barH
-            sb.append("<rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(fig.categories[ci]) + "\" data-value=\"" + svgEscape(plotFormatTick(v)) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(by + 1.5) + "\" width=\"" + svgNum(max(2.0, bw)) + "\" height=\"" + svgNum(max(3.0, barH - 3.0)) + "\" rx=\"4\" fill=\"" + s.color + "\"><title>" + svgEscape(fig.categories[ci] + ": " + plotFormatTick(v)) + "</title></rect>\n")
+            sb.append("<rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(fig.categories[ci]) + "\" data-value=\"" + svgEscape(plotFormatTick(v)) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(by + 1.5) + "\" width=\"" + svgNum(max(2.0, bw)) + "\" height=\"" + svgNum(max(3.0, barH - 3.0)) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(fig.categories[ci] + ": " + plotFormatTick(v)) + "</title></rect>\n")
             sb.append("<text x=\"" + svgNum(ml + bw + 9.0) + "\" y=\"" + svgNum(by + barH * 0.68) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\">" + svgEscape(plotFormatTick(v)) + "</text>\n")
         }
     }
@@ -289,7 +292,7 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
     }
 }
 
-## Render any Figure into a standalone, self-contained vector SVG string.
+## Render any Figure into a standalone, self-contained flat vector SVG string aligned with wrapup and blog.sungmin.me aesthetics.
 ##
 ## @param fig Configured Figure instance.
 ## @return Complete SVG XML markup.
@@ -298,18 +301,18 @@ func renderSvg(fig: Figure) -> str {
     sb = StrBuf()
     sb.append("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " + str(fig.width) + " " + str(fig.height) + "\" width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" role=\"img\" aria-label=\"" + svgEscape(fig.title) + "\">\n")
     if fig.animated {
-        sb.append("<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}@keyframes upFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes upDraw{from{stroke-dashoffset:2400}to{stroke-dashoffset:0}}.up-anim-fade{animation:upFade .55s cubic-bezier(.16,1,.3,1) both}.up-anim-draw{stroke-dasharray:2400;animation:upDraw .9s cubic-bezier(.16,1,.3,1) both}@media(prefers-reduced-motion:reduce){.up-anim-fade,.up-anim-draw{animation:none!important}}</style>\n")
+        sb.append("<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}@keyframes upFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}@keyframes upDraw{from{stroke-dashoffset:2400}to{stroke-dashoffset:0}}.up-anim-fade{animation:upFade .52s cubic-bezier(.22,1,.36,1) both}.up-anim-draw{stroke-dasharray:2400;animation:upDraw .85s cubic-bezier(.22,1,.36,1) both}@media(prefers-reduced-motion:reduce){.up-anim-fade,.up-anim-draw{animation:none!important}}</style>\n")
     } else {
-        sb.append("<style>.up-mark{transition:opacity .14s ease,filter .14s ease}.up-mark:hover{filter:brightness(1.12)}</style>\n")
+        sb.append("<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>\n")
     }
     sb.append("<rect width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" rx=\"12\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
 
-    # Clean wrapup typography header
+    # Clean flat typography header
     if len(fig.title) > 0 {
         sb.append("<text x=\"28\" y=\"34\" fill=\"" + th.fg + "\" font-family=\"" + th.fontFamily + "\" font-size=\"16\" font-weight=\"600\" letter-spacing=\"-0.02em\">" + svgEscape(fig.title) + "</text>\n")
     }
     if len(fig.subtitle) > 0 {
-        sb.append("<text x=\"28\" y=\"53\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(fig.subtitle) + "</text>\n")
+        sb.append("<text x=\"28\" y=\"52\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(fig.subtitle) + "</text>\n")
     }
 
     if len(fig.series) == 0 {
@@ -341,28 +344,12 @@ func renderSvg(fig: Figure) -> str {
     }
 
     ml = 68.0
-    mr = 30.0
+    mr = 32.0
     if hasRightAxis { mr = 68.0 }
-    mt = 82.0
+    mt = 78.0
     mb = 56.0
     pw = float(fig.width) - ml - mr
     ph = float(fig.height) - mt - mb
-
-    # Vertical gradient definitions for area fills
-    hasArea = false
-    for si in range(len(fig.series)) {
-        if fig.series[si].kind == KIND_AREA { hasArea = true }
-    }
-    if hasArea {
-        sb.append("<defs>")
-        for si in range(len(fig.series)) {
-            s = fig.series[si]
-            if s.kind == KIND_AREA {
-                sb.append("<linearGradient id=\"upAreaG" + str(si) + "\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"" + s.color + "\" stop-opacity=\"" + formatFloat(s.opacity, 2) + "\" /><stop offset=\"100%\" stop-color=\"" + s.color + "\" stop-opacity=\"0.0\" /></linearGradient>")
-            }
-        }
-        sb.append("</defs>\n")
-    }
 
     xMin = 0.0
     xMax = 1.0
@@ -475,11 +462,10 @@ func renderSvg(fig: Figure) -> str {
         if yHi <= yLo { yHi = yLo * 10.0 }
     }
 
-    # Subtle invisible plot metadata anchor for interactive crosshair
-    sb.append("<rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"none\" />\n")
+    # Soft borderless flat plot surface (blog.sungmin.me compound-error aesthetic)
+    sb.append("<rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" rx=\"10\" fill=\"" + th.panelBg + "\" />\n")
 
-    # Matplotlib-inspired clean left Y spine + hairline gridlines and outward ticks
-    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
+    # Crisp hairline horizontal gridlines + outward ticks
     for ti in range(len(yt.ticks)) {
         tv = yt.ticks[ti]
         frac = (tv - yLo) / (yHi - yLo)
@@ -488,15 +474,16 @@ func renderSvg(fig: Figure) -> str {
         }
         py = mt + ph - frac * ph
         if py >= mt - 1.0 && py <= mt + ph + 1.0 {
-            if fig.showGrid {
-                sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\" stroke-dasharray=\"2 3\" />\n")
+            if fig.showGrid && py > mt + 1.0 && py < mt + ph - 1.0 {
+                sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\" />\n")
             }
             sb.append("<line x1=\"" + svgNum(ml - 4.0) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
             sb.append("<text x=\"" + svgNum(ml - 10.0) + "\" y=\"" + svgNum(py + 4.0) + "\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(plotFormatTick(tv)) + "</text>\n")
         }
     }
 
-    # Right Y spine & ticks for dual-axis combo charts
+    # Left & optional Right Y spines
+    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\" />\n")
     if hasRightAxis {
         sb.append("<line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
         for ti in range(len(ryt.ticks)) {
@@ -511,7 +498,7 @@ func renderSvg(fig: Figure) -> str {
     }
 
     # Crisp X baseline and ticks
-    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\" />\n")
+    sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\" />\n")
     if isCategoricalX {
         nc = len(fig.categories)
         if firstKind == KIND_BOX { nc = len(fig.boxes) }
@@ -533,20 +520,22 @@ func renderSvg(fig: Figure) -> str {
         }
     }
 
-    # Horizontal reference threshold lines
+    # Horizontal reference threshold lines (label cleanly placed left-aligned so it never collides with right-hand peaks)
     for ri in range(len(fig.refLines)) {
         rl = fig.refLines[ri]
         rf = (rl.y - yLo) / (yHi - yLo)
         py = mt + ph - rf * ph
         if py >= mt && py <= mt + ph {
             rCol = rl.color
-            if len(rCol) == 0 { rCol = th.positive }
-            sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + rCol + "\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\" opacity=\"0.85\" />\n")
+            if len(rCol) == 0 { rCol = th.muted }
+            sb.append("<g class=\"up-ref-line\">\n")
+            sb.append("<line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + rCol + "\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\" opacity=\"0.78\" />\n")
             if len(rl.label) > 0 {
-                bw = float(len(rl.label)) * 6.5 + 14.0
-                sb.append("<rect x=\"" + svgNum(ml + pw - bw - 4.0) + "\" y=\"" + svgNum(py - 19.0) + "\" width=\"" + svgNum(bw) + "\" height=\"16\" rx=\"4\" fill=\"" + th.panelBg + "\" stroke=\"" + rCol + "\" stroke-width=\"0.9\" />\n")
-                sb.append("<text x=\"" + svgNum(ml + pw - bw * 0.5 - 4.0) + "\" y=\"" + svgNum(py - 8.0) + "\" text-anchor=\"middle\" fill=\"" + rCol + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\">" + svgEscape(rl.label) + "</text>\n")
+                bw = float(len(rl.label)) * 6.4 + 14.0
+                sb.append("<rect x=\"" + svgNum(ml + 10.0) + "\" y=\"" + svgNum(py - 19.0) + "\" width=\"" + svgNum(bw) + "\" height=\"16\" rx=\"4\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"0.9\" />\n")
+                sb.append("<text x=\"" + svgNum(ml + 10.0 + bw * 0.5) + "\" y=\"" + svgNum(py - 8.0) + "\" text-anchor=\"middle\" fill=\"" + rCol + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\">" + svgEscape(rl.label) + "</text>\n")
             }
+            sb.append("</g>\n")
         }
     }
 
@@ -562,6 +551,12 @@ func renderSvg(fig: Figure) -> str {
         animFade = " up-anim-fade"
         animDraw = " up-anim-draw"
     }
+
+    # Track peak bar for subtle direct focal callout
+    peakBarVal = -1e18
+    peakBarX = 0.0
+    peakBarY = 0.0
+    hasPeakBar = false
 
     for si in range(len(fig.series)) {
         s = fig.series[si]
@@ -592,28 +587,39 @@ func renderSvg(fig: Figure) -> str {
                 if s.kind == KIND_AREA {
                     baseY = mt + ph
                     areaD = curveD + " L " + svgNum(pxs[n - 1]) + " " + svgNum(baseY) + " L " + svgNum(pxs[0]) + " " + svgNum(baseY) + " Z"
-                    sb.append("<path class=\"" + animFade.trim() + "\" d=\"" + areaD + "\" fill=\"url(#upAreaG" + str(si) + ")\" />\n")
+                    areaOp = "0.05"
+                    if th.isDark() { areaOp = "0.07" }
+                    sb.append("<path class=\"up-area-fill" + animFade + "\" d=\"" + areaD + "\" fill=\"" + s.color + "\" fill-opacity=\"" + areaOp + "\" />\n")
                 }
                 dashAttr = ""
                 lineAnim = animDraw
+                sw = s.strokeWidth
+                if si == 0 && !s.dashed { sw = max(2.4, sw) }
                 if s.dashed {
                     dashAttr = " stroke-dasharray=\"5 4\""
                     lineAnim = animFade
                 }
-                sb.append("<path class=\"" + lineAnim.trim() + "\" data-series=\"" + svgEscape(s.label) + "\" fill=\"none\" stroke=\"" + s.color + "\" stroke-width=\"" + formatFloat(s.strokeWidth, 1) + "\" stroke-linecap=\"round\" stroke-linejoin=\"round\"" + dashAttr + " d=\"" + curveD + "\" />\n")
+                # KDE overlay on histogram: make focal line stand out crisply in primary ink
+                lineCol = s.color
+                if firstKind == KIND_HIST && s.kind == KIND_LINE {
+                    lineCol = th.fg
+                    sw = 2.4
+                }
+                sb.append("<path class=\"up-line-path" + lineAnim + "\" data-series=\"" + svgEscape(s.label) + "\" fill=\"none\" stroke=\"" + lineCol + "\" stroke-width=\"" + formatFloat(sw, 1) + "\" stroke-linecap=\"round\" stroke-linejoin=\"round\"" + dashAttr + " d=\"" + curveD + "\" />\n")
                 if fig.showPoints || n <= 16 {
                     dotOp = "0.0"
-                    dotR = "5.5"
+                    dotR = "5.0"
                     if fig.showPoints {
                         dotOp = "1.0"
                         dotR = "3.4"
+                        if si == 0 { dotR = "3.8" }
                     }
                     for i in range(n) {
                         xv = float(i)
                         if i < len(s.xs) { xv = s.xs[i] }
                         xLbl = plotFormatTick(xv)
                         if i < len(fig.categories) { xLbl = fig.categories[i] }
-                        sb.append("<circle class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(xLbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" cx=\"" + svgNum(pxs[i]) + "\" cy=\"" + svgNum(pys[i]) + "\" r=\"" + dotR + "\" fill=\"" + s.color + "\" fill-opacity=\"" + dotOp + "\" stroke=\"" + th.bg + "\" stroke-width=\"1.6\" stroke-opacity=\"" + dotOp + "\"><title>" + svgEscape(s.label + " (" + xLbl + "): " + plotFormatTick(s.ys[i])) + "</title></circle>\n")
+                        sb.append("<circle class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-label=\"" + svgEscape(xLbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" cx=\"" + svgNum(pxs[i]) + "\" cy=\"" + svgNum(pys[i]) + "\" r=\"" + dotR + "\" fill=\"" + lineCol + "\" fill-opacity=\"" + dotOp + "\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.6\" stroke-opacity=\"" + dotOp + "\"><title>" + svgEscape(s.label + " (" + xLbl + "): " + plotFormatTick(s.ys[i])) + "</title></circle>\n")
                     }
                 }
             }
@@ -648,31 +654,45 @@ func renderSvg(fig: Figure) -> str {
                     xStr = plotFormatTick(xv)
                     yStr = plotFormatTick(s.ys[i])
                     tip = "(" + xStr + ", " + yStr + ")"
-                    sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + escLbl + "\" data-label=\"" + svgEscape(xStr) + "\" data-value=\"" + svgEscape(yStr) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + rStr + "\" fill=\"" + s.color + "\" fill-opacity=\"0.88\" stroke=\"" + th.bg + "\" stroke-width=\"1.4\"><title>" + escLbl + " " + svgEscape(tip) + "</title></circle>\n")
+                    sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + escLbl + "\" data-idx=\"" + str(i) + "\" data-label=\"" + svgEscape(xStr) + "\" data-value=\"" + svgEscape(yStr) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + rStr + "\" fill=\"" + s.color + "\" fill-opacity=\"0.88\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.4\"><title>" + escLbl + " " + svgEscape(tip) + "</title></circle>\n")
                 }
             }
         } else if s.kind == KIND_BUBBLE {
             sMax = 1.0
             for i in range(len(s.extraA)) { if s.extraA[i] > sMax { sMax = s.extraA[i] } }
+            bDash = ""
+            bOp = "0.18"
+            if si > 0 {
+                bDash = " stroke-dasharray=\"4 3\""
+                bOp = "0.10"
+            }
+            bestIdx = -1
+            bestY = -1e18
+            for i in range(len(s.ys)) {
+                if s.ys[i] > bestY { bestY = s.ys[i]; bestIdx = i }
+            }
             for i in range(len(s.ys)) {
                 xv = float(i)
                 if i < len(s.xs) { xv = s.xs[i] }
                 sv = 1.0
                 if i < len(s.extraA) { sv = max(0.05, s.extraA[i]) }
-                rPx = 6.0 + math.sqrt(sv / sMax) * 22.0
+                rPx = 6.0 + math.sqrt(sv / sMax) * 20.0
                 px = ml + ((xv - xLo) / (xHi - xLo)) * pw
                 py = mt + ph - ((s.ys[i] - curYLo) / (curYHi - curYLo)) * ph
                 tip = "x=" + plotFormatTick(xv) + ", y=" + plotFormatTick(s.ys[i]) + ", size=" + plotFormatTick(sv)
-                sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(plotFormatTick(xv)) + "\" data-value=\"" + svgEscape(tip) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + svgNum(rPx) + "\" fill=\"" + s.color + "\" fill-opacity=\"" + formatFloat(s.opacity, 2) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"><title>" + svgEscape(s.label + ": " + tip) + "</title></circle>\n")
-                sb.append("<circle cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"2.2\" fill=\"" + s.color + "\" style=\"pointer-events:none\" />\n")
+                sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-label=\"" + svgEscape(plotFormatTick(xv)) + "\" data-value=\"" + svgEscape(tip) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + svgNum(rPx) + "\" fill=\"" + s.color + "\" fill-opacity=\"" + bOp + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"" + bDash + "><title>" + svgEscape(s.label + ": " + tip) + "</title></circle>\n")
+                sb.append("<circle class=\"up-bubble-dot\" data-idx=\"" + str(i) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"2.4\" fill=\"" + s.color + "\" style=\"pointer-events:none\" />\n")
+                if si == 0 && i == bestIdx {
+                    sb.append("<text class=\"up-focal-lbl\" x=\"" + svgNum(px + rPx + 7.0) + "\" y=\"" + svgNum(py + 4.0) + "\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\">" + svgEscape(plotFormatTick(s.ys[i])) + "</text>\n")
+                }
             }
         } else if s.kind == KIND_BAR {
             n = len(s.ys)
             slotW = pw / float(max(1, n))
-            bw = (slotW * 0.66) / float(max(1, nBarSeries))
+            bw = (slotW * 0.64) / float(max(1, nBarSeries))
             for i in range(n) {
                 cx = ml + ((float(i) - xLo) / (xHi - xLo)) * pw
-                bx = cx - (slotW * 0.33) + float(barIdx) * bw
+                bx = cx - (slotW * 0.32) + float(barIdx) * bw
                 py = mt + ph - ((s.ys[i] - curYLo) / (curYHi - curYLo)) * ph
                 baseY = mt + ph - ((0.0 - curYLo) / (curYHi - curYLo)) * ph
                 topY = py
@@ -680,7 +700,19 @@ func renderSvg(fig: Figure) -> str {
                 if bh < 0.0 { topY = baseY; bh = -bh }
                 lbl = str(i)
                 if i < len(fig.categories) { lbl = fig.categories[i] }
-                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" x=\"" + svgNum(bx + 2.0) + "\" y=\"" + svgNum(topY) + "\" width=\"" + svgNum(max(2.0, bw - 4.0)) + "\" height=\"" + svgNum(bh) + "\" rx=\"4\" fill=\"" + s.color + "\"><title>" + svgEscape(s.label + " - " + lbl + ": " + plotFormatTick(s.ys[i])) + "</title></rect>\n")
+                barFill = s.color
+                barStroke = "none"
+                if barIdx == 2 {
+                    barFill = th.bg
+                    barStroke = th.muted
+                }
+                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-basey=\"" + svgNum(baseY) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" x=\"" + svgNum(bx + 2.0) + "\" y=\"" + svgNum(topY) + "\" width=\"" + svgNum(max(2.0, bw - 4.0)) + "\" height=\"" + svgNum(bh) + "\" rx=\"3\" fill=\"" + barFill + "\" stroke=\"" + barStroke + "\" stroke-width=\"1.2\"><title>" + svgEscape(s.label + " - " + lbl + ": " + plotFormatTick(s.ys[i])) + "</title></rect>\n")
+                if s.ys[i] > peakBarVal {
+                    peakBarVal = s.ys[i]
+                    peakBarX = bx + bw * 0.5
+                    peakBarY = topY
+                    hasPeakBar = true
+                }
             }
             barIdx += 1
         } else if s.kind == KIND_STACKED_BAR {
@@ -697,17 +729,18 @@ func renderSvg(fig: Figure) -> str {
                 py1 = mt + ph - ((y1Val - curYLo) / (curYHi - curYLo)) * ph
                 lbl = str(i)
                 if i < len(fig.categories) { lbl = fig.categories[i] }
-                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(py1 + 0.8) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(1.0, py0 - py1 - 1.6)) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(s.label + " - " + lbl + ": " + plotFormatTick(s.ys[i])) + "</title></rect>\n")
+                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(i) + "\" data-basey=\"" + svgNum(py0) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(py1 + 0.8) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(1.0, py0 - py1 - 1.6)) + "\" rx=\"3\" fill=\"" + s.color + "\"><title>" + svgEscape(s.label + " - " + lbl + ": " + plotFormatTick(s.ys[i])) + "</title></rect>\n")
             }
         } else if s.kind == KIND_HIST {
             nb = len(s.ys)
+            histCol = th.seriesColor(1)
             for b in range(nb) {
                 x0 = ml + ((s.extraA[b] - xLo) / (xHi - xLo)) * pw
                 x1 = ml + ((s.extraA[b + 1] - xLo) / (xHi - xLo)) * pw
                 py = mt + ph - ((s.ys[b] - curYLo) / (curYHi - curYLo)) * ph
                 bh = (mt + ph) - py
                 binLbl = plotFormatTick(s.extraA[b]) + ".." + plotFormatTick(s.extraA[b + 1])
-                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(binLbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[b])) + "\" x=\"" + svgNum(x0 + 1.5) + "\" y=\"" + svgNum(py) + "\" width=\"" + svgNum(max(2.0, x1 - x0 - 3.0)) + "\" height=\"" + svgNum(bh) + "\" rx=\"3\" fill=\"" + s.color + "\" fill-opacity=\"" + formatFloat(s.opacity, 2) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.2\" stroke-opacity=\"0.65\"><title>" + svgEscape(binLbl + ": " + plotFormatTick(s.ys[b])) + "</title></rect>\n")
+                sb.append("<rect class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-idx=\"" + str(b) + "\" data-basey=\"" + svgNum(mt + ph) + "\" data-label=\"" + svgEscape(binLbl) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[b])) + "\" x=\"" + svgNum(x0 + 1.5) + "\" y=\"" + svgNum(py) + "\" width=\"" + svgNum(max(2.0, x1 - x0 - 3.0)) + "\" height=\"" + svgNum(bh) + "\" rx=\"3\" fill=\"" + histCol + "\" fill-opacity=\"0.24\" stroke=\"" + histCol + "\" stroke-width=\"1.1\"><title>" + svgEscape(binLbl + ": " + plotFormatTick(s.ys[b])) + "</title></rect>\n")
             }
         } else if s.kind == KIND_BOX {
             nb = len(fig.boxes)
@@ -725,17 +758,17 @@ func renderSvg(fig: Figure) -> str {
                 boxSvg = "<line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yHiW) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yLoW) + "\" stroke=\"" + col + "\" stroke-width=\"1.5\" />\n"
                 boxSvg = boxSvg + "<line x1=\"" + svgNum(cx - boxW * 0.28) + "\" y1=\"" + svgNum(yHiW) + "\" x2=\"" + svgNum(cx + boxW * 0.28) + "\" y2=\"" + svgNum(yHiW) + "\" stroke=\"" + col + "\" stroke-width=\"1.5\" stroke-linecap=\"round\" />\n"
                 boxSvg = boxSvg + "<line x1=\"" + svgNum(cx - boxW * 0.28) + "\" y1=\"" + svgNum(yLoW) + "\" x2=\"" + svgNum(cx + boxW * 0.28) + "\" y2=\"" + svgNum(yLoW) + "\" stroke=\"" + col + "\" stroke-width=\"1.5\" stroke-linecap=\"round\" />\n"
-                boxSvg = boxSvg + "<rect class=\"up-mark\" data-series=\"Box\" data-label=\"" + svgEscape(bx.label) + "\" data-value=\"" + svgEscape(tip) + "\" x=\"" + svgNum(cx - boxW * 0.5) + "\" y=\"" + svgNum(yQ3) + "\" width=\"" + svgNum(boxW) + "\" height=\"" + svgNum(max(2.0, yQ1 - yQ3)) + "\" rx=\"4\" fill=\"" + col + "\" fill-opacity=\"0.20\" stroke=\"" + col + "\" stroke-width=\"1.8\"><title>" + svgEscape(bx.label + ": " + tip) + "</title></rect>\n"
+                boxSvg = boxSvg + "<rect class=\"up-mark\" data-series=\"Box\" data-label=\"" + svgEscape(bx.label) + "\" data-value=\"" + svgEscape(tip) + "\" x=\"" + svgNum(cx - boxW * 0.5) + "\" y=\"" + svgNum(yQ3) + "\" width=\"" + svgNum(boxW) + "\" height=\"" + svgNum(max(2.0, yQ1 - yQ3)) + "\" rx=\"3\" fill=\"" + col + "\" fill-opacity=\"0.14\" stroke=\"" + col + "\" stroke-width=\"1.8\"><title>" + svgEscape(bx.label + ": " + tip) + "</title></rect>\n"
                 boxSvg = boxSvg + "<line x1=\"" + svgNum(cx - boxW * 0.5) + "\" y1=\"" + svgNum(yMed) + "\" x2=\"" + svgNum(cx + boxW * 0.5) + "\" y2=\"" + svgNum(yMed) + "\" stroke=\"" + col + "\" stroke-width=\"2.4\" />\n"
                 sb.append(boxSvg)
                 for oi in range(len(bx.outliers)) {
                     oy = mt + ph - ((bx.outliers[oi] - yLo) / (yHi - yLo)) * ph
-                    sb.append("<circle class=\"up-mark\" data-series=\"Outlier\" data-label=\"" + svgEscape(bx.label) + "\" data-value=\"" + svgEscape(plotFormatTick(bx.outliers[oi])) + "\" cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(oy) + "\" r=\"3.4\" fill=\"" + th.bg + "\" stroke=\"" + col + "\" stroke-width=\"1.6\"><title>outlier: " + svgEscape(plotFormatTick(bx.outliers[oi])) + "</title></circle>\n")
+                    sb.append("<circle class=\"up-mark\" data-series=\"Outlier\" data-label=\"" + svgEscape(bx.label) + "\" data-value=\"" + svgEscape(plotFormatTick(bx.outliers[oi])) + "\" cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(oy) + "\" r=\"3.4\" fill=\"" + th.panelBg + "\" stroke=\"" + col + "\" stroke-width=\"1.6\"><title>outlier: " + svgEscape(plotFormatTick(bx.outliers[oi])) + "</title></circle>\n")
                 }
             }
         } else if s.kind == KIND_VIOLIN {
             cx = ml + ((float(si) - xLo) / (xHi - xLo)) * pw
-            maxW = min(46.0, (pw / float(max(1, len(fig.series)))) * 0.36)
+            maxW = min(44.0, (pw / float(max(1, len(fig.series)))) * 0.34)
             dMax = 1e-9
             for k in range(len(s.ys)) { if s.ys[k] > dMax { dMax = s.ys[k] } }
             pts = StrBuf()
@@ -754,13 +787,16 @@ func renderSvg(fig: Figure) -> str {
             }
             medStr = ""
             if len(s.extraA) >= 3 { medStr = "med=" + plotFormatTick(s.extraA[1]) }
-            sb.append("<polygon class=\"up-mark\" data-series=\"Violin\" data-label=\"" + svgEscape(s.label) + "\" data-value=\"" + svgEscape(medStr) + "\" points=\"" + pts.str() + "\" fill=\"" + s.color + "\" fill-opacity=\"0.22\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"><title>" + svgEscape(s.label + " " + medStr) + "</title></polygon>\n")
+            vOp = "0.14"
+            if si == 0 { vOp = "0.22" }
+            sb.append("<polygon class=\"up-mark up-violin-body\" data-series=\"Violin\" data-cx=\"" + svgNum(cx) + "\" data-label=\"" + svgEscape(s.label) + "\" data-value=\"" + svgEscape(medStr) + "\" points=\"" + pts.str() + "\" fill=\"" + s.color + "\" fill-opacity=\"" + vOp + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"><title>" + svgEscape(s.label + " " + medStr) + "</title></polygon>\n")
             if len(s.extraA) >= 3 {
                 yQ1 = mt + ph - ((s.extraA[0] - yLo) / (yHi - yLo)) * ph
                 yMed = mt + ph - ((s.extraA[1] - yLo) / (yHi - yLo)) * ph
                 yQ3 = mt + ph - ((s.extraA[2] - yLo) / (yHi - yLo)) * ph
-                sb.append("<line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yQ3) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yQ1) + "\" stroke=\"" + s.color + "\" stroke-width=\"4.5\" stroke-linecap=\"round\" />\n")
-                sb.append("<circle cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(yMed) + "\" r=\"3.2\" fill=\"" + th.bg + "\" />\n")
+                sb.append("<line class=\"up-violin-iqr\" x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yQ3) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yQ1) + "\" stroke=\"" + s.color + "\" stroke-width=\"4.5\" stroke-linecap=\"round\" />\n")
+                sb.append("<circle class=\"up-violin-med\" cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(yMed) + "\" r=\"3.2\" fill=\"" + th.panelBg + "\" />\n")
+                sb.append("<text class=\"up-focal-lbl\" x=\"" + svgNum(cx + maxW * 0.42 + 12.0) + "\" y=\"" + svgNum(yMed + 3.5) + "\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + svgEscape(plotFormatTick(s.extraA[1])) + "</text>\n")
             }
         } else if s.kind == KIND_ERRORBAR {
             pts = StrBuf()
@@ -776,7 +812,7 @@ func renderSvg(fig: Figure) -> str {
                 errSvg = "<line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(pyHi) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(pyLo) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\" />\n"
                 errSvg = errSvg + "<line x1=\"" + svgNum(px - 4.5) + "\" y1=\"" + svgNum(pyHi) + "\" x2=\"" + svgNum(px + 4.5) + "\" y2=\"" + svgNum(pyHi) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\" stroke-linecap=\"round\" />\n"
                 errSvg = errSvg + "<line x1=\"" + svgNum(px - 4.5) + "\" y1=\"" + svgNum(pyLo) + "\" x2=\"" + svgNum(px + 4.5) + "\" y2=\"" + svgNum(pyLo) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\" stroke-linecap=\"round\" />\n"
-                errSvg = errSvg + "<circle class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(plotFormatTick(s.xs[i])) + "\" data-value=\"" + svgEscape(tip) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"4.0\" fill=\"" + s.color + "\" stroke=\"" + th.bg + "\" stroke-width=\"1.5\"><title>" + svgEscape(tip) + "</title></circle>\n"
+                errSvg = errSvg + "<circle class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(plotFormatTick(s.xs[i])) + "\" data-value=\"" + svgEscape(tip) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"4.0\" fill=\"" + s.color + "\" stroke=\"" + th.panelBg + "\" stroke-width=\"1.5\"><title>" + svgEscape(tip) + "</title></circle>\n"
                 sb.append(errSvg)
             }
             sb.append("<polyline fill=\"none\" stroke=\"" + s.color + "\" stroke-width=\"1.9\" points=\"" + pts.str() + "\" />\n")
@@ -809,22 +845,31 @@ func renderSvg(fig: Figure) -> str {
         sb.append("</g>\n")
     }
 
+    # Subtle peak value callout for grouped vertical bar charts
+    if hasPeakBar && peakBarY > mt + 14.0 {
+        sb.append("<text class=\"up-focal-lbl\" x=\"" + svgNum(peakBarX) + "\" y=\"" + svgNum(peakBarY - 7.0) + "\" text-anchor=\"middle\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"700\">" + svgEscape(plotFormatTick(peakBarVal)) + "</text>\n")
+    }
+
     # User-authored custom marks
     renderSvgCustomMarks(fig, ml, mt, pw, ph, sb)
 
-    # Pill callout annotations
+    # Crisp focal point ring + non-overlapping callout annotations
     for ai in range(len(fig.annotations)) {
         an = fig.annotations[ai]
         px = ml + ((an.x - xLo) / (xHi - xLo)) * pw
         py = mt + ph - ((an.y - yLo) / (yHi - yLo)) * ph
         bw = float(len(an.text)) * 6.8 + 16.0
-        bx = px - bw - 8.0
-        if bx < ml { bx = px + 8.0 }
+        bx = px - bw - 10.0
+        if bx < ml + 4.0 { bx = px + 12.0 }
         by = py - 24.0
-        if by < mt { by = py + 8.0 }
-        sb.append("<circle cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"4.2\" fill=\"" + th.fg + "\" stroke=\"" + th.bg + "\" stroke-width=\"2\" />\n")
-        sb.append("<rect x=\"" + svgNum(bx) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(bw) + "\" height=\"20\" rx=\"5\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")
-        sb.append("<text x=\"" + svgNum(bx + bw * 0.5) + "\" y=\"" + svgNum(by + 13.5) + "\" text-anchor=\"middle\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\">" + svgEscape(an.text) + "</text>\n")
+        if by < 56.0 { by = 56.0 }
+        if by + 20.0 > mt + ph - 6.0 { by = mt + ph - 26.0 }
+        anSvg = "<g class=\"up-annotation\">\n"
+        anSvg = anSvg + "<circle cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"7.5\" fill=\"none\" stroke=\"" + th.fg + "\" stroke-width=\"1.4\" opacity=\"0.42\" />\n"
+        anSvg = anSvg + "<circle cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"4.0\" fill=\"" + th.fg + "\" stroke=\"" + th.bg + "\" stroke-width=\"1.8\" />\n"
+        anSvg = anSvg + "<rect x=\"" + svgNum(bx) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(bw) + "\" height=\"20\" rx=\"5\" fill=\"" + th.bg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n"
+        anSvg = anSvg + "<text x=\"" + svgNum(bx + bw * 0.5) + "\" y=\"" + svgNum(by + 13.5) + "\" text-anchor=\"middle\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\">" + svgEscape(an.text) + "</text>\n</g>\n"
+        sb.append(anSvg)
     }
 
     # Axis labels
@@ -849,8 +894,18 @@ func renderSvg(fig: Figure) -> str {
             if len(s.label) > 0 {
                 estW = float(len(s.label)) * 6.8 + 24.0
                 lx -= estW
+                swFill = s.color
+                swStroke = "none"
+                if firstKind == KIND_BAR && idx == 2 {
+                    swFill = th.bg
+                    swStroke = th.muted
+                } else if firstKind == KIND_HIST && s.kind == KIND_HIST {
+                    swFill = th.seriesColor(1)
+                } else if firstKind == KIND_HIST && s.kind == KIND_LINE {
+                    swFill = th.fg
+                }
                 legSvg = "<g class=\"up-legend-item\" data-series-idx=\"" + str(idx) + "\" style=\"cursor:pointer\">\n"
-                legSvg = legSvg + "<rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 8.5) + "\" width=\"9\" height=\"9\" rx=\"2.5\" fill=\"" + s.color + "\" />\n"
+                legSvg = legSvg + "<rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 8.5) + "\" width=\"9\" height=\"9\" rx=\"2\" fill=\"" + swFill + "\" stroke=\"" + swStroke + "\" stroke-width=\"1\" />\n"
                 legSvg = legSvg + "<text x=\"" + svgNum(lx + 14.0) + "\" y=\"" + svgNum(ly) + "\" fill=\"" + th.fg + "\" font-family=\"" + th.monoFamily + "\" font-size=\"11\">" + svgEscape(s.label) + "</text>\n"
                 legSvg = legSvg + "</g>\n"
                 sb.append(legSvg)
@@ -891,7 +946,7 @@ func renderSubplotsSvg(sp: Subplots) -> str {
         sx = cellW / float(max(1, panel.width))
         sy = cellH / float(max(1, panel.height))
         inner = renderSvg(panel)
-        sb.append("<g transform=\"translate(" + svgNum(px) + "," + svgNum(py) + ") scale(" + formatFloat(sx, 3) + "," + formatFloat(sy, 3) + ")\">\n")
+        sb.append("<g class=\"up-subplot-panel\" data-panel=\"" + str(i) + "\" transform=\"translate(" + svgNum(px) + "," + svgNum(py) + ") scale(" + formatFloat(sx, 3) + "," + formatFloat(sy, 3) + ")\">\n")
         sb.append(inner)
         sb.append("</g>\n")
     }

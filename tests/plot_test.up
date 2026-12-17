@@ -135,7 +135,7 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
         .addAnnotation(5.0, 42.0, "Peak: 42k")
     sLine = renderSvg(fLine)
     assert(sLine.contains("@keyframes upDraw"))
-    assert(sLine.contains("linearGradient"))
+    assert(sLine.contains("up-area-fill"))
     assert(sLine.contains("Target 30k"))
     assert(sLine.contains("Rate (%)"))
     assert(sLine.contains("Peak: 42k"))
@@ -215,7 +215,7 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
         .addHeatmap(["A", "B"], ["A", "B"], [1.0, -0.72, -0.72, 1.0])
     sHeat = renderSvg(fHeat)
     assert(sHeat.contains("-0.72"))
-    assert(sHeat.contains("upHeatGrad"))
+    assert(sHeat.contains("up-heat-legend"))
 
     # Pie & Donut
     assert(renderSvg(figure().addPie(["Compute", "I/O", "Idle"], [60.0, 30.0, 10.0], 0.0)).contains("<path"))
@@ -246,12 +246,14 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
     fFunnel = figure().setTitle("Signup Funnel").setAnimated(true).addFunnel(["Visit", "Trial", "Active", "Paid"], [1000.0, 420.0, 185.0, 68.0])
     sFun = renderSvg(fFunnel)
     assert(sFun.contains("42.0%"))
-    assert(sFun.contains("upFunnelGrad"))
+    assert(sFun.contains("up-funnel-bar"))
     fFunLong = figure().setTitle("Long Funnel").addFunnel(["S1", "S2", "S3", "S4", "S5", "S6", "S7"], [100.0, 80.0, 64.0, 50.0, 38.0, 26.0, 18.0])
     assert(renderSvg(fFunLong).contains("80.0%"))
 
     fRange = figure().setTitle("Latency Range").setXLabel("ms").addRange("p10-p99", ["API", "DB", "Cache"], [4.0, 8.0, 0.5], [22.0, 41.0, 3.2], "")
-    assert(renderSvg(fRange).contains("<circle"))
+    sRange = renderSvg(fRange)
+    assert(sRange.contains("<circle"))
+    assert(sRange.contains("SPREAD"))
 
     fRadar = figure().setTitle("Runtime Profile").addRadar("up", ["Speed", "Memory", "Safety", "DX", "Size"], [95.0, 92.0, 96.0, 88.0, 94.0], "")
     assert(renderSvg(fRadar).contains("<polygon"))
@@ -274,7 +276,7 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
 
     fWorld = figure().setTitle("Regional Usage").addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [82.0, 34.0, 74.0, 28.0, 91.0, 46.0])
     sWorld = renderSvg(fWorld)
-    assert(sWorld.contains("upMapGrad"))
+    assert(sWorld.contains("up-map-legend"))
     assert(sWorld.contains("Robinson Projection"))
     assert(sWorld.contains("EU"))
 
@@ -302,7 +304,7 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
     sp = subplots(1, 2, 900, 360).setTitle("Dashboard").setTheme(themeDark()).addPanel(fLine).addPanel(fGauge)
     sSub = renderSubplotsSvg(sp)
     assert(sSub.contains("Dashboard"))
-    assert(sSub.contains("<g transform="))
+    assert(sSub.contains("transform=\"translate("))
 }
 
 test "png raster export, interactive embed and html, subplots html, show, upterm OSC 7770, kitty, braille, and upnote json" {

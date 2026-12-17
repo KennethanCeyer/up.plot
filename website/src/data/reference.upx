@@ -2,8 +2,8 @@
 
 export const REFERENCE_STATS = {
     "moduleCount": 8,
-    "totalSymbols": 181,
-    "documentedSymbols": 181,
+    "totalSymbols": 182,
+    "documentedSymbols": 182,
     "coveragePct": 100
 }
 
@@ -55,7 +55,7 @@ export const REFERENCE_MODULES = [
         "file": "src/svg.up",
         "title": "Vector SVG Renderer",
         "summary": "Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations.",
-        "count": 8
+        "count": 9
     },
     {
         "id": "export",
@@ -1084,7 +1084,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 63,
+        "line": 70,
         "kind": "method",
         "name": "RasterCanvas.setPixel",
         "signature": "func RasterCanvas.setPixel(x: int, y: int, col: Rgba) -> nil",
@@ -1112,7 +1112,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 91,
+        "line": 98,
         "kind": "method",
         "name": "RasterCanvas.fillRect",
         "signature": "func RasterCanvas.fillRect(x: int, y: int, w: int, h: int, col: Rgba) -> nil",
@@ -1148,7 +1148,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 114,
+        "line": 140,
         "kind": "method",
         "name": "RasterCanvas.strokeRect",
         "signature": "func RasterCanvas.strokeRect(x: int, y: int, w: int, h: int, col: Rgba) -> nil",
@@ -1184,7 +1184,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 127,
+        "line": 153,
         "kind": "method",
         "name": "RasterCanvas.fillCircle",
         "signature": "func RasterCanvas.fillCircle(cx: int, cy: int, r: int, col: Rgba) -> nil",
@@ -1216,7 +1216,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 146,
+        "line": 172,
         "kind": "method",
         "name": "RasterCanvas.drawLine",
         "signature": "func RasterCanvas.drawLine(x0: int, y0: int, x1: int, y1: int, thickness: int, col: Rgba) -> nil",
@@ -1252,19 +1252,23 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
-        "id": "raster-pngpushchunk",
+        "id": "raster-pngwritechunk",
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 182,
+        "line": 210,
         "kind": "func",
-        "name": "pngPushChunk",
-        "signature": "func pngPushChunk(out: List<int>, chunkType: str, payload: Bytes) -> nil",
-        "summary": "Append a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a byte list.",
+        "name": "pngWriteChunk",
+        "signature": "func pngWriteChunk(out: Bytes, offset: int, chunkType: str, payload: Bytes) -> int",
+        "summary": "Write a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a Bytes buffer at offset.",
         "params": [
             {
                 "name": "out",
-                "desc": "Output byte accumulator."
+                "desc": "Pre-allocated destination Bytes buffer."
+            },
+            {
+                "name": "offset",
+                "desc": "Starting byte offset in out."
             },
             {
                 "name": "chunkType",
@@ -1275,7 +1279,7 @@ export const REFERENCE_ITEMS = [
                 "desc": "Chunk data bytes."
             }
         ],
-        "returns": "",
+        "returns": "Next byte offset after the written chunk.",
         "example": "",
         "fields": []
     },
@@ -1284,7 +1288,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 211,
+        "line": 232,
         "kind": "func",
         "name": "pngEncodeCanvas",
         "signature": "func pngEncodeCanvas(canvas: RasterCanvas) -> Bytes",
@@ -1304,7 +1308,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 252,
+        "line": 270,
         "kind": "func",
         "name": "encodeKittyGraphics",
         "signature": "func encodeKittyGraphics(pngBytes: Bytes) -> str",
@@ -1324,7 +1328,7 @@ export const REFERENCE_ITEMS = [
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 285,
+        "line": 303,
         "kind": "func",
         "name": "renderBraillePlot",
         "signature": "func renderBraillePlot(xs: List<float>, ys: List<float>, cols: int, rows: int) -> str",
@@ -4314,11 +4318,35 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "svg-svgappendnum",
+        "module": "svg",
+        "moduleTitle": "Vector SVG Renderer",
+        "file": "src/svg.up",
+        "line": 29,
+        "kind": "func",
+        "name": "svgAppendNum",
+        "signature": "func svgAppendNum(sb: StrBuf, v: float) -> nil",
+        "summary": "Append a coordinate float rounded to 1 decimal place directly into a StrBuf without intermediate string allocations.",
+        "params": [
+            {
+                "name": "sb",
+                "desc": "Output string buffer."
+            },
+            {
+                "name": "v",
+                "desc": "Pixel coordinate."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "svg-svgbuildcurvepath",
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 31,
+        "line": 59,
         "kind": "func",
         "name": "svgBuildCurvePath",
         "signature": "func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str",
@@ -4346,7 +4374,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 65,
+        "line": 110,
         "kind": "func",
         "name": "renderSvgHeatmap",
         "signature": "func renderSvgHeatmap(fig: Figure, sb: StrBuf) -> nil",
@@ -4370,7 +4398,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 136,
+        "line": 181,
         "kind": "func",
         "name": "renderSvgPie",
         "signature": "func renderSvgPie(fig: Figure, sb: StrBuf) -> nil",
@@ -4394,7 +4422,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 198,
+        "line": 243,
         "kind": "func",
         "name": "renderSvgHBar",
         "signature": "func renderSvgHBar(fig: Figure, sb: StrBuf) -> nil",
@@ -4418,7 +4446,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 251,
+        "line": 296,
         "kind": "func",
         "name": "renderSvg",
         "signature": "func renderSvg(fig: Figure) -> str",
@@ -4438,7 +4466,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 795,
+        "line": 865,
         "kind": "func",
         "name": "renderSubplotsSvg",
         "signature": "func renderSubplotsSvg(sp: Subplots) -> str",

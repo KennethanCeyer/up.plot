@@ -45,13 +45,20 @@ class RasterCanvas {
     func init(width: int, height: int, bg: Rgba) {
         this.width = width
         this.height = height
-        this.pixels = bytes.alloc(width * height * 4)
-        for p in range(width * height) {
-            off = p * 4
-            this.pixels.set(off, bg.r)
-            this.pixels.set(off + 1, bg.g)
-            this.pixels.set(off + 2, bg.b)
-            this.pixels.set(off + 3, bg.a)
+        rowStride = width * 4
+        this.pixels = bytes.alloc(height * rowStride)
+        if width > 0 && height > 0 {
+            rowBuf = bytes.alloc(rowStride)
+            for x in range(width) {
+                off = x * 4
+                rowBuf.set(off, bg.r)
+                rowBuf.set(off + 1, bg.g)
+                rowBuf.set(off + 2, bg.b)
+                rowBuf.set(off + 3, bg.a)
+            }
+            for y in range(height) {
+                _ = this.pixels.copyFrom(y * rowStride, rowBuf, 0, rowStride)
+            }
         }
     }
 
@@ -97,6 +104,25 @@ class RasterCanvas {
         if y0 < 0 { y0 = 0 }
         if x1 > this.width { x1 = this.width }
         if y1 > this.height { y1 = this.height }
+        if x0 >= x1 || y0 >= y1 { return }
+        if col.a >= 255 {
+            spanW = x1 - x0
+            spanBytes = spanW * 4
+            rowBuf = bytes.alloc(spanBytes)
+            for i in range(spanW) {
+                off = i * 4
+                rowBuf.set(off, col.r)
+                rowBuf.set(off + 1, col.g)
+                rowBuf.set(off + 2, col.b)
+                rowBuf.set(off + 3, 255)
+            }
+            stride = this.width * 4
+            xOff = x0 * 4
+            for py in range(y0, y1) {
+                _ = this.pixels.copyFrom(py * stride + xOff, rowBuf, 0, spanBytes)
+            }
+            return
+        }
         for py in range(y0, y1) {
             for px in range(x0, x1) {
                 this.setPixel(px, py, col)
@@ -174,34 +200,29 @@ class RasterCanvas {
     }
 }
 
-## Append a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a byte list.
+## Write a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a Bytes buffer at offset.
 ##
-## @param out Output byte accumulator.
+## @param out Pre-allocated destination Bytes buffer.
+## @param offset Starting byte offset in out.
 ## @param chunkType 4-character PNG chunk name (for example "IHDR", "IDAT", "IEND").
 ## @param payload Chunk data bytes.
-func pngPushChunk(out: List<int>, chunkType: str, payload: Bytes) {
+## @return Next byte offset after the written chunk.
+func pngWriteChunk(out: Bytes, offset: int, chunkType: str, payload: Bytes) -> int {
     plen = payload.len()
-    out.push((plen >> 24) & 255)
-    out.push((plen >> 16) & 255)
-    out.push((plen >> 8) & 255)
-    out.push(plen & 255)
-
+    _ = out.writeU32Be(offset, plen)
     crcBuf = bytes.alloc(4 + plen)
     for i in range(4) {
         b = chunkType.byteAt(i)
-        out.push(b)
+        out.set(offset + 4 + i, b)
         crcBuf.set(i, b)
     }
-    for i in range(plen) {
-        b = payload.get(i)
-        out.push(b)
-        crcBuf.set(4 + i, b)
+    if plen > 0 {
+        _ = out.copyFrom(offset + 8, payload, 0, plen)
+        _ = crcBuf.copyFrom(4, payload, 0, plen)
     }
     crc = compress.crc32(crcBuf)
-    out.push((crc >> 24) & 255)
-    out.push((crc >> 16) & 255)
-    out.push((crc >> 8) & 255)
-    out.push(crc & 255)
+    _ = out.writeU32Be(offset + 8 + plen, crc)
+    return offset + 12 + plen
 }
 
 ## Encode a RasterCanvas into a valid RFC 2083 RGBA PNG image using native zlib compression.
@@ -211,17 +232,15 @@ func pngPushChunk(out: List<int>, chunkType: str, payload: Bytes) {
 func pngEncodeCanvas(canvas: RasterCanvas) -> Bytes {
     w = canvas.width
     h = canvas.height
-    rowBytes = w * 4 + 1
+    stride = w * 4
+    rowBytes = stride + 1
     raw = bytes.alloc(h * rowBytes)
     for y in range(h) {
         dstRow = y * rowBytes
         raw.set(dstRow, 0) # PNG filter type 0 (None)
-        srcRow = y * w * 4
-        for x in range(w * 4) {
-            raw.set(dstRow + 1 + x, canvas.pixels.get(srcRow + x))
-        }
+        _ = raw.copyFrom(dstRow + 1, canvas.pixels, y * stride, stride)
     }
-    idat = compress.zlibCompressBytes(raw, 6)
+    idat = compress.zlibCompressBytes(raw, 1)
 
     ihdr = bytes.alloc(13)
     _ = ihdr.writeU32Be(0, w)
@@ -232,16 +251,15 @@ func pngEncodeCanvas(canvas: RasterCanvas) -> Bytes {
     ihdr.set(11, 0) # adaptive filter
     ihdr.set(12, 0) # non-interlaced
 
-    acc = List<int>()
+    iend = bytes.alloc(0)
+    totalLen = 8 + (12 + 13) + (12 + idat.len()) + 12
+    res = bytes.alloc(totalLen)
     # PNG 8-byte signature
-    acc.push(137); acc.push(80); acc.push(78); acc.push(71)
-    acc.push(13); acc.push(10); acc.push(26); acc.push(10)
-    pngPushChunk(acc, "IHDR", ihdr)
-    pngPushChunk(acc, "IDAT", idat)
-    pngPushChunk(acc, "IEND", bytes.alloc(0))
-
-    res = bytes.alloc(len(acc))
-    for i in range(len(acc)) { res.set(i, acc[i]) }
+    res.set(0, 137); res.set(1, 80); res.set(2, 78); res.set(3, 71)
+    res.set(4, 13); res.set(5, 10); res.set(6, 26); res.set(7, 10)
+    pos = pngWriteChunk(res, 8, "IHDR", ihdr)
+    pos = pngWriteChunk(res, pos, "IDAT", idat)
+    _ = pngWriteChunk(res, pos, "IEND", iend)
     return res
 }
 

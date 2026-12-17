@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 181 exported symbols across 8 modules.
+Complete API reference for `up.plot` covering 182 exported symbols across 8 modules.
 
 ## Modules
 
@@ -12,7 +12,7 @@ Complete API reference for `up.plot` covering 181 exported symbols across 8 modu
 | [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
 | [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 97 | Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
 | [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 14 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
-| [Vector SVG Renderer](#svg) | `src/svg.up` | 8 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
+| [Vector SVG Renderer](#svg) | `src/svg.up` | 9 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
 <a id="mod"></a>
@@ -627,18 +627,21 @@ Parameters:
 - `thickness`: Stroke thickness in pixels (>= 1).
 - `col`: Stroke RGBA color.
 
-### `pngPushChunk`
+### `pngWriteChunk`
 
 ```up
-func pngPushChunk(out: List<int>, chunkType: str, payload: Bytes) -> nil
+func pngWriteChunk(out: Bytes, offset: int, chunkType: str, payload: Bytes) -> int
 ```
 
-Append a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a byte list.
+Write a length-prefixed PNG chunk (length + 4-byte type + payload + CRC32) into a Bytes buffer at offset.
 
 Parameters:
-- `out`: Output byte accumulator.
+- `out`: Pre-allocated destination Bytes buffer.
+- `offset`: Starting byte offset in out.
 - `chunkType`: 4-character PNG chunk name (for example "IHDR", "IDAT", "IEND").
 - `payload`: Chunk data bytes.
+
+Returns: Next byte offset after the written chunk.
 
 ### `pngEncodeCanvas`
 
@@ -2182,6 +2185,18 @@ Parameters:
 - `v`: Pixel coordinate.
 
 Returns: Formatted coordinate string.
+
+### `svgAppendNum`
+
+```up
+func svgAppendNum(sb: StrBuf, v: float) -> nil
+```
+
+Append a coordinate float rounded to 1 decimal place directly into a StrBuf without intermediate string allocations.
+
+Parameters:
+- `sb`: Output string buffer.
+- `v`: Pixel coordinate.
 
 ### `svgBuildCurvePath`
 

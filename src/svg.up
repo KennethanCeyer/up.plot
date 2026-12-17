@@ -22,6 +22,34 @@ func svgNum(v: float) -> str {
     return formatFloat(v, 1)
 }
 
+## Append a coordinate float rounded to 1 decimal place directly into a StrBuf without intermediate string allocations.
+##
+## @param sb Output string buffer.
+## @param v Pixel coordinate.
+func svgAppendNum(sb: StrBuf, v: float) {
+    neg = v < 0.0
+    av = v
+    if neg { av = -v }
+    scaled = int(av * 10.0 + 0.5)
+    if neg && scaled > 0 { sb.appendByte(45) }
+    whole = scaled / 10
+    frac = scaled % 10
+    if whole == 0 {
+        sb.appendByte(48)
+    } else {
+        div = 1
+        while div * 10 <= whole { div = div * 10 }
+        rem = whole
+        while div > 0 {
+            sb.appendByte(48 + rem / div)
+            rem = rem % div
+            div = div / 10
+        }
+    }
+    sb.appendByte(46)
+    sb.appendByte(48 + frac)
+}
+
 ## Build an SVG path "d" command connecting (pxs, pys) either with straight segments or smooth Catmull-Rom cubic Beziers.
 ##
 ## @param pxs Screen X coordinates.
@@ -32,11 +60,17 @@ func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str 
     n = len(pxs)
     if n == 0 { return "" }
     sb = StrBuf()
-    sb.append("M " + svgNum(pxs[0]) + " " + svgNum(pys[0]))
+    sb.append("M ")
+    svgAppendNum(sb, pxs[0])
+    sb.appendByte(32)
+    svgAppendNum(sb, pys[0])
     if n == 1 { return sb.str() }
     if !smooth || n == 2 {
         for i in range(1, n) {
-            sb.append(" L " + svgNum(pxs[i]) + " " + svgNum(pys[i]))
+            sb.append(" L ")
+            svgAppendNum(sb, pxs[i])
+            sb.appendByte(32)
+            svgAppendNum(sb, pys[i])
         }
         return sb.str()
     }
@@ -53,7 +87,18 @@ func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str 
         cp1y = p1y + (p2y - p0y) / 6.0
         cp2x = p2x - (p3x - p1x) / 6.0
         cp2y = p2y - (p3y - p1y) / 6.0
-        sb.append(" C " + svgNum(cp1x) + " " + svgNum(cp1y) + ", " + svgNum(cp2x) + " " + svgNum(cp2y) + ", " + svgNum(p2x) + " " + svgNum(p2y))
+        sb.append(" C ")
+        svgAppendNum(sb, cp1x)
+        sb.appendByte(32)
+        svgAppendNum(sb, cp1y)
+        sb.append(", ")
+        svgAppendNum(sb, cp2x)
+        sb.appendByte(32)
+        svgAppendNum(sb, cp2y)
+        sb.append(", ")
+        svgAppendNum(sb, p2x)
+        sb.appendByte(32)
+        svgAppendNum(sb, p2y)
     }
     return sb.str()
 }
@@ -568,13 +613,38 @@ func renderSvg(fig: Figure) -> str {
                 }
             }
         } else if s.kind == KIND_SCATTER {
-            for i in range(len(s.ys)) {
-                xv = float(i)
-                if i < len(s.xs) { xv = s.xs[i] }
-                px = ml + ((xv - xLo) / (xHi - xLo)) * pw
-                py = mt + ph - ((s.ys[i] - curYLo) / (curYHi - curYLo)) * ph
-                tip = "(" + plotFormatTick(xv) + ", " + plotFormatTick(s.ys[i]) + ")"
-                sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(plotFormatTick(xv)) + "\" data-value=\"" + svgEscape(plotFormatTick(s.ys[i])) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + formatFloat(s.radius, 1) + "\" fill=\"" + s.color + "\" fill-opacity=\"0.88\" stroke=\"" + th.bg + "\" stroke-width=\"1.4\"><title>" + svgEscape(s.label + " " + tip) + "</title></circle>\n")
+            nSc = len(s.ys)
+            rStr = formatFloat(s.radius, 1)
+            invX = pw / (xHi - xLo)
+            invY = ph / (curYHi - curYLo)
+            hasXs = len(s.xs) >= nSc
+            if nSc > 2000 {
+                sb.append("<g fill=\"" + s.color + "\" fill-opacity=\"0.82\" stroke=\"none\">\n")
+                rTail = "\" r=\"" + rStr + "\"/>\n"
+                for i in range(nSc) {
+                    xv = float(i)
+                    if hasXs { xv = s.xs[i] }
+                    px = ml + (xv - xLo) * invX
+                    py = mt + ph - (s.ys[i] - curYLo) * invY
+                    sb.append("<circle cx=\"")
+                    svgAppendNum(sb, px)
+                    sb.append("\" cy=\"")
+                    svgAppendNum(sb, py)
+                    sb.append(rTail)
+                }
+                sb.append("</g>\n")
+            } else {
+                escLbl = svgEscape(s.label)
+                for i in range(nSc) {
+                    xv = float(i)
+                    if i < len(s.xs) { xv = s.xs[i] }
+                    px = ml + (xv - xLo) * invX
+                    py = mt + ph - (s.ys[i] - curYLo) * invY
+                    xStr = plotFormatTick(xv)
+                    yStr = plotFormatTick(s.ys[i])
+                    tip = "(" + xStr + ", " + yStr + ")"
+                    sb.append("<circle class=\"up-mark" + animFade + "\" data-series=\"" + escLbl + "\" data-label=\"" + svgEscape(xStr) + "\" data-value=\"" + svgEscape(yStr) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + rStr + "\" fill=\"" + s.color + "\" fill-opacity=\"0.88\" stroke=\"" + th.bg + "\" stroke-width=\"1.4\"><title>" + escLbl + " " + svgEscape(tip) + "</title></circle>\n")
+                }
             }
         } else if s.kind == KIND_BUBBLE {
             sMax = 1.0

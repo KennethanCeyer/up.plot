@@ -1,80 +1,319 @@
-# Reproducible native benchmark for up.plot (-O3) against Matplotlib, Plotly, and Rust plotters
+# Reproducible native benchmark for up.plot (-O3) across realistic SVG and PNG workloads
 
 import math
+import os
 import time
 import mod
 
-func main() {
-    # Prepare 1,000 point line/area data
-    nLine = 1000
-    xs = listFill(nLine, 0.0)
-    ys = listFill(nLine, 0.0)
-    for i in range(nLine) {
+func sortFloats(vals: List<float>) -> List<float> {
+    out = listFill(len(vals), 0.0)
+    for i in range(len(vals)) { out[i] = vals[i] }
+    n = len(out)
+    for i in range(1, n) {
+        key = out[i]
+        j = i - 1
+        while j >= 0 && out[j] > key {
+            out[j + 1] = out[j]
+            j -= 1
+        }
+        out[j + 1] = key
+    }
+    return out
+}
+
+func verifySvg(s: str, minBytes: int) -> bool {
+    n = len(s)
+    if n < minBytes { return false }
+    if !s.startsWith("<svg") { return false }
+    if !s.contains("</svg>") { return false }
+    return true
+}
+
+func verifyPng(b: Bytes, expW: int, expH: int) -> bool {
+    n = b.len()
+    if n < 1000 { return false }
+    if b.get(0) != 137 || b.get(1) != 80 || b.get(2) != 78 || b.get(3) != 71 { return false }
+    if b.get(4) != 13 || b.get(5) != 10 || b.get(6) != 26 || b.get(7) != 10 { return false }
+    # IHDR width at offset 16, height at offset 20
+    w = b.readU32Be(16)
+    h = b.readU32Be(20)
+    return w == expW && h == expH
+}
+
+func formatRunsJson(name: str, runs: List<float>, nBytes: int, valid: bool) -> str {
+    sorted = sortFloats(runs)
+    n = len(sorted)
+    med = sorted[n / 2]
+    if n % 2 == 0 && n >= 2 {
+        med = (sorted[n / 2 - 1] + sorted[n / 2]) * 0.5
+    }
+    mn = sorted[0]
+    mx = sorted[n - 1]
+    sb = StrBuf()
+    sb.append("\"" + name + "\":{")
+    sb.append("\"median_ms\":" + formatFloat(med, 3))
+    sb.append(",\"min_ms\":" + formatFloat(mn, 3))
+    sb.append(",\"max_ms\":" + formatFloat(mx, 3))
+    sb.append(",\"bytes\":" + str(nBytes))
+    sb.append(",\"valid\":" + str(valid))
+    sb.append(",\"runs_ms\":[")
+    for i in range(n) {
+        if i > 0 { sb.append(",") }
+        sb.append(formatFloat(runs[i], 3))
+    }
+    sb.append("]}")
+    return sb.str()
+}
+
+func runCold() {
+    n = 1000
+    xs = listFill(n, 0.0)
+    ys = listFill(n, 0.0)
+    for i in range(n) {
         x = float(i) * 0.05
         xs[i] = x
-        ys[i] = math.sin(x) * 40.0 + 50.0 + float(i % 7) * 0.3
+        ys[i] = math.sin(x) * 40.0 + 50.0
+    }
+    fig = figureSize(820, 460).setTitle("Cold Start 1k").addLine("Signal", xs, ys, "")
+    svg = renderSvg(fig)
+    ok = verifySvg(svg, 2000)
+    print("UPPLOT_COLD={\"bytes\":" + str(len(svg)) + ",\"valid\":" + str(ok) + "}")
+}
+
+func main() {
+    args = os.args()
+    for i in range(len(args)) {
+        if args[i] == "--cold" {
+            runCold()
+            return
+        }
     }
 
-    t0 = time.nowMs()
-    fLine = figure().setTitle("Signal").addArea("Wave", xs, ys, "")
-    sLine = renderSvg(fLine)
-    t1 = time.nowMs()
-    lineSvgMs = float(t1 - t0)
+    repeats = 5
+    envRuns = os.env("BENCH_RUNS")
+    if len(envRuns) > 0 {
+        parsed = int(envRuns)
+        if parsed >= 5 { repeats = parsed }
+    }
+    warmup = 1
 
-    # 5,000 point scatter SVG
-    nScat = 5000
+    # 1. Deterministic dataset: 100,000-point line
+    nLine = 100000
+    lx = listFill(nLine, 0.0)
+    ly = listFill(nLine, 0.0)
+    for i in range(nLine) {
+        x = float(i) * 0.001
+        lx[i] = x
+        ly[i] = math.sin(x) * 40.0 + math.cos(x * 0.37) * 15.0 + 50.0
+    }
+
+    # 2. Deterministic dataset: 25,000-point scatter
+    nScat = 25000
     sx = listFill(nScat, 0.0)
     sy = listFill(nScat, 0.0)
     for i in range(nScat) {
-        sx[i] = float((i * 37) % 1000) * 0.1
-        sy[i] = float((i * 73) % 1000) * 0.1
+        sx[i] = float((i * 48271) % 10000) * 0.01
+        sy[i] = float((i * 16807 + 137) % 10000) * 0.01
     }
-    t2 = time.nowMs()
-    fScat = figure().setTitle("Scatter 5k").addScatter("Points", sx, sy, "")
-    sScat = renderSvg(fScat)
-    t3 = time.nowMs()
-    scatterSvgMs = float(t3 - t2)
 
-    # 10x10 heatmap SVG
-    labels = ["C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9"]
-    hm = listFill(100, 0.0)
-    for i in range(100) { hm[i] = math.sin(float(i) * 0.21) }
-    t4 = time.nowMs()
-    fHeat = figure().setTitle("Matrix").setColormap("diverging").addHeatmap(labels, labels, hm)
-    sHeat = renderSvg(fHeat)
-    t5 = time.nowMs()
-    heatmapSvgMs = float(t5 - t4)
-
-    # 200 bar OHLC candlestick SVG
-    nCandle = 200
-    op = listFill(nCandle, 0.0)
-    hi = listFill(nCandle, 0.0)
-    lo = listFill(nCandle, 0.0)
-    cl = listFill(nCandle, 0.0)
-    for i in range(nCandle) {
-        base = 100.0 + float(i % 25) * 0.8
-        op[i] = base
-        cl[i] = base + float((i % 5) - 2) * 0.9
-        hi[i] = max(op[i], cl[i]) + 1.4
-        lo[i] = min(op[i], cl[i]) - 1.4
+    # 3. Deterministic dataset: 12-category x 4-series grouped bar
+    barCats = ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"]
+    b0 = listFill(12, 0.0)
+    b1 = listFill(12, 0.0)
+    b2 = listFill(12, 0.0)
+    b3 = listFill(12, 0.0)
+    for i in range(12) {
+        fi = float(i)
+        b0[i] = 45.0 + math.sin(fi * 0.5) * 18.0 + fi * 1.4
+        b1[i] = 38.0 + math.cos(fi * 0.6) * 14.0 + fi * 1.1
+        b2[i] = 31.0 + math.sin(fi * 0.8 + 1.0) * 12.0 + fi * 0.9
+        b3[i] = 24.0 + math.cos(fi * 0.4 + 0.5) * 10.0 + fi * 0.7
     }
-    t6 = time.nowMs()
-    fCandle = figure().setTitle("OHLC 200").addCandlestick("UP", op, hi, lo, cl)
-    sCandle = renderSvg(fCandle)
-    t7 = time.nowMs()
-    candleSvgMs = float(t7 - t6)
 
-    # Pure-up PNG raster export (1,000 point line)
-    t8 = time.nowMs()
-    pngBytes = renderPng(fLine)
-    t9 = time.nowMs()
-    pngMs = float(t9 - t8)
+    # 4. Deterministic dataset: 20x20 matrix heatmap
+    hmRows = listFill(20, "")
+    hmCols = listFill(20, "")
+    for i in range(20) {
+        hmRows[i] = "R" + str(i)
+        hmCols[i] = "C" + str(i)
+    }
+    hmVals = listFill(400, 0.0)
+    for r in range(20) {
+        for c in range(20) {
+            hmVals[r * 20 + c] = math.sin(float(r * 20 + c) * 0.17) * math.cos(float(r - c) * 0.23)
+        }
+    }
 
-    valid = len(sLine) > 1000 && len(sScat) > 5000 && len(sHeat) > 1000 && len(sCandle) > 1000 && pngBytes.len() > 500
-    print("UPPLOT_JSON={\"line_svg_ms\":" + formatFloat(lineSvgMs, 2) +
-        ",\"scatter_svg_ms\":" + formatFloat(scatterSvgMs, 2) +
-        ",\"heatmap_svg_ms\":" + formatFloat(heatmapSvgMs, 2) +
-        ",\"candle_svg_ms\":" + formatFloat(candleSvgMs, 2) +
-        ",\"png_ms\":" + formatFloat(pngMs, 2) +
-        ",\"valid\":" + str(valid) + "}")
+    # 5. Deterministic dataset: 2x2 dashboard subplots (2k line, 2k scatter, 8x2 bar, 10x10 heatmap)
+    dLx = listFill(2000, 0.0)
+    dLy = listFill(2000, 0.0)
+    dSx = listFill(2000, 0.0)
+    dSy = listFill(2000, 0.0)
+    for i in range(2000) {
+        x = float(i) * 0.01
+        dLx[i] = x
+        dLy[i] = math.sin(x) * 35.0 + 50.0
+        dSx[i] = float((i * 48271) % 10000) * 0.01
+        dSy[i] = float((i * 16807 + 137) % 10000) * 0.01
+    }
+    dCats = ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8"]
+    dB0 = [42.0, 51.0, 48.0, 62.0, 59.0, 68.0, 74.0, 81.0]
+    dB1 = [35.0, 41.0, 44.0, 52.0, 50.0, 57.0, 63.0, 69.0]
+    dHmL = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    dHmV = listFill(100, 0.0)
+    for r in range(10) {
+        for c in range(10) {
+            dHmV[r * 10 + c] = math.sin(float(r * 10 + c) * 0.21)
+        }
+    }
+
+    # 6 & 7. Deterministic dataset: 10,000-point PNG workloads
+    nPng = 10000
+    plx = listFill(nPng, 0.0)
+    ply = listFill(nPng, 0.0)
+    psx = listFill(nPng, 0.0)
+    psy = listFill(nPng, 0.0)
+    for i in range(nPng) {
+        x = float(i) * 0.01
+        plx[i] = x
+        ply[i] = math.sin(x) * 40.0 + math.cos(x * 0.37) * 15.0 + 50.0
+        psx[i] = float((i * 48271) % 10000) * 0.01
+        psy[i] = float((i * 16807 + 137) % 10000) * 0.01
+    }
+
+    # Run Workload 1: line_100k_svg
+    rLine = List<float>()
+    bLine = 0
+    vLine = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        fig = figureSize(820, 460).setTitle("Signal 100k").addLine("Signal", lx, ly, "")
+        out = renderSvg(fig)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rLine.push(float(t1 - t0) / 1000000.0)
+            bLine = len(out)
+            if !verifySvg(out, 200000) { vLine = false }
+        }
+    }
+
+    # Run Workload 2: scatter_25k_svg
+    rScat = List<float>()
+    bScat = 0
+    vScat = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        fig = figureSize(820, 460).setTitle("Scatter 25k").addScatter("Points", sx, sy, "")
+        out = renderSvg(fig)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rScat.push(float(t1 - t0) / 1000000.0)
+            bScat = len(out)
+            if !verifySvg(out, 200000) { vScat = false }
+        }
+    }
+
+    # Run Workload 3: bar_multi_svg
+    rBar = List<float>()
+    bBar = 0
+    vBar = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        fig = figureSize(820, 460)
+            .setTitle("Multi-Series Bar")
+            .addBar("North", barCats, b0, "")
+            .addBar("South", barCats, b1, "")
+            .addBar("East", barCats, b2, "")
+            .addBar("West", barCats, b3, "")
+        out = renderSvg(fig)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rBar.push(float(t1 - t0) / 1000000.0)
+            bBar = len(out)
+            if !verifySvg(out, 3000) { vBar = false }
+        }
+    }
+
+    # Run Workload 4: heatmap_svg
+    rHeat = List<float>()
+    bHeat = 0
+    vHeat = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        fig = figureSize(820, 460)
+            .setTitle("Matrix 20x20")
+            .setColormap("diverging")
+            .addHeatmap(hmRows, hmCols, hmVals)
+        out = renderSvg(fig)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rHeat.push(float(t1 - t0) / 1000000.0)
+            bHeat = len(out)
+            if !verifySvg(out, 15000) { vHeat = false }
+        }
+    }
+
+    # Run Workload 5: subplots_dashboard_svg
+    rSub = List<float>()
+    bSub = 0
+    vSub = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        p1 = figureSize(460, 280).setTitle("Signal 2k").addLine("Wave", dLx, dLy, "")
+        p2 = figureSize(460, 280).setTitle("Scatter 2k").addScatter("Cloud", dSx, dSy, "")
+        p3 = figureSize(460, 280).setTitle("Quarterly").addBar("Actual", dCats, dB0, "").addBar("Target", dCats, dB1, "")
+        p4 = figureSize(460, 280).setTitle("Correlation").setColormap("diverging").addHeatmap(dHmL, dHmL, dHmV)
+        sp = subplots(2, 2, 960, 640).setTitle("Executive Dashboard").addPanel(p1).addPanel(p2).addPanel(p3).addPanel(p4)
+        out = renderSubplotsSvg(sp)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rSub.push(float(t1 - t0) / 1000000.0)
+            bSub = len(out)
+            if !verifySvg(out, 50000) { vSub = false }
+        }
+    }
+
+    # Run Workload 6: line_10k_png
+    rLPng = List<float>()
+    bLPng = 0
+    vLPng = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        fig = figureSize(820, 460).setTitle("Line 10k PNG").addLine("Signal", plx, ply, "")
+        out = renderPng(fig)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rLPng.push(float(t1 - t0) / 1000000.0)
+            bLPng = out.len()
+            if !verifyPng(out, 820, 460) { vLPng = false }
+        }
+    }
+
+    # Run Workload 7: scatter_10k_png
+    rSPng = List<float>()
+    bSPng = 0
+    vSPng = true
+    for it in range(warmup + repeats) {
+        t0 = time.nowNs()
+        fig = figureSize(820, 460).setTitle("Scatter 10k PNG").addScatter("Points", psx, psy, "")
+        out = renderPng(fig)
+        t1 = time.nowNs()
+        if it >= warmup {
+            rSPng.push(float(t1 - t0) / 1000000.0)
+            bSPng = out.len()
+            if !verifyPng(out, 820, 460) { vSPng = false }
+        }
+    }
+
+    allOk = vLine && vScat && vBar && vHeat && vSub && vLPng && vSPng
+    outJson = "{" +
+        formatRunsJson("line_100k_svg", rLine, bLine, vLine) + "," +
+        formatRunsJson("scatter_25k_svg", rScat, bScat, vScat) + "," +
+        formatRunsJson("bar_multi_svg", rBar, bBar, vBar) + "," +
+        formatRunsJson("heatmap_svg", rHeat, bHeat, vHeat) + "," +
+        formatRunsJson("subplots_dashboard_svg", rSub, bSub, vSub) + "," +
+        formatRunsJson("line_10k_png", rLPng, bLPng, vLPng) + "," +
+        formatRunsJson("scatter_10k_png", rSPng, bSPng, vSPng) + "," +
+        "\"valid\":" + str(allOk) + "}"
+    print("UPPLOT_JSON=" + outJson)
 }

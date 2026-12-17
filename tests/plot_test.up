@@ -145,6 +145,17 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
     fLog = figure().setLogY(true).addLine("Exp", [1.0, 2.0, 3.0], [1.0, 10.0, 100.0], "")
     assert(renderSvg(fLog).contains("M "))
 
+    # High-density scatter (>2000 points) compact vector path
+    bigX = listFill(2100, 0.0)
+    bigY = listFill(2100, 0.0)
+    for bi in range(2100) {
+        bigX[bi] = float(bi) * 0.05
+        bigY[bi] = float((bi * 37) % 100)
+    }
+    sBig = renderSvg(figure().setTitle("Dense Scatter").addScatter("Cloud", bigX, bigY, ""))
+    assert(sBig.contains("<circle cx=\""))
+    assert(len(sBig) > 50000)
+
     # Bubble chart
     fBubble = figure()
         .setTitle("Model Efficiency")

@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 187 exported symbols across 8 modules.
+Complete API reference for `up.plot` covering 196 exported symbols across 9 modules.
 
 ## Modules
 
@@ -10,7 +10,8 @@ Complete API reference for `up.plot` covering 187 exported symbols across 8 modu
 | [Themes & Palettes](#theme) | `src/theme.up` | 21 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
 | [Scales & Statistics](#scale) | `src/scale.up` | 13 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
 | [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 12 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
-| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 99 | Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
+| [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 99 | Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
+| [Natural Earth 50m World Geometry](#world_data) | `src/world_data.up` | 9 | Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries. |
 | [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 17 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
 | [Vector SVG Renderer](#svg) | `src/svg.up` | 9 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
@@ -688,7 +689,7 @@ Returns: Multi-line Unicode Braille chart string.
 <a id="chart"></a>
 ## Figure, Subplots & Chart Layers
 
-Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots.
+Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots.
 
 ### `KIND_LINE`
 
@@ -1727,11 +1728,11 @@ Returns: This Figure for chaining.
 func Figure.addWorldMap(regionCodes: List<str>, values: List<float>) -> Figure
 ```
 
-Add a detailed vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
+Add a Natural Earth 50m Robinson vector world choropleth map accepting continent codes ("NA", "SA", "EU", "AF", "AS", "OC") or ISO 3166-1 alpha-2 country codes ("US", "KR", "JP", "DE", etc.).
 
 Parameters:
-- `regionCodes`: Region codes ("NA", "SA", "EU", "AF", "AS", "OC").
-- `values`: Numeric metric values per region.
+- `regionCodes`: Continent codes ("NA", "SA", "EU", "AF", "AS", "OC") or ISO-A2 country codes ("US", "KR", "JP", ...).
+- `values`: Numeric metric values per region or country.
 
 Returns: This Figure for chaining.
 
@@ -1991,6 +1992,101 @@ Parameters:
 
 Returns: Fresh Subplots container.
 
+<a id="world_data"></a>
+## Natural Earth 50m World Geometry
+
+Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries.
+
+### `worldGlobePath`
+
+```up
+func worldGlobePath() -> str
+```
+
+Return the exact Robinson-projected ocean globe silhouette SVG path for the 820x460 base map canvas.
+
+Returns: Closed SVG path string for the Robinson globe outline.
+
+### `worldMeridianPaths`
+
+```up
+func worldMeridianPaths() -> List<str>
+```
+
+Return Robinson-projected meridian graticule SVG paths (-120, -60, 0, 60, 120 deg).
+
+Returns: List of SVG path strings for major meridians.
+
+### `worldParallelCoords`
+
+```up
+func worldParallelCoords() -> List<float>
+```
+
+Return Robinson-projected parallel graticule line endpoints [x1, y, x2] for -30, 0, +30, +60 deg.
+
+Returns: Flat list of [x1, y, x2] triples for the four major latitude parallels.
+
+### `worldCountryIsos`
+
+```up
+func worldCountryIsos() -> List<str>
+```
+
+Return ISO 3166-1 alpha-2 country codes for all embedded Natural Earth 50m world polygons.
+
+Returns: Parallel list of 2-letter ISO country codes.
+
+### `worldCountryRegions`
+
+```up
+func worldCountryRegions() -> List<str>
+```
+
+Return continent region codes (NA, SA, EU, AF, AS, OC) parallel to worldCountryIsos().
+
+Returns: Parallel list of 2-letter region codes.
+
+### `worldCountryNames`
+
+```up
+func worldCountryNames() -> List<str>
+```
+
+Return human-readable English country names parallel to worldCountryIsos().
+
+Returns: Parallel list of country names.
+
+### `worldCountryPaths`
+
+```up
+func worldCountryPaths() -> List<str>
+```
+
+Return Robinson-projected Natural Earth 50m SVG path strings parallel to worldCountryIsos().
+
+Returns: Parallel list of compact relative SVG path strings.
+
+### `worldCountryCentersX`
+
+```up
+func worldCountryCentersX() -> List<float>
+```
+
+Return country visual centroid X coordinates (820x460 canvas) parallel to worldCountryIsos().
+
+Returns: Parallel list of centroid X coordinates.
+
+### `worldCountryCentersY`
+
+```up
+func worldCountryCentersY() -> List<float>
+```
+
+Return country visual centroid Y coordinates (820x460 canvas) parallel to worldCountryIsos().
+
+Returns: Parallel list of centroid Y coordinates.
+
 <a id="advanced"></a>
 ## Advanced & Custom Renderers
 
@@ -2158,10 +2254,10 @@ Parameters:
 func renderSvgWorldMap(fig: Figure, sb: StrBuf) -> nil
 ```
 
-Render a high-precision flat Robinson-projected vector world choropleth map Figure to SVG with discrete stepped legend and focal peak badge.
+Render a high-precision Natural Earth 50m Robinson-projected vector world choropleth map Figure to SVG with crisp country borders, dual region/ISO-A2 support, discrete stepped legend, and focal peak badge.
 
 Parameters:
-- `fig`: Figure containing a KIND_WORLDMAP series with codes NA, SA, EU, AF, AS, OC.
+- `fig`: Figure containing a KIND_WORLDMAP series with continent codes (NA, SA, EU, AF, AS, OC) or ISO-A2 country codes (US, KR, JP, DE, ...).
 - `sb`: Output SVG string buffer.
 
 ### `renderSvgStock`

@@ -6,7 +6,7 @@ Every chart in `up.plot` follows the same 3-step fluent pattern:
 2. **Configure & add layers**: `.setTitle(...)`, `.setTheme(...)`, `.addLine(...)` / `.addBar(...)` / `.addTable(...)` / etc.
 3. **Export or display**: `saveSvg(...)`, `savePng(...)`, `saveEmbed(...)`, `saveHtml(...)`, or `show(fig)`
 
-Try all 10 live interactive demos in your browser at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
+Build charts visually with live preview and real-time `up.plot` code at **[plot.uplang.dev/editor](https://plot.uplang.dev/editor)**, or explore 11 interactive demos at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
 
 ---
 
@@ -169,9 +169,9 @@ func main() {
 
 ---
 
-## 6. Precision Robinson World Map (`addWorldMap`)
+## 6. Natural Earth 50m Robinson World Map (`addWorldMap`)
 
-`addWorldMap(regionCodes, values)` renders Natural Earth–grade multi-polygon continents and major islands on a curved Robinson projection with ocean graticule, region value pills, and a continuous gradient colorbar. Supported region codes: `"NA"`, `"SA"`, `"EU"`, `"AF"`, `"AS"`, `"OC"`.
+`addWorldMap(codes, values)` renders **174 Natural Earth 50m sovereign countries** on a curved Robinson projection with exact topological country borders, ocean graticule, focal peak badge, and a flat 5-step discrete legend. It accepts either **6 continent codes** (`"NA"`, `"SA"`, `"EU"`, `"AF"`, `"AS"`, `"OC"`) or **ISO 3166-1 alpha-2 country codes** (`"US"`, `"KR"`, `"JP"`, `"DE"`, `"GB"`, `"FR"`, `"BR"`, `"AU"`, etc.).
 
 <p align="center">
   <img src="./assets/chart_world_dark.webp#gh-dark-mode-only" width="680" alt="Robinson world choropleth map" />
@@ -182,13 +182,14 @@ func main() {
 import up.plot
 
 func main() {
+    # Continent-level choropleth (or pass ISO-A2 country codes like ["US", "KR", "JP", "DE"])
     fig = figure()
         .setTitle("Global Edge Node Distribution")
         .setTheme(themeDark())
-        .setColormap("cobalt")           # or "emerald", "amber", "diverging", "ink"
+        .setColormap("slate")            # or "sage", "amber", "diverging", "ink"
         .addWorldMap(
             ["NA", "SA", "EU", "AF", "AS", "OC"],
-            [88.0, 34.0, 76.0, 22.0, 92.0, 48.0]
+            [84.0, 38.0, 76.0, 22.0, 92.0, 51.0]
         )
 
     saveSvg("world.svg", fig)

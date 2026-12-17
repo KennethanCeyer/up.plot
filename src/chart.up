@@ -818,10 +818,10 @@ class Figure {
         return this
     }
 
-    ## Add a detailed vector world region choropleth map ("NA", "SA", "EU", "AF", "AS", "OC").
+    ## Add a Natural Earth 50m Robinson vector world choropleth map accepting continent codes ("NA", "SA", "EU", "AF", "AS", "OC") or ISO 3166-1 alpha-2 country codes ("US", "KR", "JP", "DE", etc.).
     ##
-    ## @param regionCodes Region codes ("NA", "SA", "EU", "AF", "AS", "OC").
-    ## @param values Numeric metric values per region.
+    ## @param regionCodes Continent codes ("NA", "SA", "EU", "AF", "AS", "OC") or ISO-A2 country codes ("US", "KR", "JP", ...).
+    ## @param values Numeric metric values per region or country.
     ## @return This Figure for chaining.
     func addWorldMap(regionCodes: List<str>, values: List<float>) -> Figure {
         this.categories = regionCodes

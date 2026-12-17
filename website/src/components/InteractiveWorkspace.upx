@@ -1,6 +1,9 @@
 import { useState, useMemo } from 'react'
 import { highlightCode } from 'wrapup'
-import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_REGIONS } from '../data/worldGeo.upx'
+import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_PARALLELS, WORLD_REGIONS, WORLD_COUNTRIES } from '../data/worldGeo.upx'
+
+const WORLD_DEMO_VALS = { NA: 84, SA: 38, EU: 76, AF: 22, AS: 92, OC: 51 }
+const WORLD_REG_IDX = { NA: 0, SA: 1, EU: 2, AF: 3, AS: 4, OC: 5 }
 
 const PALETTES = {
     dark: {
@@ -675,25 +678,42 @@ export func InteractiveWorkspace({ theme, initialChart = "combo" }) {
                     <svg viewBox="0 0 820 448" className="studio-svg">
                         <rect width="820" height="448" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">Global Edge Node Distribution (Robinson World Map)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Natural Earth coastlines · flat architectural slate ramp · top region focal badge</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">Natural Earth 50m · 174 sovereign countries · flat architectural slate ramp</text>
                         <path d={WORLD_GLOBE_D} fill={p.panel} stroke={p.border} strokeWidth="1" />
                         {WORLD_MERIDIANS.map((m, idx) => (
-                            <path key={idx} d={m} fill="none" stroke={p.grid} strokeWidth="0.8" opacity="0.8" />
+                            <path key={idx} d={m} fill="none" stroke={p.grid} strokeWidth="0.75" opacity="0.8" />
                         ))}
-                        <line x1="54.2" y1="262.4" x2="765.8" y2="262.4" stroke={p.axis} strokeWidth="0.8" strokeDasharray="3 4" opacity="0.38" />
+                        {WORLD_PARALLELS.map((par, idx) => (
+                            <line key={idx} x1={par.x1} y1={par.y} x2={par.x2} y2={par.y} stroke={par.equator ? p.axis : p.grid} strokeWidth="0.75" strokeDasharray={par.equator ? "3 4" : undefined} opacity={par.equator ? "0.38" : "0.8"} />
+                        ))}
+                        {WORLD_COUNTRIES.map((c) => {
+                            const val = WORLD_DEMO_VALS[c.region] || 22
+                            const rIdx = WORLD_REG_IDX[c.region] || 0
+                            return (
+                                <path
+                                    key={c.iso}
+                                    d={c.d}
+                                    fill={mapFill(val)}
+                                    stroke={p.bg}
+                                    strokeWidth="0.45"
+                                    strokeLinejoin="round"
+                                    className="studio-fade"
+                                    style={{ cursor: "pointer", animationDelay: `${rIdx * 70}ms` }}
+                                    onMouseEnter={() => setHoverInfo(`${c.name} (${c.iso})  ·  Region ${c.region}  ·  Active Edge Index: ${val}`)}
+                                />
+                            )
+                        })}
                         {WORLD_REGIONS.map((reg, idx) => {
+                            const val = WORLD_DEMO_VALS[reg.code] || 0
                             const isTop = reg.code === "AS"
                             return (
-                                <g key={reg.code} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${reg.name} (${reg.code})  ·  Active Edge Index: ${reg.val}`)}>
-                                    <path d={reg.d} fill={mapFill(reg.val)} stroke={p.bg} strokeWidth="0.9" strokeLinejoin="round" className="studio-fade" style={{ animationDelay: `${idx * 75}ms` }} />
-                                    <g className="studio-fade" style={{ animationDelay: `${idx * 75 + 120}ms`, pointerEvents: "none" }}>
-                                        <rect x={reg.lx - 27} y={reg.ly - 10.5} width="54" height="19" rx="9.5" fill={isTop ? p.fg : p.bg} fillOpacity="0.92" stroke={isTop ? p.fg : p.border} strokeWidth="0.9" />
-                                        <text x={reg.lx} y={reg.ly + 2.5} textAnchor="middle" fill={isTop ? p.bg : p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{reg.code} {reg.val}</text>
-                                    </g>
+                                <g key={reg.code} className="studio-fade" style={{ animationDelay: `${idx * 70 + 120}ms`, pointerEvents: "none" }}>
+                                    <rect x={reg.lx - 27} y={reg.ly - 10.5} width="54" height="19" rx="9.5" fill={isTop ? p.fg : p.bg} fillOpacity="0.92" stroke={isTop ? p.fg : p.border} strokeWidth="0.9" />
+                                    <text x={reg.lx} y={reg.ly + 2.5} textAnchor="middle" fill={isTop ? p.bg : p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{reg.code} {val}</text>
                                 </g>
                             )
                         })}
-                        <text x="58" y="430" fill={p.muted} fontSize="9.5" fontFamily="var(--font-mono)">Robinson Projection · Natural Earth Coastlines</text>
+                        <text x="58" y="430" fill={p.muted} fontSize="9.5" fontFamily="var(--font-mono)">Robinson Projection · Natural Earth 50m (174 Countries)</text>
                         <text x="544" y="430" textAnchor="end" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">22</text>
                         {mapSteps.map((col, idx) => (
                             <rect key={idx} x={552 + idx * 40} y="421" width="38" height="9" rx="2" fill={col} />

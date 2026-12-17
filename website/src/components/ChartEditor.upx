@@ -1,0 +1,1392 @@
+import { useState, useMemo, useRef } from 'react'
+import { highlightCode } from 'wrapup'
+import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_PARALLELS, WORLD_REGIONS, WORLD_COUNTRIES } from '../data/worldGeo.upx'
+
+const PALETTES = {
+    dark: {
+        wrapup: { bg: "#000000", panel: "#0e0f12", fg: "#ffffff", muted: "#8b92a1", grid: "#1c1e24", axis: "#3f434e", border: "#262626", pos: "#68a88b", neg: "#c9767b", series: ["#ffffff", "#8590a2", "#7593b5", "#5a6270", "#68a88b", "#c9767b"] },
+        editorial: { bg: "#09090b", panel: "#131317", fg: "#f4f4f6", muted: "#8e93a0", grid: "#202128", axis: "#3f424d", border: "#27272a", pos: "#6ca88b", neg: "#c97a7e", series: ["#f4f4f6", "#8391b0", "#6da398", "#c29f6d", "#b58599", "#8590a2"] },
+        mono: { bg: "#000000", panel: "#0e0f12", fg: "#ffffff", muted: "#8b92a1", grid: "#1c1e24", axis: "#4b505c", border: "#262626", pos: "#ffffff", neg: "#71717a", series: ["#ffffff", "#a1a1aa", "#71717a", "#d4d4d8", "#52525b", "#3f3f46"] }
+    },
+    light: {
+        wrapup: { bg: "#ffffff", panel: "#f6f7f9", fg: "#101216", muted: "#6b7280", grid: "#e7ebf1", axis: "#101216", border: "#e5e7eb", pos: "#2e6e54", neg: "#a8464c", series: ["#101216", "#8c94a3", "#436082", "#b8c0cd", "#2e6e54", "#a8464c"] },
+        editorial: { bg: "#fcfcfb", panel: "#f4f4f1", fg: "#111317", muted: "#57534e", grid: "#e7e5e0", axis: "#292524", border: "#e5e5e0", pos: "#2d6a4f", neg: "#a4464a", series: ["#111317", "#485e82", "#357268", "#9c7238", "#8f4e68", "#6b7280"] },
+        mono: { bg: "#ffffff", panel: "#f6f7f9", fg: "#101216", muted: "#6b7280", grid: "#e7ebf1", axis: "#101216", border: "#e5e7eb", pos: "#101216", neg: "#71717a", series: ["#101216", "#6b7280", "#9ca3af", "#374151", "#c5cad3", "#4b5563"] }
+    }
+}
+
+const COLORMAPS = {
+    dark: {
+        slate: ["#1a1f28", "#2d384a", "#4e627d", "#8498b4", "#dce4f0"],
+        sage: ["#16211d", "#263f36", "#426a5a", "#6c9e88", "#d2e8dd"],
+        amber: ["#241c14", "#473522", "#755838", "#a88358", "#e8d5bc"],
+        ink: ["#18181b", "#3f3f46", "#71717a", "#a1a1aa", "#ffffff"],
+        diverging: ["#5f7a9a", "#3a4656", "#23262e", "#7a4b50", "#c9767b"]
+    },
+    light: {
+        slate: ["#edf0f5", "#cfd8e3", "#97a7bc", "#5a6e87", "#1e2736"],
+        sage: ["#ebf2ef", "#c9dfd6", "#8cb5a4", "#4d7c68", "#1e3a2f"],
+        amber: ["#f6f0e6", "#e4d2b8", "#c29f72", "#8e693b", "#453017"],
+        ink: ["#f1f2f5", "#cfd4dd", "#98a0ad", "#555c68", "#101216"],
+        diverging: ["#436082", "#9fb3c8", "#eef0f4", "#cfa0a3", "#a8464c"]
+    }
+}
+
+const EDITOR_TYPES = [
+    { id: "line", label: "Line / Area" },
+    { id: "bar", label: "Bar Chart" },
+    { id: "range", label: "Range" },
+    { id: "funnel", label: "Funnel" },
+    { id: "world", label: "World Map" },
+    { id: "table", label: "Table" },
+    { id: "donut", label: "Donut" },
+    { id: "radar", label: "Radar" }
+]
+
+const QUICK_COUNTRIES = [
+    { iso: "US", name: "United States" },
+    { iso: "KR", name: "South Korea" },
+    { iso: "JP", name: "Japan" },
+    { iso: "DE", name: "Germany" },
+    { iso: "GB", name: "United Kingdom" },
+    { iso: "FR", name: "France" },
+    { iso: "CN", name: "China" },
+    { iso: "IN", name: "India" },
+    { iso: "BR", name: "Brazil" },
+    { iso: "AU", name: "Australia" },
+    { iso: "CA", name: "Canada" },
+    { iso: "NL", name: "Netherlands" },
+    { iso: "SE", name: "Sweden" },
+    { iso: "IT", name: "Italy" },
+    { iso: "ES", name: "Spain" },
+    { iso: "MX", name: "Mexico" },
+    { iso: "ID", name: "Indonesia" },
+    { iso: "ZA", name: "South Africa" },
+    { iso: "PL", name: "Poland" },
+    { iso: "CH", name: "Switzerland" }
+]
+
+const WORLD_REG_IDX = { NA: 0, SA: 1, EU: 2, AF: 3, AS: 4, OC: 5 }
+
+const PRESETS = {
+    line: {
+        title: "Monthly Throughput & Forecast",
+        subtitle: "Flat monochrome primary curve with dashed benchmark",
+        xLabel: "Month",
+        yLabel: "Requests (k)",
+        s1Name: "Actual",
+        s2Name: "Baseline",
+        smooth: true,
+        showPoints: true,
+        fillArea: true,
+        showSecond: true,
+        showRef: true,
+        refVal: 80,
+        refLabel: "Target 80k",
+        rows: [
+            { label: "Jan", v1: 42, v2: 38 },
+            { label: "Feb", v1: 51, v2: 44 },
+            { label: "Mar", v1: 58, v2: 50 },
+            { label: "Apr", v1: 64, v2: 56 },
+            { label: "May", v1: 79, v2: 63 },
+            { label: "Jun", v1: 94, v2: 71 },
+            { label: "Jul", v1: 88, v2: 75 }
+        ]
+    },
+    bar: {
+        title: "Quarterly Pipeline Throughput",
+        subtitle: "Grouped category comparison with automatic peak callout",
+        xLabel: "Quarter",
+        yLabel: "Jobs (k)",
+        s1Name: "Core",
+        s2Name: "Edge",
+        showSecond: true,
+        rows: [
+            { label: "Q1", v1: 42, v2: 28 },
+            { label: "Q2", v1: 56, v2: 39 },
+            { label: "Q3", v1: 68, v2: 51 },
+            { label: "Q4", v1: 84, v2: 66 }
+        ]
+    },
+    range: {
+        title: "Service Tail Latency Spread (p10 to p99)",
+        subtitle: "Widest bottleneck row is highlighted automatically",
+        xLabel: "Latency (ms)",
+        yLabel: "",
+        rows: [
+            { label: "API Gateway", low: 4.2, high: 18.6 },
+            { label: "Auth Verify", low: 2.8, high: 11.2 },
+            { label: "Vector Search", low: 11.5, high: 34.0 },
+            { label: "SQL Read", low: 6.4, high: 26.8 },
+            { label: "Edge Cache", low: 0.8, high: 3.6 }
+        ]
+    },
+    funnel: {
+        title: "Self-Serve Product Activation Funnel",
+        subtitle: "Step-to-step conversion badges and drop-off rates",
+        xLabel: "",
+        yLabel: "",
+        rows: [
+            { label: "Visited", val: 12400 },
+            { label: "Signed Up", val: 6820 },
+            { label: "Activated", val: 4380 },
+            { label: "Retained", val: 2640 },
+            { label: "Paid", val: 1580 }
+        ]
+    },
+    world: {
+        title: "Global Adoption & Edge Coverage",
+        subtitle: "Natural Earth 50m Robinson projection (174 countries)",
+        xLabel: "",
+        yLabel: "",
+        mapMode: "country",
+        colormap: "slate",
+        regionRows: [
+            { code: "NA", val: 84 },
+            { code: "SA", val: 38 },
+            { code: "EU", val: 76 },
+            { code: "AF", val: 22 },
+            { code: "AS", val: 92 },
+            { code: "OC", val: 51 }
+        ],
+        countryRows: [
+            { code: "US", val: 96 },
+            { code: "KR", val: 91 },
+            { code: "JP", val: 84 },
+            { code: "DE", val: 79 },
+            { code: "GB", val: 74 },
+            { code: "FR", val: 68 },
+            { code: "CA", val: 72 },
+            { code: "AU", val: 64 },
+            { code: "BR", val: 52 },
+            { code: "IN", val: 61 },
+            { code: "CN", val: 77 }
+        ]
+    },
+    table: {
+        title: "Regional Telemetry Summary",
+        subtitle: "Tabular alignment with automatic semantic +/- deltas",
+        xLabel: "",
+        yLabel: "",
+        headers: ["Region", "Requests", "P95 Latency", "QoQ Delta"],
+        rows: [
+            { c0: "North America", c1: "4.82M", c2: "11.4 ms", c3: "+14.2%" },
+            { c0: "Asia Pacific", c1: "3.94M", c2: "14.2 ms", c3: "+19.8%" },
+            { c0: "Europe", c1: "3.41M", c2: "13.8 ms", c3: "+9.6%" },
+            { c0: "South America", c1: "1.14M", c2: "19.5 ms", c3: "-2.1%" }
+        ]
+    },
+    donut: {
+        title: "Runtime Footprint Composition",
+        subtitle: "Part-to-whole ring chart with centered TOTAL readout",
+        xLabel: "",
+        yLabel: "",
+        donutRatio: 0.58,
+        rows: [
+            { label: "Core LLVM", val: 44 },
+            { label: "SVG Engine", val: 26 },
+            { label: "PNG Raster", val: 14 },
+            { label: "Themes", val: 16 }
+        ]
+    },
+    radar: {
+        title: "Engine Capability Profile",
+        subtitle: "Solid primary ink vs dashed slate baseline",
+        xLabel: "",
+        yLabel: "",
+        s1Name: "up.plot",
+        s2Name: "Baseline",
+        rows: [
+            { label: "Speed", v1: 95, v2: 70 },
+            { label: "Memory", v1: 96, v2: 58 },
+            { label: "Startup", v1: 98, v2: 52 },
+            { label: "Clarity", v1: 92, v2: 84 },
+            { label: "Safety", v1: 95, v2: 76 },
+            { label: "Embeds", v1: 90, v2: 80 }
+        ]
+    }
+}
+
+func clonePreset(kind) {
+    const src = PRESETS[kind] || PRESETS.line
+    return JSON.parse(JSON.stringify(src))
+}
+
+func escStr(s) {
+    return String(s || "").replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+}
+
+func fmtFloat(n) {
+    const v = Number(n)
+    if Number.isNaN(v) { return "0.0" }
+    const s = String(v)
+    return s.includes(".") ? s : s + ".0"
+}
+
+func fmtCompact(n) {
+    const v = Number(n) || 0
+    if Math.abs(v) >= 1000000 { return `${(v / 1000000).toFixed(1)}M` }
+    if Math.abs(v) >= 1000 { return `${(v / 1000).toFixed(1)}k` }
+    return Number.isInteger(v) ? String(v) : v.toFixed(1)
+}
+
+func buildSmoothPath(pts, smooth) {
+    if !pts.length { return "" }
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`
+    if !smooth || pts.length < 3 {
+        for (let i = 1; i < pts.length; i++) {
+            d += ` L ${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)}`
+        }
+        return d
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)]
+        const p1 = pts[i]
+        const p2 = pts[i + 1]
+        const p3 = pts[Math.min(pts.length - 1, i + 2)]
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
+    }
+    return d
+}
+
+func polarPt(cx, cy, r, idx, total) {
+    const ang = -Math.PI / 2 + (idx / Math.max(3, total)) * Math.PI * 2
+    return [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]
+}
+
+func arcPath(cx, cy, rOut, rIn, a0, a1) {
+    const x0 = cx + Math.cos(a0) * rOut
+    const y0 = cy + Math.sin(a0) * rOut
+    const x1 = cx + Math.cos(a1) * rOut
+    const y1 = cy + Math.sin(a1) * rOut
+    const large = (a1 - a0) > Math.PI ? 1 : 0
+    if rIn <= 1 {
+        return `M ${cx.toFixed(1)} ${cy.toFixed(1)} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rOut.toFixed(1)} ${rOut.toFixed(1)} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`
+    }
+    const ix0 = cx + Math.cos(a1) * rIn
+    const iy0 = cy + Math.sin(a1) * rIn
+    const ix1 = cx + Math.cos(a0) * rIn
+    const iy1 = cy + Math.sin(a0) * rIn
+    return `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rOut.toFixed(1)} ${rOut.toFixed(1)} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L ${ix0.toFixed(1)} ${iy0.toFixed(1)} A ${rIn.toFixed(1)} ${rIn.toFixed(1)} 0 ${large} 0 ${ix1.toFixed(1)} ${iy1.toFixed(1)} Z`
+}
+
+export func ChartEditor({ theme, initialType = "line" }) {
+    const validInit = PRESETS[initialType] ? initialType : "line"
+    const [chartType, setChartType] = useState(validInit)
+    const [cfg, setCfg] = useState(() => clonePreset(validInit))
+    const [inspectorTab, setInspectorTab] = useState("data")
+    const [previewTheme, setPreviewTheme] = useState(theme === "light" ? "light" : "dark")
+    const [paletteKey, setPaletteKey] = useState("wrapup")
+    const [width, setWidth] = useState(820)
+    const [height, setHeight] = useState(460)
+    const [showGrid, setShowGrid] = useState(true)
+    const [showLegend, setShowLegend] = useState(true)
+    const [exportMode, setExportMode] = useState("svg")
+    const [addIso, setAddIso] = useState("SE")
+    const [hoverInfo, setHoverInfo] = useState("Edit any value or title on the left — preview and up.plot code update live")
+    const [animKey, setAnimKey] = useState(0)
+    const [copied, setCopied] = useState(false)
+    const svgRef = useRef(null)
+
+    const isDark = previewTheme !== "light"
+    const p = PALETTES[isDark ? "dark" : "light"][paletteKey]
+
+    const selectType = (nextType) => {
+        setChartType(nextType)
+        setCfg(clonePreset(nextType))
+        setHoverInfo("Switched template — customize data rows, labels, or theme tokens live")
+        setAnimKey((k) => k + 1)
+    }
+
+    const updateField = (key, value) => {
+        setCfg((prev) => ({ ...prev, [key]: value }))
+    }
+
+    const updateRow = (idx, field, value, listKey = "rows") => {
+        setCfg((prev) => {
+            const list = prev[listKey].map((r, i) => (i === idx ? { ...r, [field]: value } : r))
+            return { ...prev, [listKey]: list }
+        })
+    }
+
+    const deleteRow = (idx, listKey = "rows") => {
+        setCfg((prev) => {
+            if prev[listKey].length <= 2 { return prev }
+            const list = prev[listKey].filter((_, i) => i !== idx)
+            return { ...prev, [listKey]: list }
+        })
+    }
+
+    const addRow = () => {
+        setCfg((prev) => {
+            if chartType === "line" {
+                const n = prev.rows.length + 1
+                return { ...prev, rows: [...prev.rows, { label: `P${n}`, v1: 72, v2: 64 }] }
+            }
+            if chartType === "bar" {
+                const n = prev.rows.length + 1
+                return { ...prev, rows: [...prev.rows, { label: `Q${n}`, v1: 60, v2: 45 }] }
+            }
+            if chartType === "range" {
+                const n = prev.rows.length + 1
+                return { ...prev, rows: [...prev.rows, { label: `Service ${n}`, low: 5.0, high: 21.0 }] }
+            }
+            if chartType === "funnel" {
+                const last = prev.rows[prev.rows.length - 1]
+                const nextVal = Math.max(100, Math.round((Number(last.val) || 1000) * 0.65))
+                return { ...prev, rows: [...prev.rows, { label: `Step ${prev.rows.length + 1}`, val: nextVal }] }
+            }
+            if chartType === "table" {
+                return { ...prev, rows: [...prev.rows, { c0: "Middle East", c1: "0.84M", c2: "16.1 ms", c3: "+6.4%" }] }
+            }
+            if chartType === "donut" {
+                return { ...prev, rows: [...prev.rows, { label: `Part ${prev.rows.length + 1}`, val: 12 }] }
+            }
+            if chartType === "radar" {
+                return { ...prev, rows: [...prev.rows, { label: `Axis ${prev.rows.length + 1}`, v1: 86, v2: 70 }] }
+            }
+            if chartType === "world" && prev.mapMode === "country" {
+                const exists = prev.countryRows.some((r) => r.code === addIso)
+                if exists { return prev }
+                return { ...prev, countryRows: [...prev.countryRows, { code: addIso, val: 65 }] }
+            }
+            return prev
+        })
+    }
+
+    // Colormap ramp helper matching src/theme.up
+    const cmapRamp = COLORMAPS[isDark ? "dark" : "light"][cfg.colormap || "slate"] || COLORMAPS[isDark ? "dark" : "light"].slate
+    const sampleCmap = (t) => {
+        const clamped = Math.max(0, Math.min(1, t))
+        const idx = Math.min(4, Math.round(clamped * 4))
+        return cmapRamp[idx]
+    }
+
+    // Generate authentic, copy-paste-runnable up.plot code matching every live editor setting
+    const generatedCode = useMemo(() => {
+        const thFn = paletteKey === "mono"
+            ? (isDark ? "themeMonochromeDark()" : "themeMonochromeLight()")
+            : paletteKey === "editorial"
+                ? (isDark ? "themeEditorialDark()" : "themeEditorialLight()")
+                : (isDark ? "themeDark()" : "themeLight()")
+
+        const ctor = (width === 820 && height === 460) ? "figure()" : `figureSize(${width}, ${height})`
+        const lines = [
+            "import up.plot",
+            "",
+            "func main() {"
+        ]
+
+        const exportLine = exportMode === "embed"
+            ? '    saveEmbed("chart_embed.html", fig)'
+            : exportMode === "png"
+                ? '    savePng("chart.png", fig)'
+                : exportMode === "show"
+                    ? "    print(show(fig))"
+                    : '    saveSvg("chart.svg", fig)'
+
+        if chartType === "line" {
+            const xs = cfg.rows.map((_, i) => `${i + 1}.0`).join(", ")
+            const ys1 = cfg.rows.map((r) => fmtFloat(r.v1)).join(", ")
+            const ys2 = cfg.rows.map((r) => fmtFloat(r.v2)).join(", ")
+            lines.push(`    xs = [${xs}]`)
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            if cfg.xLabel { lines.push(`        .setXLabel("${escStr(cfg.xLabel)}")`) }
+            if cfg.yLabel { lines.push(`        .setYLabel("${escStr(cfg.yLabel)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .setGrid(${showGrid ? "true" : "false"}).setLegend(${showLegend ? "true" : "false"})`)
+            lines.push(`        .setSmooth(${cfg.smooth ? "true" : "false"}).setPoints(${cfg.showPoints ? "true" : "false"})`)
+            if cfg.fillArea {
+                lines.push(`        .addArea("${escStr(cfg.s1Name || "Primary")}", xs, [${ys1}], "")`)
+            } else {
+                lines.push(`        .addLine("${escStr(cfg.s1Name || "Primary")}", xs, [${ys1}], "")`)
+            }
+            if cfg.showSecond {
+                lines.push(`        .addDashedLine("${escStr(cfg.s2Name || "Baseline")}", xs, [${ys2}], "")`)
+            }
+            if cfg.showRef {
+                lines.push(`        .addReferenceLine(${fmtFloat(cfg.refVal)}, "${escStr(cfg.refLabel || "Target")}", "")`)
+            }
+        } else if chartType === "bar" {
+            const cats = cfg.rows.map((r) => `"${escStr(r.label)}"`).join(", ")
+            const ys1 = cfg.rows.map((r) => fmtFloat(r.v1)).join(", ")
+            const ys2 = cfg.rows.map((r) => fmtFloat(r.v2)).join(", ")
+            lines.push(`    cats = [${cats}]`)
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            if cfg.xLabel { lines.push(`        .setXLabel("${escStr(cfg.xLabel)}")`) }
+            if cfg.yLabel { lines.push(`        .setYLabel("${escStr(cfg.yLabel)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .setGrid(${showGrid ? "true" : "false"}).setLegend(${showLegend ? "true" : "false"})`)
+            lines.push(`        .addBar("${escStr(cfg.s1Name || "Core")}", cats, [${ys1}], "")`)
+            if cfg.showSecond {
+                lines.push(`        .addBar("${escStr(cfg.s2Name || "Edge")}", cats, [${ys2}], "")`)
+            }
+        } else if chartType === "range" {
+            const cats = cfg.rows.map((r) => `"${escStr(r.label)}"`).join(", ")
+            const lows = cfg.rows.map((r) => fmtFloat(r.low)).join(", ")
+            const highs = cfg.rows.map((r) => fmtFloat(r.high)).join(", ")
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            if cfg.xLabel { lines.push(`        .setXLabel("${escStr(cfg.xLabel)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .addRange(`)
+            lines.push(`            "Range",`)
+            lines.push(`            [${cats}],`)
+            lines.push(`            [${lows}],`)
+            lines.push(`            [${highs}],`)
+            lines.push(`            ""`)
+            lines.push(`        )`)
+        } else if chartType === "funnel" {
+            const stages = cfg.rows.map((r) => `"${escStr(r.label)}"`).join(", ")
+            const vals = cfg.rows.map((r) => fmtFloat(r.val)).join(", ")
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .addFunnel([${stages}], [${vals}])`)
+        } else if chartType === "world" {
+            const activeList = cfg.mapMode === "country" ? cfg.countryRows : cfg.regionRows
+            const codes = activeList.map((r) => `"${escStr(r.code)}"`).join(", ")
+            const vals = activeList.map((r) => fmtFloat(r.val)).join(", ")
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .setColormap("${cfg.colormap || "slate"}")`)
+            lines.push(`        .addWorldMap([${codes}], [${vals}])`)
+        } else if chartType === "table" {
+            const hdrs = cfg.headers.map((h) => `"${escStr(h)}"`).join(", ")
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .addTable(`)
+            lines.push(`            [${hdrs}],`)
+            lines.push(`            [`)
+            cfg.rows.forEach((r, idx) => {
+                const comma = idx + 1 < cfg.rows.length ? "," : ""
+                lines.push(`                ["${escStr(r.c0)}", "${escStr(r.c1)}", "${escStr(r.c2)}", "${escStr(r.c3)}"]${comma}`)
+            })
+            lines.push(`            ]`)
+            lines.push(`        )`)
+        } else if chartType === "donut" {
+            const labels = cfg.rows.map((r) => `"${escStr(r.label)}"`).join(", ")
+            const vals = cfg.rows.map((r) => fmtFloat(r.val)).join(", ")
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .addPie([${labels}], [${vals}], ${Number(cfg.donutRatio).toFixed(2)})`)
+        } else if chartType === "radar" {
+            const axes = cfg.rows.map((r) => `"${escStr(r.label)}"`).join(", ")
+            const v1 = cfg.rows.map((r) => fmtFloat(r.v1)).join(", ")
+            const v2 = cfg.rows.map((r) => fmtFloat(r.v2)).join(", ")
+            lines.push(`    axes = [${axes}]`)
+            lines.push(`    fig = ${ctor}`)
+            lines.push(`        .setTitle("${escStr(cfg.title)}")`)
+            if cfg.subtitle { lines.push(`        .setSubtitle("${escStr(cfg.subtitle)}")`) }
+            lines.push(`        .setTheme(${thFn})`)
+            lines.push(`        .addRadar("${escStr(cfg.s1Name || "up.plot")}", axes, [${v1}], "")`)
+            lines.push(`        .addRadar("${escStr(cfg.s2Name || "Baseline")}", axes, [${v2}], "")`)
+        }
+
+        lines.push("")
+        lines.push(exportLine)
+        lines.push("}")
+        return lines.join("\n")
+    }, [chartType, cfg, paletteKey, isDark, width, height, showGrid, showLegend, exportMode])
+
+    const codeNotes = useMemo(() => {
+        const exportDesc = exportMode === "embed"
+            ? "saveEmbed() writes a zero-dependency interactive HTML widget with zoom, hover tooltips, and replay."
+            : exportMode === "png"
+                ? "savePng() rasterizes directly to PNG in pure up with zero external C dependencies."
+                : exportMode === "show"
+                    ? "show() auto-detects upnote MIME, upterm OSC 7770, or opens an interactive browser view."
+                    : "saveSvg() outputs self-contained flat vector SVG with hover metadata on every mark."
+        if chartType === "world" {
+            return [
+                "addWorldMap(codes, values) accepts both 6 continent codes (NA, SA, EU, AF, AS, OC) and 174 ISO-A2 country codes (US, KR, JP, DE, ...).",
+                `setColormap("${cfg.colormap || "slate"}") maps values cleanly across 5 discrete flat stops without harsh gradients.`,
+                exportDesc
+            ]
+        }
+        if chartType === "range" {
+            return [
+                "addRange(label, categories, lows, highs, color) draws hollow Low dots, solid High dots, and a dedicated right-hand SPREAD column.",
+                "The widest spread row is automatically emphasized in focal ink so bottlenecks stand out immediately.",
+                exportDesc
+            ]
+        }
+        if chartType === "line" {
+            return [
+                "Chain setSmooth(true) for Catmull-Rom cubic Beziers and addReferenceLine() for crisp target callouts.",
+                "addArea() uses a calm 6% flat surface wash (no neon gradients) while addDashedLine() draws the comparison benchmark.",
+                exportDesc
+            ]
+        }
+        if chartType === "funnel" {
+            return [
+                "addFunnel(stages, counts) calculates step conversion % pills and stage drop-off % automatically.",
+                "Flat monochrome-to-slate step shading keeps visual focus on retention ratios.",
+                exportDesc
+            ]
+        }
+        if chartType === "table" {
+            return [
+                "addTable(headers, rows) auto-computes column widths and right-aligns numeric cells in Roboto Mono.",
+                "Signed + / - delta strings are automatically styled with theme.positive and theme.negative tokens.",
+                exportDesc
+            ]
+        }
+        return [
+            "Every Figure method returns this for clean chainable composition.",
+            "Switch themeDark() / themeLight() / themeEditorialDark() / themeMonochromeDark() to match your app surface.",
+            exportDesc
+        ]
+    }, [chartType, cfg.colormap, exportMode])
+
+    const onCopyCode = () => {
+        try {
+            navigator.clipboard.writeText(generatedCode)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 1600)
+        } catch (e) {}
+    }
+
+    const onDownloadSvg = () => {
+        if !svgRef.current { return }
+        try {
+            const serializer = new XMLSerializer()
+            const raw = serializer.serializeToString(svgRef.current)
+            const blob = new Blob([raw], { type: "image/svg+xml;charset=utf-8" })
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement("a")
+            a.href = url
+            a.download = `up-plot-${chartType}.svg`
+            document.body.appendChild(a)
+            a.click()
+            document.body.removeChild(a)
+            URL.revokeObjectURL(url)
+        } catch (e) {}
+    }
+
+    // ---- Render Live SVG Preview for each of the 8 chart types ----
+    const renderPreviewSvg = () => {
+        if chartType === "line" {
+            const rows = cfg.rows
+            const allY = rows.flatMap((r) => (cfg.showSecond ? [Number(r.v1) || 0, Number(r.v2) || 0] : [Number(r.v1) || 0]))
+            if cfg.showRef { allY.push(Number(cfg.refVal) || 0) }
+            const rawMin = Math.min(...allY)
+            const rawMax = Math.max(...allY)
+            const yMin = Math.max(0, Math.floor((rawMin - (rawMax - rawMin) * 0.12) / 5) * 5)
+            const yMax = Math.max(yMin + 10, Math.ceil((rawMax + (rawMax - rawMin) * 0.14) / 5) * 5)
+            const ml = 64
+            const mr = 32
+            const mt = 76
+            const mb = 52
+            const pw = 820 - ml - mr
+            const ph = 440 - mt - mb
+            const mapX = (i) => ml + (rows.length <= 1 ? pw / 2 : (i / (rows.length - 1)) * pw)
+            const mapY = (v) => mt + ph - ((v - yMin) / (yMax - yMin)) * ph
+            const pts1 = rows.map((r, i) => [mapX(i), mapY(Number(r.v1) || 0)])
+            const pts2 = rows.map((r, i) => [mapX(i), mapY(Number(r.v2) || 0)])
+            const d1 = buildSmoothPath(pts1, cfg.smooth)
+            const d2 = buildSmoothPath(pts2, cfg.smooth)
+            const areaD = pts1.length > 0 ? `${d1} L ${pts1[pts1.length - 1][0].toFixed(1)} ${(mt + ph).toFixed(1)} L ${pts1[0][0].toFixed(1)} ${(mt + ph).toFixed(1)} Z` : ""
+            const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => yMin + f * (yMax - yMin))
+            let peakIdx = 0
+            rows.forEach((r, i) => {
+                const curV = Number(r.v1) || 0
+                const bestV = Number(rows[peakIdx].v1) || 0
+                if curV > bestV { peakIdx = i }
+            })
+            const refY = mapY(Number(cfg.refVal) || 0)
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" className="studio-svg">
+                    <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Untitled Chart"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    {showLegend && (
+                        <g fontFamily="var(--font-mono)" fontSize="11">
+                            <line x1="600" y1="30" x2="618" y2="30" stroke={p.series[0]} strokeWidth="2.4" />
+                            <text x="624" y="34" fill={p.fg}>{cfg.s1Name || "Primary"}</text>
+                            {cfg.showSecond && (
+                                <g>
+                                    <line x1="704" y1="30" x2="722" y2="30" stroke={p.series[1]} strokeWidth="2" strokeDasharray="4 3" />
+                                    <text x="728" y="34" fill={p.muted}>{cfg.s2Name || "Baseline"}</text>
+                                </g>
+                            )}
+                        </g>
+                    )}
+                    <rect x={ml} y={mt} width={pw} height={ph} rx="8" fill={p.panel} />
+                    {ticks.map((tv, i) => {
+                        const py = mapY(tv)
+                        return (
+                            <g key={i}>
+                                {showGrid && <line x1={ml} y1={py} x2={ml + pw} y2={py} stroke={p.grid} strokeWidth="1" />}
+                                <text x={ml - 10} y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{fmtCompact(tv)}</text>
+                            </g>
+                        )
+                    })}
+                    <line x1={ml} y1={mt} x2={ml} y2={mt + ph} stroke={p.axis} strokeWidth="1.2" />
+                    <line x1={ml} y1={mt + ph} x2={ml + pw} y2={mt + ph} stroke={p.axis} strokeWidth="1.2" />
+                    {cfg.showRef && refY >= mt && refY <= mt + ph && (
+                        <g className="studio-fade">
+                            <line x1={ml} y1={refY} x2={ml + pw} y2={refY} stroke={p.muted} strokeWidth="1.1" strokeDasharray="4 4" />
+                            <rect x={ml + 10} y={refY - 19} width={Math.max(76, (cfg.refLabel || "Target").length * 6.8 + 18)} height="18" rx="9" fill={p.bg} stroke={p.border} />
+                            <text x={ml + 19} y={refY - 7} fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">{cfg.refLabel || "Target"}</text>
+                        </g>
+                    )}
+                    {cfg.fillArea && areaD && <path d={areaD} fill={p.series[0]} fillOpacity="0.06" className="studio-fade" />}
+                    {cfg.showSecond && d2 && <path d={d2} fill="none" stroke={p.series[1]} strokeWidth="2" strokeDasharray="5 4" className="studio-draw" />}
+                    {d1 && <path d={d1} fill="none" stroke={p.series[0]} strokeWidth="2.5" strokeLinecap="round" className="studio-draw" />}
+                    {rows.map((r, i) => {
+                        const [cx, cy] = pts1[i]
+                        const isPeak = i === peakIdx
+                        return (
+                            <g key={i} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  ${cfg.s1Name}: ${r.v1}${cfg.showSecond ? `  ·  ${cfg.s2Name}: ${r.v2}` : ""}`)}>
+                                <text x={cx} y={mt + ph + 22} textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{r.label}</text>
+                                {cfg.showPoints && (
+                                    <g className="studio-fade" style={{ animationDelay: `${140 + i * 55}ms` }}>
+                                        {isPeak && <circle cx={cx} cy={cy} r="7.5" fill="none" stroke={p.series[0]} strokeWidth="1.2" opacity="0.4" />}
+                                        <circle cx={cx} cy={cy} r={isPeak ? "4.5" : "3.5"} fill={p.series[0]} stroke={p.bg} strokeWidth="1.5" />
+                                    </g>
+                                )}
+                                <rect x={cx - 20} y={mt} width="40" height={ph} fill="transparent" />
+                            </g>
+                        )
+                    })}
+                    {cfg.xLabel && <text x={ml + pw / 2} y="426" textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.xLabel}</text>}
+                    {cfg.yLabel && <text x="18" y={mt + ph / 2} textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)" transform={`rotate(-90 18 ${mt + ph / 2})`}>{cfg.yLabel}</text>}
+                </svg>
+            )
+        }
+
+        if chartType === "bar" {
+            const rows = cfg.rows
+            const allV = rows.flatMap((r) => (cfg.showSecond ? [Number(r.v1) || 0, Number(r.v2) || 0] : [Number(r.v1) || 0]))
+            const yMax = Math.max(10, Math.ceil(Math.max(...allV) * 1.16 / 10) * 10)
+            const ml = 64
+            const mr = 30
+            const mt = 76
+            const mb = 52
+            const pw = 820 - ml - mr
+            const ph = 440 - mt - mb
+            const slotW = pw / Math.max(1, rows.length)
+            const mapY = (v) => mt + ph - (Math.max(0, v) / yMax) * ph
+            const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax)
+            let peakVal = -1e18
+            rows.forEach((r) => {
+                const curV = Number(r.v1) || 0
+                if curV > peakVal { peakVal = curV }
+            })
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" className="studio-svg">
+                    <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Bar Chart"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    {showLegend && (
+                        <g fontFamily="var(--font-mono)" fontSize="11">
+                            <rect x="602" y="24" width="10" height="10" rx="2" fill={p.series[0]} />
+                            <text x="618" y="33" fill={p.fg}>{cfg.s1Name || "Core"}</text>
+                            {cfg.showSecond && (
+                                <g>
+                                    <rect x="702" y="24" width="10" height="10" rx="2" fill={p.series[1]} />
+                                    <text x="718" y="33" fill={p.muted}>{cfg.s2Name || "Edge"}</text>
+                                </g>
+                            )}
+                        </g>
+                    )}
+                    <rect x={ml} y={mt} width={pw} height={ph} rx="8" fill={p.panel} />
+                    {ticks.map((tv, i) => {
+                        const py = mapY(tv)
+                        return (
+                            <g key={i}>
+                                {showGrid && <line x1={ml} y1={py} x2={ml + pw} y2={py} stroke={p.grid} />}
+                                <text x={ml - 10} y={py + 4} textAnchor="end" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{fmtCompact(tv)}</text>
+                            </g>
+                        )
+                    })}
+                    <line x1={ml} y1={mt} x2={ml} y2={mt + ph} stroke={p.axis} strokeWidth="1.2" />
+                    <line x1={ml} y1={mt + ph} x2={ml + pw} y2={mt + ph} stroke={p.axis} strokeWidth="1.2" />
+                    {rows.map((r, i) => {
+                        const cx = ml + (i + 0.5) * slotW
+                        const bw = Math.min(48, slotW * (cfg.showSecond ? 0.30 : 0.50))
+                        const v1 = Number(r.v1) || 0
+                        const v2 = Number(r.v2) || 0
+                        const y1 = mapY(v1)
+                        const y2 = mapY(v2)
+                        const x1 = cfg.showSecond ? cx - bw - 3 : cx - bw / 2
+                        const x2 = cx + 3
+                        const isPeak = v1 === peakVal
+                        return (
+                            <g key={i}>
+                                <rect x={x1} y={y1} width={bw} height={Math.max(2, mt + ph - y1)} rx="3" fill={p.series[0]} className="studio-rise" style={{ transformOrigin: `${x1 + bw / 2}px ${mt + ph}px`, animationDelay: `${i * 75}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  ${cfg.s1Name}: ${v1}`)} />
+                                {isPeak && <text x={x1 + bw / 2} y={y1 - 8} textAnchor="middle" fill={p.fg} fontSize="11" fontWeight="700" fontFamily="var(--font-mono)" className="studio-fade">{fmtCompact(v1)}</text>}
+                                {cfg.showSecond && (
+                                    <rect x={x2} y={y2} width={bw} height={Math.max(2, mt + ph - y2)} rx="3" fill={p.series[1]} className="studio-rise" style={{ transformOrigin: `${x2 + bw / 2}px ${mt + ph}px`, animationDelay: `${i * 75 + 70}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  ${cfg.s2Name}: ${v2}`)} />
+                                )}
+                                <text x={cx} y={mt + ph + 22} textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{r.label}</text>
+                            </g>
+                        )
+                    })}
+                    {cfg.xLabel && <text x={ml + pw / 2} y="426" textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.xLabel}</text>}
+                    {cfg.yLabel && <text x="18" y={mt + ph / 2} textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)" transform={`rotate(-90 18 ${mt + ph / 2})`}>{cfg.yLabel}</text>}
+                </svg>
+            )
+        }
+
+        if chartType === "range" {
+            const rows = cfg.rows
+            const xMax = Math.max(10, Math.ceil(Math.max(...rows.map((r) => Math.max(Number(r.low) || 0, Number(r.high) || 0))) * 1.15 / 5) * 5)
+            const ml = 148
+            const mr = 94
+            const mt = 82
+            const mb = 52
+            const pw = 820 - ml - mr
+            const ph = 440 - mt - mb
+            const mapX = (v) => ml + (Math.max(0, v) / xMax) * pw
+            let maxSpread = -1
+            let focalIdx = 0
+            rows.forEach((r, i) => {
+                const sp = Math.abs((Number(r.high) || 0) - (Number(r.low) || 0))
+                if sp > maxSpread { maxSpread = sp; focalIdx = i }
+            })
+            const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * xMax)
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" className="studio-svg">
+                    <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Range Chart"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    <g fontFamily="var(--font-mono)" fontSize="10.5" fill={p.muted}>
+                        <circle cx="630" cy="30" r="4" fill={p.bg} stroke={p.fg} strokeWidth="1.6" />
+                        <text x="640" y="34">Low</text>
+                        <circle cx="690" cy="30" r="4" fill={p.fg} />
+                        <text x="700" y="34">High</text>
+                    </g>
+                    <text x={ml + pw + 74} y={mt - 10} textAnchor="end" fill={p.muted} fontSize="10" fontWeight="600" fontFamily="var(--font-mono)">SPREAD</text>
+                    <rect x={ml} y={mt} width={pw} height={ph} rx="8" fill={p.panel} />
+                    {ticks.map((tv, i) => {
+                        const px = mapX(tv)
+                        return (
+                            <g key={i}>
+                                {showGrid && <line x1={px} y1={mt} x2={px} y2={mt + ph} stroke={p.grid} />}
+                                <text x={px} y={mt + ph + 20} textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{fmtCompact(tv)}</text>
+                            </g>
+                        )
+                    })}
+                    <line x1={ml} y1={mt + ph} x2={ml + pw} y2={mt + ph} stroke={p.axis} strokeWidth="1.2" />
+                    {rows.map((r, i) => {
+                        const lo = Math.min(Number(r.low) || 0, Number(r.high) || 0)
+                        const hi = Math.max(Number(r.low) || 0, Number(r.high) || 0)
+                        const spread = hi - lo
+                        const x1 = mapX(lo)
+                        const x2 = mapX(hi)
+                        const cy = mt + ((i + 0.5) / rows.length) * ph
+                        const isFocal = i === focalIdx
+                        const col = isFocal ? p.series[0] : p.series[1]
+                        const tight = (x2 - x1) < 58
+                        return (
+                            <g key={i} className="studio-fade" style={{ animationDelay: `${i * 75}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  Low ${lo}  →  High ${hi}  (Spread +${spread.toFixed(1)})`)}>
+                                <text x={ml - 14} y={cy + 4} textAnchor="end" fill={isFocal ? p.fg : p.muted} fontSize="11.5" fontWeight={isFocal ? "700" : "500"}>{r.label}</text>
+                                <line x1={x1} y1={cy} x2={x2} y2={cy} stroke={col} strokeWidth={isFocal ? "4.5" : "3"} strokeLinecap="round" />
+                                <circle cx={x1} cy={cy} r={isFocal ? "5.2" : "4.2"} fill={p.bg} stroke={col} strokeWidth="2" />
+                                <circle cx={x2} cy={cy} r={isFocal ? "5.5" : "4.5"} fill={col} />
+                                {tight ? (
+                                    <text x={(x1 + x2) / 2} y={cy - 11} textAnchor="middle" fill={isFocal ? p.fg : p.muted} fontSize="10" fontFamily="var(--font-mono)">{lo}–{hi}</text>
+                                ) : (
+                                    <g fontSize="10" fontFamily="var(--font-mono)" fill={isFocal ? p.fg : p.muted}>
+                                        <text x={x1} y={cy - 11} textAnchor="middle">{lo}</text>
+                                        <text x={x2} y={cy - 11} textAnchor="middle" fontWeight={isFocal ? "700" : "500"}>{hi}</text>
+                                    </g>
+                                )}
+                                <text x={ml + pw + 74} y={cy + 4} textAnchor="end" fill={isFocal ? p.fg : p.muted} fontSize="11" fontWeight={isFocal ? "700" : "500"} fontFamily="var(--font-mono)">+{spread.toFixed(1)}</text>
+                            </g>
+                        )
+                    })}
+                    {cfg.xLabel && <text x={ml + pw / 2} y="428" textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.xLabel}</text>}
+                </svg>
+            )
+        }
+
+        if chartType === "funnel" {
+            const rows = cfg.rows
+            const n = rows.length
+            const maxVal = Math.max(1, ...rows.map((r) => Number(r.val) || 0))
+            const ml = 34
+            const pw = 752
+            const baseY = 382
+            const maxH = 224
+            const gap = 22
+            const colW = (pw - gap * Math.max(0, n - 1)) / Math.max(1, n)
+            const steps = COLORMAPS[isDark ? "dark" : "light"].ink
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" className="studio-svg">
+                    <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Conversion Funnel"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    {rows.map((r, i) => {
+                        const v = Math.max(0, Number(r.val) || 0)
+                        const pctTotal = (v / maxVal) * 100
+                        const bh = Math.max(18, (v / maxVal) * maxH)
+                        const x = ml + i * (colW + gap)
+                        const y = baseY - bh
+                        const fill = steps[Math.max(0, 4 - Math.round((i / Math.max(1, n - 1)) * 3))]
+                        const next = i + 1 < n ? rows[i + 1] : null
+                        const nextV = next ? Math.max(0, Number(next.val) || 0) : 0
+                        const nextH = next ? Math.max(18, (nextV / maxVal) * maxH) : 0
+                        const nextY = baseY - nextH
+                        const conv = v > 0 ? Math.round((nextV / v) * 100) : 0
+                        const drop = Math.max(0, 100 - conv)
+                        const midX = x + colW + gap / 2
+
+                        return (
+                            <g key={i}>
+                                <text x={x} y="92" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">0{i + 1} · {r.label}</text>
+                                <text x={x} y="116" fill={p.fg} fontSize="18" fontWeight="700" fontFamily="var(--font-mono)">{fmtCompact(v)}</text>
+                                <text x={x} y="133" fill={p.muted} fontSize="10.5" fontFamily="var(--font-mono)">{pctTotal.toFixed(1)}% of entry</text>
+                                <rect x={x} y={y} width={colW} height={bh} rx="4" fill={fill} className="studio-rise" style={{ transformOrigin: `${x + colW / 2}px ${baseY}px`, animationDelay: `${i * 80}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  ${v.toLocaleString()} (${pctTotal.toFixed(1)}% of entry)`)} />
+                                {next && (
+                                    <g className="studio-fade" style={{ animationDelay: `${i * 80 + 120}ms` }}>
+                                        <path d={`M ${x + colW} ${y} C ${midX} ${y}, ${midX} ${nextY}, ${x + colW + gap} ${nextY} L ${x + colW + gap} ${baseY} L ${x + colW} ${baseY} Z`} fill={p.fg} fillOpacity="0.06" />
+                                        <rect x={midX - 18} y={Math.min(y, nextY) + 12} width="36" height="17" rx="8.5" fill={p.bg} stroke={p.border} />
+                                        <text x={midX} y={Math.min(y, nextY) + 24} textAnchor="middle" fill={p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{conv}%</text>
+                                        <text x={midX} y="406" textAnchor="middle" fill={p.muted} fontSize="9.5" fontFamily="var(--font-mono)">-{drop}%</text>
+                                    </g>
+                                )}
+                            </g>
+                        )
+                    })}
+                </svg>
+            )
+        }
+
+        if chartType === "world" {
+            const isCountryMode = cfg.mapMode === "country"
+            const activeList = isCountryMode ? cfg.countryRows : cfg.regionRows
+            const valMap = {}
+            let vMin = 1e18
+            let vMax = -1e18
+            activeList.forEach((r) => {
+                const v = Number(r.val) || 0
+                valMap[r.code] = v
+                if v < vMin { vMin = v }
+                if v > vMax { vMax = v }
+            })
+            if vMin > vMax { vMin = 0; vMax = 100 }
+            if vMax - vMin < 1e-9 { vMax = vMin + 1 }
+
+            const badges = []
+            if !isCountryMode {
+                let topCode = "AS"
+                let topVal = -1e18
+                WORLD_REGIONS.forEach((reg) => {
+                    const v = valMap[reg.code]
+                    if v !== undefined && v > topVal { topVal = v; topCode = reg.code }
+                })
+                WORLD_REGIONS.forEach((reg, idx) => {
+                    badges.push({ key: reg.code, text: `${reg.code} ${valMap[reg.code] !== undefined ? fmtCompact(valMap[reg.code]) : "-"}`, x: reg.lx, y: reg.ly, top: reg.code === topCode, delay: idx * 60 + 120 })
+                })
+            } else {
+                const sorted = [...activeList].sort((a, b) => (Number(b.val) || 0) - (Number(a.val) || 0))
+                const byIso = {}
+                WORLD_COUNTRIES.forEach((c) => { byIso[c.iso] = c })
+                sorted.forEach((item) => {
+                    if badges.length >= 6 { return }
+                    const c = byIso[item.code]
+                    if !c { return }
+                    const tooClose = badges.some((b) => {
+                        const dx = c.cx - b.x
+                        const dy = c.cy - b.y
+                        return dx * dx + dy * dy < 3000
+                    })
+                    if !tooClose {
+                        badges.push({ key: c.iso, text: `${c.iso} ${fmtCompact(item.val)}`, x: c.cx, y: c.cy, top: badges.length === 0, delay: badges.length * 60 + 120 })
+                    }
+                })
+            }
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 456" className="studio-svg">
+                    <rect width="820" height="456" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "World Map"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    <path d={WORLD_GLOBE_D} fill={p.panel} stroke={p.border} strokeWidth="1" />
+                    {WORLD_MERIDIANS.map((m, i) => (
+                        <path key={i} d={m} fill="none" stroke={p.grid} strokeWidth="0.75" opacity="0.8" />
+                    ))}
+                    {WORLD_PARALLELS.map((par, i) => (
+                        <line key={i} x1={par.x1} y1={par.y} x2={par.x2} y2={par.y} stroke={par.equator ? p.axis : p.grid} strokeWidth="0.75" strokeDasharray={par.equator ? "3 4" : undefined} opacity={par.equator ? "0.38" : "0.8"} />
+                    ))}
+                    {WORLD_COUNTRIES.map((c) => {
+                        const rawVal = isCountryMode ? valMap[c.iso] : valMap[c.region]
+                        const hasVal = rawVal !== undefined
+                        const fill = hasVal ? sampleCmap((rawVal - vMin) / (vMax - vMin)) : p.grid
+                        const rIdx = WORLD_REG_IDX[c.region] || 0
+                        return (
+                            <path
+                                key={c.iso}
+                                d={c.d}
+                                fill={fill}
+                                stroke={p.bg}
+                                strokeWidth="0.45"
+                                strokeLinejoin="round"
+                                className="studio-fade"
+                                style={{ cursor: "pointer", animationDelay: `${rIdx * 55}ms` }}
+                                onMouseEnter={() => setHoverInfo(`${c.name} (${c.iso})  ·  Region ${c.region}  ·  Value: ${hasVal ? rawVal : "No data"}`)}
+                            />
+                        )
+                    })}
+                    {badges.map((b) => (
+                        <g key={b.key} className="studio-fade" style={{ animationDelay: `${b.delay}ms`, pointerEvents: "none" }}>
+                            <rect x={b.x - 27} y={b.y - 10.5} width="54" height="19" rx="9.5" fill={b.top ? p.fg : p.bg} fillOpacity="0.92" stroke={b.top ? p.fg : p.border} strokeWidth="0.9" />
+                            <text x={b.x} y={b.y + 2.5} textAnchor="middle" fill={b.top ? p.bg : p.fg} fontSize="9.5" fontWeight="600" fontFamily="var(--font-mono)">{b.text}</text>
+                        </g>
+                    ))}
+                    <text x="58" y="432" fill={p.muted} fontSize="9.5" fontFamily="var(--font-mono)">Robinson Projection · Natural Earth 50m (174 Countries)</text>
+                    <text x="544" y="432" textAnchor="end" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">{fmtCompact(vMin)}</text>
+                    {cmapRamp.map((col, idx) => (
+                        <rect key={idx} x={552 + idx * 40} y="423" width="38" height="9" rx="2" fill={col} />
+                    ))}
+                    <text x="758" y="432" fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">{fmtCompact(vMax)}</text>
+                </svg>
+            )
+        }
+
+        if chartType === "table" {
+            const headers = cfg.headers
+            const rows = cfg.rows
+            const colX = [44, 320, 520, 774]
+            const rowH = 42
+            const topY = 82
+            const svgH = Math.max(300, topY + 38 + rows.length * rowH + 28)
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 820 ${svgH}`} className="studio-svg">
+                    <rect width="820" height={svgH} rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Data Table"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    <rect x="28" y={topY} width="764" height="36" rx="6" fill={p.panel} stroke={p.border} />
+                    {headers.map((h, ci) => (
+                        <text key={ci} x={colX[ci]} y={topY + 22} textAnchor={ci === 0 ? "start" : "end"} fill={p.muted} fontSize="10.5" fontWeight="600" fontFamily="var(--font-mono)">{String(h).toUpperCase()}</text>
+                    ))}
+                    {rows.map((r, ri) => {
+                        const y = topY + 36 + ri * rowH
+                        const vals = [r.c0, r.c1, r.c2, r.c3]
+                        return (
+                            <g key={ri} className="studio-fade" style={{ animationDelay: `${ri * 65}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(vals.join("  ·  "))}>
+                                {ri % 2 === 1 && <rect x="28" y={y} width="764" height={rowH} fill={p.panel} fillOpacity="0.45" />}
+                                <line x1="28" y1={y + rowH} x2="792" y2={y + rowH} stroke={p.grid} />
+                                {vals.map((cell, ci) => {
+                                    const txt = String(cell || "")
+                                    const isPos = ci === 3 && txt.startsWith("+")
+                                    const isNeg = ci === 3 && txt.startsWith("-")
+                                    const col = isPos ? p.pos : isNeg ? p.neg : (ci === 0 ? p.fg : p.muted)
+                                    return (
+                                        <text key={ci} x={colX[ci]} y={y + 26} textAnchor={ci === 0 ? "start" : "end"} fill={col} fontSize="12" fontWeight={(ci === 0 || isPos || isNeg) ? "600" : "400"} fontFamily={ci === 0 ? "var(--font-sans)" : "var(--font-mono)"}>{txt}</text>
+                                    )
+                                })}
+                            </g>
+                        )
+                    })}
+                </svg>
+            )
+        }
+
+        if chartType === "donut" {
+            const rows = cfg.rows
+            const total = Math.max(1e-9, rows.reduce((a, r) => a + Math.max(0, Number(r.val) || 0), 0))
+            const cx = 290
+            const cy = 242
+            const rOut = 126
+            const rIn = rOut * Math.max(0, Math.min(0.75, Number(cfg.donutRatio) || 0))
+            let ang = -Math.PI / 2
+
+            return (
+                <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" className="studio-svg">
+                    <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                    <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Donut Chart"}</text>
+                    {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                    {rows.map((r, i) => {
+                        const v = Math.max(0, Number(r.val) || 0)
+                        const sweep = (v / total) * Math.PI * 2
+                        const d = arcPath(cx, cy, rOut, rIn, ang, ang + Math.max(0.01, sweep - 0.015))
+                        ang += sweep
+                        const col = p.series[i % p.series.length]
+                        const pct = ((v / total) * 100).toFixed(1)
+                        return (
+                            <g key={i}>
+                                <path d={d} fill={col} stroke={p.bg} strokeWidth="1.5" className="studio-fade" style={{ animationDelay: `${i * 75}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  ${v} (${pct}%)`)} />
+                                <g className="studio-fade" style={{ animationDelay: `${i * 75 + 80}ms`, cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${r.label}  ·  ${v} (${pct}%)`)}>
+                                    <rect x="490" y={134 + i * 38} width="12" height="12" rx="3" fill={col} />
+                                    <text x="512" y={144 + i * 38} fill={p.fg} fontSize="12.5" fontWeight="500">{r.label}</text>
+                                    <text x="760" y={144 + i * 38} textAnchor="end" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">{fmtCompact(v)} ({pct}%)</text>
+                                </g>
+                            </g>
+                        )
+                    })}
+                    {rIn > 24 && (
+                        <g textAnchor="middle">
+                            <text x={cx} y={cy - 4} fill={p.muted} fontSize="10" fontFamily="var(--font-mono)">TOTAL</text>
+                            <text x={cx} y={cy + 20} fill={p.fg} fontSize="22" fontWeight="700" fontFamily="var(--font-mono)">{fmtCompact(total)}</text>
+                        </g>
+                    )}
+                </svg>
+            )
+        }
+
+        // Radar
+        const rows = cfg.rows
+        const n = rows.length
+        const cx = 410
+        const cy = 248
+        const rMax = 136
+        const vMax = Math.max(10, ...rows.flatMap((r) => [Number(r.v1) || 0, Number(r.v2) || 0]))
+        const poly1 = rows.map((r, i) => polarPt(cx, cy, ((Number(r.v1) || 0) / vMax) * rMax, i, n))
+        const poly2 = rows.map((r, i) => polarPt(cx, cy, ((Number(r.v2) || 0) / vMax) * rMax, i, n))
+
+        return (
+            <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" className="studio-svg">
+                <rect width="820" height="440" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
+                <text x="28" y="34" fill={p.fg} fontSize="15.5" fontWeight="600">{cfg.title || "Radar Profile"}</text>
+                {cfg.subtitle && <text x="28" y="52" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{cfg.subtitle}</text>}
+                {showLegend && (
+                    <g fontFamily="var(--font-mono)" fontSize="11">
+                        <line x1="600" y1="30" x2="618" y2="30" stroke={p.series[0]} strokeWidth="2.4" />
+                        <text x="624" y="34" fill={p.fg}>{cfg.s1Name || "up.plot"}</text>
+                        <line x1="706" y1="30" x2="724" y2="30" stroke={p.series[1]} strokeWidth="2" strokeDasharray="4 3" />
+                        <text x="730" y="34" fill={p.muted}>{cfg.s2Name || "Baseline"}</text>
+                    </g>
+                )}
+                {[0.25, 0.5, 0.75, 1].map((frac, ri) => (
+                    <polygon key={ri} points={rows.map((_, i) => polarPt(cx, cy, rMax * frac, i, n).map((c) => c.toFixed(1)).join(",")).join(" ")} fill="none" stroke={p.grid} strokeWidth="1" />
+                ))}
+                {rows.map((r, i) => {
+                    const [ex, ey] = polarPt(cx, cy, rMax, i, n)
+                    const [lx, ly] = polarPt(cx, cy, rMax + 24, i, n)
+                    return (
+                        <g key={i}>
+                            <line x1={cx} y1={cy} x2={ex} y2={ey} stroke={p.grid} />
+                            <text x={lx} y={ly + 4} textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">{r.label}</text>
+                        </g>
+                    )
+                })}
+                <polygon points={poly2.map((pt) => pt.map((c) => c.toFixed(1)).join(",")).join(" ")} fill={p.series[1]} fillOpacity="0.08" stroke={p.series[1]} strokeWidth="1.8" strokeDasharray="4 3" className="studio-fade" />
+                <polygon points={poly1.map((pt) => pt.map((c) => c.toFixed(1)).join(",")).join(" ")} fill={p.series[0]} fillOpacity="0.10" stroke={p.series[0]} strokeWidth="2.4" className="studio-fade" />
+                {poly1.map(([px, py], i) => (
+                    <circle key={i} cx={px} cy={py} r="4.2" fill={p.series[0]} stroke={p.bg} strokeWidth="1.5" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${rows[i].label}  ·  ${cfg.s1Name}: ${rows[i].v1}  ·  ${cfg.s2Name}: ${rows[i].v2}`)} />
+                ))}
+            </svg>
+        )
+    }
+
+    return (
+        <div className="editor-root">
+            <div className="editor-topbar">
+                <div className="studio-tabs">
+                    {EDITOR_TYPES.map((t) => (
+                        <button key={t.id} type="button" className={`studio-pill ${chartType === t.id ? "active" : ""}`} onClick={() => selectType(t.id)}>{t.label}</button>
+                    ))}
+                </div>
+                <div className="studio-tabs">
+                    <button type="button" className={`studio-pill ${previewTheme === "dark" ? "active" : ""}`} onClick={() => setPreviewTheme("dark")}>Dark</button>
+                    <button type="button" className={`studio-pill ${previewTheme === "light" ? "active" : ""}`} onClick={() => setPreviewTheme("light")}>Light</button>
+                    <button type="button" className="studio-pill" onClick={() => setAnimKey((k) => k + 1)}>Replay</button>
+                    <button type="button" className="studio-pill" onClick={onDownloadSvg}>Download SVG</button>
+                </div>
+            </div>
+
+            <div className="editor-grid">
+                <aside className="editor-inspector">
+                    <div className="up-tab-strip" style={{ width: "100%", marginBottom: "14px" }}>
+                        <button type="button" className={`up-tab-btn ${inspectorTab === "data" ? "is-active" : ""}`} onClick={() => setInspectorTab("data")}>Data</button>
+                        <button type="button" className={`up-tab-btn ${inspectorTab === "style" ? "is-active" : ""}`} onClick={() => setInspectorTab("style")}>Style &amp; Labels</button>
+                        <button type="button" className={`up-tab-btn ${inspectorTab === "export" ? "is-active" : ""}`} onClick={() => setInspectorTab("export")}>Export</button>
+                    </div>
+
+                    {inspectorTab === "data" ? (
+                        <div className="editor-section">
+                            {chartType === "world" && (
+                                <div className="editor-field">
+                                    <label className="editor-label">Map Granularity</label>
+                                    <div className="studio-tabs">
+                                        <button type="button" className={`studio-pill ${cfg.mapMode === "country" ? "active" : ""}`} onClick={() => updateField("mapMode", "country")}>Countries (ISO-A2)</button>
+                                        <button type="button" className={`studio-pill ${cfg.mapMode === "region" ? "active" : ""}`} onClick={() => updateField("mapMode", "region")}>6 Continents</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {chartType === "world" && cfg.mapMode === "region" && (
+                                <div className="editor-table-wrap">
+                                    {cfg.regionRows.map((r, i) => (
+                                        <div className="editor-row" key={r.code}>
+                                            <span className="editor-code-tag">{r.code}</span>
+                                            <input className="editor-input" type="number" value={r.val} onChange={(e) => updateRow(i, "val", Number(e.target.value), "regionRows")} />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {chartType === "world" && cfg.mapMode === "country" && (
+                                <div>
+                                    <div className="editor-row" style={{ marginBottom: "10px" }}>
+                                        <select className="editor-input" value={addIso} onChange={(e) => setAddIso(e.target.value)}>
+                                            {QUICK_COUNTRIES.map((c) => (
+                                                <option key={c.iso} value={c.iso}>{c.iso} — {c.name}</option>
+                                            ))}
+                                        </select>
+                                        <button type="button" className="studio-pill" onClick={addRow}>+ Add</button>
+                                    </div>
+                                    <div className="editor-table-wrap">
+                                        {cfg.countryRows.map((r, i) => (
+                                            <div className="editor-row" key={`${r.code}-${i}`}>
+                                                <input className="editor-input editor-input-sm" value={r.code} maxLength={2} onChange={(e) => updateRow(i, "code", e.target.value.toUpperCase(), "countryRows")} />
+                                                <input className="editor-input" type="number" value={r.val} onChange={(e) => updateRow(i, "val", Number(e.target.value), "countryRows")} />
+                                                <button type="button" className="editor-del" onClick={() => deleteRow(i, "countryRows")} title="Remove">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {(chartType === "line" || chartType === "bar" || chartType === "radar") && (
+                                <div>
+                                    <div className="editor-row-2" style={{ marginBottom: "10px" }}>
+                                        <div>
+                                            <label className="editor-label">Series 1</label>
+                                            <input className="editor-input" value={cfg.s1Name || ""} onChange={(e) => updateField("s1Name", e.target.value)} />
+                                        </div>
+                                        <div>
+                                            <label className="editor-label">Series 2</label>
+                                            <input className="editor-input" value={cfg.s2Name || ""} onChange={(e) => updateField("s2Name", e.target.value)} />
+                                        </div>
+                                    </div>
+                                    <div className="editor-table-head">
+                                        <span>Label</span><span>S1</span><span>S2</span><span></span>
+                                    </div>
+                                    <div className="editor-table-wrap">
+                                        {cfg.rows.map((r, i) => (
+                                            <div className="editor-row" key={i}>
+                                                <input className="editor-input" value={r.label} onChange={(e) => updateRow(i, "label", e.target.value)} />
+                                                <input className="editor-input editor-input-num" type="number" value={r.v1} onChange={(e) => updateRow(i, "v1", Number(e.target.value))} />
+                                                <input className="editor-input editor-input-num" type="number" value={r.v2} onChange={(e) => updateRow(i, "v2", Number(e.target.value))} />
+                                                <button type="button" className="editor-del" onClick={() => deleteRow(i)} title="Remove">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button type="button" className="studio-pill" style={{ marginTop: "10px", width: "100%" }} onClick={addRow}>+ Add Data Point</button>
+                                </div>
+                            )}
+
+                            {chartType === "range" && (
+                                <div>
+                                    <div className="editor-table-head">
+                                        <span>Category</span><span>Low</span><span>High</span><span></span>
+                                    </div>
+                                    <div className="editor-table-wrap">
+                                        {cfg.rows.map((r, i) => (
+                                            <div className="editor-row" key={i}>
+                                                <input className="editor-input" value={r.label} onChange={(e) => updateRow(i, "label", e.target.value)} />
+                                                <input className="editor-input editor-input-num" type="number" step="0.5" value={r.low} onChange={(e) => updateRow(i, "low", Number(e.target.value))} />
+                                                <input className="editor-input editor-input-num" type="number" step="0.5" value={r.high} onChange={(e) => updateRow(i, "high", Number(e.target.value))} />
+                                                <button type="button" className="editor-del" onClick={() => deleteRow(i)} title="Remove">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button type="button" className="studio-pill" style={{ marginTop: "10px", width: "100%" }} onClick={addRow}>+ Add Row</button>
+                                </div>
+                            )}
+
+                            {(chartType === "funnel" || chartType === "donut") && (
+                                <div>
+                                    <div className="editor-table-head editor-table-head-2">
+                                        <span>{chartType === "funnel" ? "Stage" : "Slice"}</span><span>Value</span><span></span>
+                                    </div>
+                                    <div className="editor-table-wrap">
+                                        {cfg.rows.map((r, i) => (
+                                            <div className="editor-row" key={i}>
+                                                <input className="editor-input" value={r.label} onChange={(e) => updateRow(i, "label", e.target.value)} />
+                                                <input className="editor-input editor-input-num" type="number" value={r.val} onChange={(e) => updateRow(i, "val", Number(e.target.value))} />
+                                                <button type="button" className="editor-del" onClick={() => deleteRow(i)} title="Remove">×</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button type="button" className="studio-pill" style={{ marginTop: "10px", width: "100%" }} onClick={addRow}>+ Add Item</button>
+                                </div>
+                            )}
+
+                            {chartType === "table" && (
+                                <div>
+                                    <div className="editor-table-wrap">
+                                        {cfg.rows.map((r, i) => (
+                                            <div className="editor-tbl-card" key={i}>
+                                                <div className="editor-row">
+                                                    <input className="editor-input" value={r.c0} onChange={(e) => updateRow(i, "c0", e.target.value)} />
+                                                    <button type="button" className="editor-del" onClick={() => deleteRow(i)} title="Remove">×</button>
+                                                </div>
+                                                <div className="editor-row-3">
+                                                    <input className="editor-input" value={r.c1} onChange={(e) => updateRow(i, "c1", e.target.value)} />
+                                                    <input className="editor-input" value={r.c2} onChange={(e) => updateRow(i, "c2", e.target.value)} />
+                                                    <input className="editor-input" value={r.c3} onChange={(e) => updateRow(i, "c3", e.target.value)} />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button type="button" className="studio-pill" style={{ marginTop: "10px", width: "100%" }} onClick={addRow}>+ Add Table Row</button>
+                                </div>
+                            )}
+                        </div>
+                    ) : inspectorTab === "style" ? (
+                        <div className="editor-section">
+                            <div className="editor-field">
+                                <label className="editor-label">Title</label>
+                                <input className="editor-input" value={cfg.title || ""} onChange={(e) => updateField("title", e.target.value)} />
+                            </div>
+                            <div className="editor-field">
+                                <label className="editor-label">Subtitle</label>
+                                <input className="editor-input" value={cfg.subtitle || ""} onChange={(e) => updateField("subtitle", e.target.value)} />
+                            </div>
+                            {(chartType === "line" || chartType === "bar" || chartType === "range") && (
+                                <div className="editor-row-2">
+                                    <div className="editor-field">
+                                        <label className="editor-label">X Axis Label</label>
+                                        <input className="editor-input" value={cfg.xLabel || ""} onChange={(e) => updateField("xLabel", e.target.value)} />
+                                    </div>
+                                    {chartType !== "range" && (
+                                        <div className="editor-field">
+                                            <label className="editor-label">Y Axis Label</label>
+                                            <input className="editor-input" value={cfg.yLabel || ""} onChange={(e) => updateField("yLabel", e.target.value)} />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            <div className="editor-field">
+                                <label className="editor-label">Design-System Palette</label>
+                                <div className="studio-tabs">
+                                    <button type="button" className={`studio-pill ${paletteKey === "wrapup" ? "active" : ""}`} onClick={() => setPaletteKey("wrapup")}>Wrapup</button>
+                                    <button type="button" className={`studio-pill ${paletteKey === "editorial" ? "active" : ""}`} onClick={() => setPaletteKey("editorial")}>Editorial</button>
+                                    <button type="button" className={`studio-pill ${paletteKey === "mono" ? "active" : ""}`} onClick={() => setPaletteKey("mono")}>Mono</button>
+                                </div>
+                            </div>
+                            <div className="editor-row-2">
+                                <div className="editor-field">
+                                    <label className="editor-label">Width (px)</label>
+                                    <input className="editor-input" type="number" value={width} onChange={(e) => setWidth(Math.max(360, Number(e.target.value) || 820))} />
+                                </div>
+                                <div className="editor-field">
+                                    <label className="editor-label">Height (px)</label>
+                                    <input className="editor-input" type="number" value={height} onChange={(e) => setHeight(Math.max(240, Number(e.target.value) || 460))} />
+                                </div>
+                            </div>
+                            {chartType === "line" && (
+                                <div className="editor-checks">
+                                    <label className="editor-check"><input type="checkbox" checked={!!cfg.smooth} onChange={(e) => updateField("smooth", e.target.checked)} /> Smooth Catmull-Rom curve</label>
+                                    <label className="editor-check"><input type="checkbox" checked={!!cfg.showPoints} onChange={(e) => updateField("showPoints", e.target.checked)} /> Show data points</label>
+                                    <label className="editor-check"><input type="checkbox" checked={!!cfg.fillArea} onChange={(e) => updateField("fillArea", e.target.checked)} /> Flat area wash</label>
+                                    <label className="editor-check"><input type="checkbox" checked={!!cfg.showSecond} onChange={(e) => updateField("showSecond", e.target.checked)} /> Comparison dashed line</label>
+                                    <label className="editor-check"><input type="checkbox" checked={!!cfg.showRef} onChange={(e) => updateField("showRef", e.target.checked)} /> Target reference line</label>
+                                    {cfg.showRef && (
+                                        <div className="editor-row-2" style={{ marginTop: "6px" }}>
+                                            <input className="editor-input" type="number" value={cfg.refVal} onChange={(e) => updateField("refVal", Number(e.target.value))} />
+                                            <input className="editor-input" value={cfg.refLabel || ""} onChange={(e) => updateField("refLabel", e.target.value)} />
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {chartType === "bar" && (
+                                <div className="editor-checks">
+                                    <label className="editor-check"><input type="checkbox" checked={!!cfg.showSecond} onChange={(e) => updateField("showSecond", e.target.checked)} /> Show second series</label>
+                                </div>
+                            )}
+                            {chartType === "world" && (
+                                <div className="editor-field">
+                                    <label className="editor-label">Colormap</label>
+                                    <div className="studio-tabs">
+                                        {["slate", "sage", "amber", "ink", "diverging"].map((cm) => (
+                                            <button key={cm} type="button" className={`studio-pill ${(cfg.colormap || "slate") === cm ? "active" : ""}`} onClick={() => updateField("colormap", cm)}>{cm}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            {chartType === "donut" && (
+                                <div className="editor-field">
+                                    <label className="editor-label">Donut Inner Ratio: {Number(cfg.donutRatio).toFixed(2)}</label>
+                                    <input style={{ width: "100%" }} type="range" min="0" max="0.68" step="0.02" value={cfg.donutRatio} onChange={(e) => updateField("donutRatio", Number(e.target.value))} />
+                                </div>
+                            )}
+                            <div className="editor-checks">
+                                <label className="editor-check"><input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} /> Show gridlines</label>
+                                <label className="editor-check"><input type="checkbox" checked={showLegend} onChange={(e) => setShowLegend(e.target.checked)} /> Show legend</label>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="editor-section">
+                            <div className="editor-field">
+                                <label className="editor-label">Target Output in Generated Code</label>
+                                <div className="editor-export-list">
+                                    {[
+                                        { id: "svg", title: "saveSvg(\"chart.svg\", fig)", desc: "Self-contained flat vector SVG" },
+                                        { id: "embed", title: "saveEmbed(\"chart_embed.html\", fig)", desc: "Zero-dependency interactive web widget" },
+                                        { id: "png", title: "savePng(\"chart.png\", fig)", desc: "Pure-up rasterized PNG image" },
+                                        { id: "show", title: "print(show(fig))", desc: "Auto upnote MIME / upterm / browser view" }
+                                    ].map((opt) => (
+                                        <button key={opt.id} type="button" className={`editor-export-btn ${exportMode === opt.id ? "active" : ""}`} onClick={() => setExportMode(opt.id)}>
+                                            <code>{opt.title}</code>
+                                            <span>{opt.desc}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="btn-row" style={{ marginTop: "12px" }}>
+                                <button type="button" className="btn-primary" style={{ width: "100%", justifyContent: "center" }} onClick={onDownloadSvg}>Download Live SVG</button>
+                                <button type="button" className="btn-ghost" style={{ width: "100%", justifyContent: "center" }} onClick={onCopyCode}>{copied ? "Copied up.plot Code" : "Copy up.plot Code"}</button>
+                            </div>
+                            <button type="button" className="studio-pill" style={{ marginTop: "12px", width: "100%" }} onClick={() => setCfg(clonePreset(chartType))}>Reset Template Defaults</button>
+                        </div>
+                    )}
+                </aside>
+
+                <div className="editor-stage">
+                    <div className="studio-readout">
+                        <span className="studio-dot" style={{ background: p.series[0] }} />
+                        <span>{hoverInfo}</span>
+                    </div>
+
+                    <div className="studio-canvas" key={`${chartType}-${animKey}-${previewTheme}-${paletteKey}`}>
+                        {renderPreviewSvg()}
+                    </div>
+
+                    <div className="editor-code-panel">
+                        <div className="studio-explain-head" style={{ marginBottom: "10px" }}>
+                            <div>
+                                <strong>Live up.plot Code</strong>
+                                <span style={{ marginLeft: "8px", fontSize: "12px", color: "var(--text-secondary)", fontFamily: "var(--font-mono)" }}>Synchronized with every edit</span>
+                            </div>
+                            <button type="button" className="studio-pill" onClick={onCopyCode}>{copied ? "Copied!" : "Copy Code"}</button>
+                        </div>
+                        <pre className="code-card"><code>{highlightCode(generatedCode, "up")}</code></pre>
+                        <ul className="studio-tips" style={{ marginTop: "12px" }}>
+                            {codeNotes.map((n, i) => (
+                                <li key={i}>{n}</li>
+                            ))}
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    )
+}

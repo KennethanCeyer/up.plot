@@ -4,6 +4,7 @@ import theme
 import scale
 import raster
 import chart
+import world_data
 import advanced
 import svg
 import export

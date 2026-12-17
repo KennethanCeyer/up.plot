@@ -53,7 +53,7 @@ func main() {
 }
 ```
 
-Try every chart interactively in the browser at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
+Design charts visually with live preview and real-time `up.plot` code at **[plot.uplang.dev/editor](https://plot.uplang.dev/editor)**, or explore interactive demos at **[plot.uplang.dev/playground](https://plot.uplang.dev/playground)**.
 
 ## Chart Showcase
 
@@ -133,7 +133,8 @@ gh workflow run bench-n2-gcp.yml -R KennethanCeyer/up --ref main \
 
 | Guide | What it covers |
 | --- | --- |
-| [Live Interactive Studio](https://plot.uplang.dev/playground) | Try 10 live interactive charts, switch palettes, hover/toggle series, copy `up` code |
+| [Visual Chart Editor](https://plot.uplang.dev/editor) | Edit data rows, titles, themes, and Natural Earth 50m maps live with synchronized `up.plot` code & SVG download |
+| [Live Interactive Studio](https://plot.uplang.dev/playground) | Try 11 live interactive charts, switch palettes, hover/toggle series, copy `up` code |
 | [Cookbook &amp; Chart Guide](./docs/GUIDE.md) | Step-by-step runnable snippets, parameter notes, and animated previews for every chart |
 | [Themes &amp; Custom Charts](./docs/CUSTOMIZATION.md) | Theme tokens, colormaps, `CustomMark` primitives, and `Subplots` dashboards |
 | [Comparison &amp; Benchmarks](./docs/COMPARISON.md) | Feature matrix vs Matplotlib, Seaborn, Plotly, Rust `plotters`, and GCP `n2-standard-8` audit |

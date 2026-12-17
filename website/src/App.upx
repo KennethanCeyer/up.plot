@@ -12,6 +12,7 @@ import {
 import { REFERENCE_ITEMS, REFERENCE_MODULES, REFERENCE_STATS } from './data/reference.upx'
 import { BrandMark } from './components/BrandMark.upx'
 import { InteractiveWorkspace } from './components/InteractiveWorkspace.upx'
+import { ChartEditor } from './components/ChartEditor.upx'
 import { BenchmarksPage } from './pages/BenchmarksPage.upx'
 
 const ECOSYSTEM = [
@@ -120,18 +121,18 @@ func main() {
 }`
 
 const ASSETS = [
-    { "title": "Dual-Axis Smooth Area Combo", "call": "addArea + addRightLine", "base": "chart_line", "demo": "combo" },
-    { "title": "Executive Conversion Funnel", "call": "addFunnel(stages, values)", "base": "chart_funnel", "demo": "funnel" },
-    { "title": "Robinson World Choropleth Map", "call": "addWorldMap(codes, values)", "base": "chart_world", "demo": "world" },
-    { "title": "Styled Native Data Table", "call": "addTable(headers, rows)", "base": "chart_table", "demo": "table" },
-    { "title": "Grouped Multi-Series Bar", "call": "addBar(label, cats, vals)", "base": "chart_bar", "demo": "bar" },
-    { "title": "Inference Efficiency Bubble", "call": "addBubble(lbl, xs, ys, sz)", "base": "chart_bubble", "demo": "bubble" },
-    { "title": "Diverging Correlation Heatmap", "call": "addHeatmap(rows, cols, mat)", "base": "chart_heatmap", "demo": "heatmap" },
-    { "title": "Equity Stock OHLC & Volume", "call": "addStock(sym, o, h, l, c, v)", "base": "chart_candle", "demo": "stock" },
-    { "title": "Polar Radar Profile", "call": "addRadar(label, axes, vals)", "base": "chart_radar", "demo": "radar" },
-    { "title": "Tail Latency Range (p10-p99)", "call": "addRange(lbl, cats, lo, hi)", "base": "chart_range", "demo": "range" },
-    { "title": "Hierarchical Node-Link Tree", "call": "addTree(labels, parents, v)", "base": "chart_tree", "demo": "combo" },
-    { "title": "Margin Bridge Waterfall", "call": "addWaterfall(labels, deltas)", "base": "chart_waterfall", "demo": "combo" }
+    { "title": "Dual-Axis Smooth Area Combo", "call": "addArea + addRightLine", "base": "chart_line", "demo": "combo", "edit": "line" },
+    { "title": "Executive Conversion Funnel", "call": "addFunnel(stages, values)", "base": "chart_funnel", "demo": "funnel", "edit": "funnel" },
+    { "title": "Natural Earth 50m World Map", "call": "addWorldMap(codes, values)", "base": "chart_world", "demo": "world", "edit": "world" },
+    { "title": "Styled Native Data Table", "call": "addTable(headers, rows)", "base": "chart_table", "demo": "table", "edit": "table" },
+    { "title": "Grouped Multi-Series Bar", "call": "addBar(label, cats, vals)", "base": "chart_bar", "demo": "bar", "edit": "bar" },
+    { "title": "Inference Efficiency Bubble", "call": "addBubble(lbl, xs, ys, sz)", "base": "chart_bubble", "demo": "bubble", "edit": "line" },
+    { "title": "Diverging Correlation Heatmap", "call": "addHeatmap(rows, cols, mat)", "base": "chart_heatmap", "demo": "heatmap", "edit": "world" },
+    { "title": "Equity Stock OHLC & Volume", "call": "addStock(sym, o, h, l, c, v)", "base": "chart_candle", "demo": "stock", "edit": "line" },
+    { "title": "Polar Radar Profile", "call": "addRadar(label, axes, vals)", "base": "chart_radar", "demo": "radar", "edit": "radar" },
+    { "title": "Tail Latency Range (p10-p99)", "call": "addRange(lbl, cats, lo, hi)", "base": "chart_range", "demo": "range", "edit": "range" },
+    { "title": "Hierarchical Node-Link Tree", "call": "addTree(labels, parents, v)", "base": "chart_tree", "demo": "combo", "edit": "line" },
+    { "title": "Margin Bridge Waterfall", "call": "addWaterfall(labels, deltas)", "base": "chart_waterfall", "demo": "combo", "edit": "bar" }
 ]
 
 const THEME_ROWS = [
@@ -156,8 +157,11 @@ export func getRouteMeta(route) {
     if p === "/reference" {
         return { path: "/reference", title: "API Reference | up.plot", description: "Complete 100% docstring API reference for up.plot." }
     }
+    if p === "/editor" {
+        return { path: "/editor", title: "Visual Chart Editor | up.plot", description: "Design charts visually with live preview, editable data tables, Natural Earth 50m world maps, SVG export, and real-time synchronized up.plot code." }
+    }
     if p === "/playground" {
-        return { path: "/playground", title: "Interactive Studio | up.plot", description: "Try 10 live interactive up.plot charts with step-by-step usage guides, hover inspection, themes, and animations." }
+        return { path: "/playground", title: "Interactive Studio | up.plot", description: "Try 11 live interactive up.plot charts with step-by-step usage guides, hover inspection, themes, and animations." }
     }
     if p === "/guide" {
         return { path: "/guide", title: "Cookbook & Custom Charts Guide | up.plot", description: "Step-by-step chart recipes, theme tokens, styled data tables, CustomMark primitives, and Subplots dashboards." }
@@ -173,6 +177,7 @@ export func App({ initialPath = "/" }) {
     const [theme, setTheme] = useState("dark")
     const [query, setQuery] = useState("")
     const [demoChart, setDemoChart] = useState("combo")
+    const [editorType, setEditorType] = useState("line")
 
     useEffect(() => {
         const t = resolveInitialTheme("up-plot-theme", "dark")
@@ -197,6 +202,11 @@ export func App({ initialPath = "/" }) {
         navigate("/playground")
     }
 
+    const openEditor = (typeId) => {
+        setEditorType(typeId)
+        navigate("/editor")
+    }
+
     const onToggleTheme = () => {
         const next = toggleThemeValue(theme)
         setTheme(next)
@@ -206,6 +216,7 @@ export func App({ initialPath = "/" }) {
 
     const navItems = [
         { label: "Overview", href: "/", active: route === "/" },
+        { label: "Chart Editor", href: "/editor", active: route === "/editor" },
         { label: "Live Demos", href: "/playground", active: route === "/playground" },
         { label: "Guide", href: "/guide", active: route === "/guide" },
         { label: "Benchmarks", href: "/benchmarks", active: route === "/benchmarks" },
@@ -244,6 +255,12 @@ export func App({ initialPath = "/" }) {
                                 <p className="ref-desc">{sym.summary} <span style={{ opacity: 0.65 }}>({sym.file}:{sym.line})</span></p>
                             </div>
                         ))}
+                    </section>
+                ) : route === "/editor" ? (
+                    <section className="sec" style={{ borderBottom: "none" }}>
+                        <h1>Visual Chart Editor</h1>
+                        <p className="sec-sub">Edit data rows, titles, axis labels, Natural Earth 50m countries/continents, and flat wrapup themes while watching the live SVG preview and exact up.plot code update in real time.</p>
+                        <ChartEditor key={editorType} theme={theme} initialType={editorType} />
                     </section>
                 ) : route === "/playground" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>
@@ -319,9 +336,10 @@ export func App({ initialPath = "/" }) {
                                 <p>Publication-grade SVG, pure-up PNG, interactive embeds for web &amp; upnote, styled data tables, and 25 chart geometries locked to the wrapup design system.</p>
                                 <div className="install-pill"><code>$ up pkg add up.plot</code></div>
                                 <div className="btn-row">
-                                    <a className="btn-primary" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Live Interactive Demos</a>
+                                    <a className="btn-primary" href="/editor" onClick={(e) => { e.preventDefault(); navigate("/editor") }}>Open Chart Editor</a>
+                                    <a className="btn-ghost" href="/playground" onClick={(e) => { e.preventDefault(); navigate("/playground") }}>Live Demos</a>
                                     <a className="btn-ghost" href="/guide" onClick={(e) => { e.preventDefault(); navigate("/guide") }}>Cookbook &amp; Guide</a>
-                                    <a className="btn-ghost" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks") }}>n2-standard-8 Benchmarks</a>
+                                    <a className="btn-ghost" href="/benchmarks" onClick={(e) => { e.preventDefault(); navigate("/benchmarks") }}>Benchmarks</a>
                                     <a className="btn-ghost" href="/reference" onClick={(e) => { e.preventDefault(); navigate("/reference") }}>API ({REFERENCE_STATS.totalSymbols})</a>
                                 </div>
                             </div>
@@ -358,7 +376,10 @@ export func App({ initialPath = "/" }) {
                                                 <h3 style={{ marginBottom: "2px" }}>{a.title}</h3>
                                                 <code className="gallery-call">{a.call}</code>
                                             </div>
-                                            <button type="button" className="studio-pill" onClick={() => openDemo(a.demo)}>Try live</button>
+                                            <div className="studio-tabs">
+                                                <button type="button" className="studio-pill" onClick={() => openEditor(a.edit)}>Edit</button>
+                                                <button type="button" className="studio-pill" onClick={() => openDemo(a.demo)}>Demo</button>
+                                            </div>
                                         </div>
                                         <img className="chart-img" src={`/assets/${a.base}_${suffix}.webp`} alt={a.title} />
                                     </div>

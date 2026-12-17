@@ -277,8 +277,14 @@ test "svg renderer covers all 24 chart geometries, smooth curves, reference line
     fWorld = figure().setTitle("Regional Usage").addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [82.0, 34.0, 74.0, 28.0, 91.0, 46.0])
     sWorld = renderSvg(fWorld)
     assert(sWorld.contains("up-map-legend"))
-    assert(sWorld.contains("Robinson Projection"))
+    assert(sWorld.contains("Natural Earth 50m"))
+    assert(sWorld.contains("data-iso=\"KR\""))
     assert(sWorld.contains("EU"))
+
+    fWorldIso = figure().setTitle("Country Adoption").addWorldMap(["US", "KR", "JP", "DE", "GB", "FR", "BR", "AU"], [96.0, 89.0, 84.0, 78.0, 72.0, 68.0, 54.0, 62.0])
+    sWorldIso = renderSvg(fWorldIso)
+    assert(sWorldIso.contains("South Korea (KR)"))
+    assert(sWorldIso.contains("US 96"))
 
     fGauge = figure().setTitle("Availability").addGauge("Uptime %", 99.4, 95.0, 100.0, 99.0)
     sGauge = renderSvg(fGauge)

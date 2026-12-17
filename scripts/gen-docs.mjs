@@ -48,7 +48,13 @@ const MODULE_META = [
     "id": "chart",
     "file": "chart.up",
     "title": "Figure, Subplots & Chart Layers",
-    "summary": "Chainable Figure builder supporting 24 chart geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots."
+    "summary": "Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots."
+  },
+  {
+    "id": "world_data",
+    "file": "world_data.up",
+    "title": "Natural Earth 50m World Geometry",
+    "summary": "Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries."
   },
   {
     "id": "advanced",

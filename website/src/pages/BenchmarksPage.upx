@@ -74,7 +74,7 @@ export func BenchmarksPage({ theme }) {
             <div className="guide-block">
                 <h2>Full Measured Results Matrix (Median of {BENCH_ENV.repeats} Runs, Lower is Better)</h2>
                 <p className="sec-sub">Every workload verified for valid SVG markup / PNG magic + 820x460 IHDR dimensions across all 5 engines (all_valid = true).</p>
-                <div style={{ overflowX: "auto" }}>
+                <div className="table-scroll">
                     <table className="nb-tbl">
                         <thead>
                             <tr>
@@ -122,16 +122,18 @@ export func BenchmarksPage({ theme }) {
 
             <div className="guide-block">
                 <h2>Recorded Hardware & Software Environment ($BENCH_ENV_JSON)</h2>
-                <table className="nb-tbl">
-                    <tbody>
-                        <tr><th>Machine Type</th><td>GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone})</td></tr>
-                        <tr><th>CPU / Memory</th><td>{BENCH_ENV.cpu} ({BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</td></tr>
-                        <tr><th>OS / Kernel</th><td>{BENCH_ENV.os} | Linux {BENCH_ENV.kernel}</td></tr>
-                        <tr><th>up Compiler</th><td>{BENCH_ENV.versions.up} (commit <code>{BENCH_ENV.upCommit}</code>)</td></tr>
-                        <tr><th>Peer Toolchains</th><td>{BENCH_ENV.versions.rust} | {BENCH_ENV.versions.python} | {BENCH_ENV.versions.matplotlib} | {BENCH_ENV.versions.seaborn} | {BENCH_ENV.versions.plotly}</td></tr>
-                        <tr><th>Run Metadata</th><td>UTC {BENCH_ENV.timestampUtc} | Workflow Run <code>#{BENCH_ENV.runId}</code> | Target <code>up.plot@{BENCH_ENV.targetCommit}</code></td></tr>
-                    </tbody>
-                </table>
+                <div className="table-scroll">
+                    <table className="nb-tbl">
+                        <tbody>
+                            <tr><th>Machine Type</th><td>GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone})</td></tr>
+                            <tr><th>CPU / Memory</th><td>{BENCH_ENV.cpu} ({BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</td></tr>
+                            <tr><th>OS / Kernel</th><td>{BENCH_ENV.os} | Linux {BENCH_ENV.kernel}</td></tr>
+                            <tr><th>up Compiler</th><td>{BENCH_ENV.versions.up} (commit <code>{BENCH_ENV.upCommit}</code>)</td></tr>
+                            <tr><th>Peer Toolchains</th><td>{BENCH_ENV.versions.rust} | {BENCH_ENV.versions.python} | {BENCH_ENV.versions.matplotlib} | {BENCH_ENV.versions.seaborn} | {BENCH_ENV.versions.plotly}</td></tr>
+                            <tr><th>Run Metadata</th><td>UTC {BENCH_ENV.timestampUtc} | Workflow Run <code>#{BENCH_ENV.runId}</code> | Target <code>up.plot@{BENCH_ENV.targetCommit}</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
             <div className="guide-block" style={{ marginBottom: 0 }}>

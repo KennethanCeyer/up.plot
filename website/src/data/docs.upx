@@ -114,7 +114,7 @@ func main() {
         group: "Chart Families",
         title: "Custom Marks & Subplots",
         subtitle: "Normalized [0, 1] primitives and multi-panel dashboards",
-        description: "Author custom visualizations with `addCustomRect`/`Circle`/`Line`/`Path`/`Text` and compose multi-panel layouts with `subplots(rows, cols, w, h)`.",
+        description: "Author custom visualizations with `addCustomRect`, `Circle`, `Line`, `Path`, and `Text` and compose multi-panel layouts with `subplots(rows, cols, w, h)`.",
         sections: [
             {
                 id: "normalized-marks",

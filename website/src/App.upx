@@ -339,20 +339,22 @@ export func App({ initialPath = "/" }) {
                             <HeadingAnchor id="palettes-colormaps" as="h2">1. Design-System Palettes and Colormaps</HeadingAnchor>
                             <p className="sec-sub">Built natively on wrapup v0.2.4 tokens with WCAG automatic text contrast.</p>
                             <img className="guide-img" src={`/assets/custom_palettes_${suffix}.svg`} alt="Design-system color palettes and colormaps" />
-                            <table className="nb-tbl">
-                                <thead><tr><th>Theme Function</th><th>Canvas</th><th>Primary Ink</th><th>Gain / Loss</th><th>Character</th></tr></thead>
-                                <tbody>
-                                    {THEME_ROWS.map((r) => (
-                                        <tr key={r.fn}>
-                                            <td><code>{r.fn}</code></td>
-                                            <td>{r.bg}</td>
-                                            <td>{r.fg}</td>
-                                            <td>{r.gain}</td>
-                                            <td>{r.style}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            <div className="table-scroll">
+                                <table className="nb-tbl">
+                                    <thead><tr><th>Theme Function</th><th>Canvas</th><th>Primary Ink</th><th>Gain / Loss</th><th>Character</th></tr></thead>
+                                    <tbody>
+                                        {THEME_ROWS.map((r) => (
+                                            <tr key={r.fn}>
+                                                <td><code>{r.fn}</code></td>
+                                                <td>{r.bg}</td>
+                                                <td>{r.fg}</td>
+                                                <td>{r.gain}</td>
+                                                <td>{r.style}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
 
                         <div className="guide-block">
@@ -374,18 +376,20 @@ export func App({ initialPath = "/" }) {
                             <p className="sec-sub">Author custom domain visualizations in normalized [0, 1] plot space so resizing scales every mark automatically.</p>
                             <img className="guide-img" src={`/assets/custom_bullet_${suffix}.webp`} alt="Custom KPI bullet chart recipe" />
                             <CodeBlock code={CUSTOM_BULLET_CODE} title="bullet_chart.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
-                            <table className="nb-tbl">
-                                <thead><tr><th>Primitive</th><th>Coordinates</th><th>Common Uses</th></tr></thead>
-                                <tbody>
-                                    {MARK_ROWS.map((r) => (
-                                        <tr key={r.method}>
-                                            <td><code>{r.method}</code></td>
-                                            <td>{r.space}</td>
-                                            <td>{r.desc}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
+                            <div className="table-scroll">
+                                <table className="nb-tbl">
+                                    <thead><tr><th>Primitive</th><th>Coordinates</th><th>Common Uses</th></tr></thead>
+                                    <tbody>
+                                        {MARK_ROWS.map((r) => (
+                                            <tr key={r.method}>
+                                                <td><code>{r.method}</code></td>
+                                                <td>{r.space}</td>
+                                                <td>{r.desc}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
 
                         <div className="guide-block" style={{ marginBottom: 0 }}>

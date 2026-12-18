@@ -39,7 +39,7 @@ export const BENCH_SUITES = [
     {
         "id": "scatter_25k_svg",
         "label": "25k Scatter SVG",
-        "title": "25,000-Point Scatter Plot -> SVG (820x460, lower is better)",
+        "title": "25,000 Point Scatter Plot -> SVG (820x460, lower is better)",
         "unit": "ms",
         "lowerIsBetter": true,
         "note": "1.01 ms in up.plot (-O3) emitting all 25,000 circles: 10.5x faster than Rust plotters, 245x faster than Matplotlib, 264x faster than Seaborn, and 2,600x faster than Plotly + Kaleido.",
@@ -54,7 +54,7 @@ export const BENCH_SUITES = [
     {
         "id": "line_100k_svg",
         "label": "100k Line SVG",
-        "title": "100,000-Point Time-Series Line -> SVG (820x460, lower is better)",
+        "title": "100,000 Point Time-Series Line -> SVG (820x460, lower is better)",
         "unit": "ms",
         "lowerIsBetter": true,
         "note": "3.07 ms rendering all 100,000 unsimplified vertices (800 KB SVG): 2.67x faster than Rust plotters, 12.4x faster than Matplotlib, 25.3x faster than Seaborn, and 541x faster than Plotly + Kaleido.",
@@ -69,7 +69,7 @@ export const BENCH_SUITES = [
     {
         "id": "bar_multi_svg",
         "label": "Multi-Bar SVG",
-        "title": "12-Category x 4-Series Grouped Bar -> SVG (820x460, lower is better)",
+        "title": "12 Category x 4 Series Grouped Bar -> SVG (820x460, lower is better)",
         "unit": "ms",
         "lowerIsBetter": true,
         "note": "0.029 ms (29 us) in up.plot (-O3): 5.1x faster than Rust plotters, 2,761x faster than Matplotlib, 4,271x faster than Seaborn, and 52,502x faster than Plotly + Kaleido.",
@@ -114,7 +114,7 @@ export const BENCH_SUITES = [
     {
         "id": "line_10k_png",
         "label": "10k Line PNG",
-        "title": "10,000-Point Line Chart -> PNG Raster (820x460, lower is better)",
+        "title": "10,000 Point Line Chart -> PNG Raster (820x460, lower is better)",
         "unit": "ms",
         "lowerIsBetter": true,
         "note": "2.14 ms pure-up lossless PLTE PNG (14.1 KB, zero C deps, IHDR 820x460 verified): 1.09x faster than Rust plotters (118.7 KB), 24.6x faster than Matplotlib Agg PNG, and 711x faster than Plotly + Kaleido.",
@@ -129,7 +129,7 @@ export const BENCH_SUITES = [
     {
         "id": "scatter_10k_png",
         "label": "10k Scatter PNG",
-        "title": "10,000-Point Scatter Plot -> PNG Raster (820x460, lower is better)",
+        "title": "10,000 Point Scatter Plot -> PNG Raster (820x460, lower is better)",
         "unit": "ms",
         "lowerIsBetter": true,
         "note": "2.80 ms pure-up lossless PLTE PNG with pre-stamped circle sprites (34.9 KB): 2.65x faster than Rust plotters (294.5 KB), 19.7x faster than Matplotlib Agg, 24.7x faster than Seaborn, and 705x faster than Plotly + Kaleido.",

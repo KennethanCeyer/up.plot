@@ -587,7 +587,7 @@ func renderFigureToSvg(fig) {
         const pad = (dMax - dMin) * 0.15
         const tks = niceTicks(dMin < 0 ? dMin - pad : 0, dMax > 0 ? dMax + pad : 0, 5)
         const meanD = net / Math.max(1, n)
-        const sumTxt = `Net ${net > 0 ? "+" : ""}${fmtTick(net)} · Mean ${meanD > 0 ? "+" : ""}${fmtTick(meanD)}`
+        const sumTxt = `Net ${net > 0 ? "+" : ""}${fmtTick(net)}, Mean ${meanD > 0 ? "+" : ""}${fmtTick(meanD)}`
         const sw = sumTxt.length * 6.3 + 18
         body = body + `<rect x="${(W - 28 - sw).toFixed(1)}" y="20" width="${sw.toFixed(1)}" height="22" rx="5" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />`
         body = body + `<text x="${(W - 28 - sw * 0.5).toFixed(1)}" y="34.5" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(sumTxt)}</text>\n`

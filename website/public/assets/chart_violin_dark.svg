@@ -16,7 +16,7 @@
 <text x="58.0" y="82.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">15</text>
 <line x1="68.0" y1="78.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
 <line x1="68.0" y1="404.0" x2="788.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<text x="188.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">up native</text>
+<text x="188.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">up</text>
 <text x="428.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">WASM</text>
 <text x="668.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Interpreted</text>
 <g data-series-group="0">

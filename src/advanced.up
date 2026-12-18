@@ -925,7 +925,7 @@ func renderSvgWorldMap(fig: Figure, sb: StrBuf) {
             t = (v - vMin) / (vMax - vMin)
             fill = colormapColor(fig.colormap, t, th.isDark())
             valStr = plotFormatTick(v)
-            lbl = cname + " · " + reg
+            lbl = cname + ", " + reg
         }
         sb.append("<path class=\"up-mark up-map-region\" data-region=\"" + str(rIdx) + "\" data-iso=\"" + iso + "\" data-series=\"World Map\" data-label=\"" + advEscape(lbl) + "\" data-value=\"" + advEscape(valStr) + "\" d=\"" + cpaths[i] + "\" fill=\"" + fill + "\" stroke=\"" + th.bg + "\" stroke-width=\"0.45\" stroke-linejoin=\"round\"><title>" + advEscape(lbl + ": " + valStr) + "</title></path>\n")
     }
@@ -1017,7 +1017,7 @@ func renderSvgWorldMap(fig: Figure, sb: StrBuf) {
 
     # Flat 5-step discrete legend swatches + projection tag (zero gradients)
     sb.append("<g class=\"up-map-legend\">\n")
-    sb.append("<text x=\"58\" y=\"430\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\">Robinson Projection · Natural Earth 50m (174 Countries)</text>\n")
+    sb.append("<text x=\"58\" y=\"430\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\">Robinson Projection, Natural Earth 50m (174 Countries)</text>\n")
     sb.append("<text x=\"544\" y=\"430\" text-anchor=\"end\" fill=\"" + th.muted + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\">" + advEscape(plotFormatTick(vMin)) + "</text>\n")
     for st in range(5) {
         ft = float(st) / 4.0
@@ -1255,7 +1255,7 @@ func renderSvgTable(fig: Figure, sb: StrBuf) {
             cell = ""
             if idx < len(s.tableCells) { cell = s.tableCells[idx] }
             if c == 0 && len(cell) > 0 { rowTitle = cell }
-            if c > 0 { rowSummary.append(" · ") }
+            if c > 0 { rowSummary.append(", ") }
             rowSummary.append(cell)
         }
         sb.append("<g class=\"up-mark up-table-row\" data-row=\"" + str(r) + "\" data-series=\"Table\" data-label=\"" + advEscape(rowTitle) + "\" data-value=\"" + advEscape(rowSummary.str()) + "\">\n")
@@ -1596,7 +1596,7 @@ func renderSvgDiff(fig: Figure, sb: StrBuf) {
     if netSum > 0.0 { netPrefix = "+" }
     meanPrefix = ""
     if meanD > 0.0 { meanPrefix = "+" }
-    sumText = "Net " + netPrefix + plotFormatTick(netSum) + " · Mean " + meanPrefix + plotFormatTick(meanD)
+    sumText = "Net " + netPrefix + plotFormatTick(netSum) + ", Mean " + meanPrefix + plotFormatTick(meanD)
     sumW = float(len(sumText)) * 6.3 + 18.0
     sumX = float(fig.width) - 28.0 - sumW
     sb.append("<rect x=\"" + advNum(sumX) + "\" y=\"20\" width=\"" + advNum(sumW) + "\" height=\"22\" rx=\"5\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\" />\n")

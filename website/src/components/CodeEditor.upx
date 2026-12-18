@@ -78,7 +78,7 @@ export func CodeEditor({ value, onChange, onRun, title, dirty, onReset, onCopy, 
             </div>
             <div className="pg-editor-foot">
                 <span className="tnum">Ln {caret.line}, Col {caret.col}</span>
-                <span className="pg-editor-hints">Tab indent · Ctrl+Enter run</span>
+                <span className="pg-editor-hints">Tab indent, Ctrl+Enter run</span>
             </div>
         </div>
         <button type="button" className="pg-run-bar" onClick={onRun}>

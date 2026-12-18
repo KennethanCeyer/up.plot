@@ -30,7 +30,7 @@
 </g>
 <g class="up-legend-item" data-series-idx="0" style="cursor:pointer">
 <rect x="631.4" y="95.0" width="10" height="10" rx="2.5" fill="#101216" />
-<text x="647.4" y="104.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Native up</text>
+<text x="647.4" y="104.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">up</text>
 </g>
 <g data-series-group="1" data-cx="360.8" data-cy="257.6">
 <polygon class="up-mark up-radar-poly" data-series="Baseline" points="360.8,152.8 433.9,215.4 426.3,295.4 360.8,391.5 265.0,312.9 247.4,192.1" fill="#8c94a3" fill-opacity="0.05" stroke="#8c94a3" stroke-width="1.7" stroke-linejoin="round" stroke-dasharray="5 4" />

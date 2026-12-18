@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  Native data visualization for <a href="https://uplang.dev">up</a> — 26 chart & table geometries, min/max/mean/trend statistical guides, vertical/horizontal orientation options, diverging diff charts, interactive <code>show()</code> & web/<code>upnote</code> embeds, and <code>wrapup</code> Light/Dark themes.
+  Data visualization for <a href="https://uplang.dev">up</a> with 26 chart and table geometries, min/max/mean/trend statistical guides, vertical/horizontal orientation options, diverging diff charts, interactive <code>show()</code> & web/<code>upnote</code> embeds, and <code>wrapup</code> Light/Dark themes.
 </p>
 
 <p align="center">
@@ -69,7 +69,7 @@ Design charts visually with live preview and real-time `up.plot` code at **[plot
 
 ## Chart Showcase
 
-Every preview below is an animated WebP rendered directly from native `up.plot` SVG output in Dark and Light themes. See [docs/GUIDE.md](./docs/GUIDE.md) for copy-paste runnable snippets and parameter explanations for every chart.
+Every preview below is an animated WebP rendered directly from `up.plot` SVG output in Dark and Light themes. See [docs/GUIDE.md](./docs/GUIDE.md) for copy-paste runnable snippets and parameter explanations for every chart.
 
 | Scatter + Stat Guides & Trendline (`setStatGuides` + `setTrendline`) | Diverging Diff Chart (`addDiff` + `setHorizontal`) |
 | :---: | :---: |
@@ -113,7 +113,7 @@ Every preview below is an animated WebP rendered directly from native `up.plot` 
 > [!NOTE]
 > **Benchmarking environment:** Collected on an isolated, fixed-spec **GCP `n2-standard-8` (Intel Ice Lake Xeon @ 2.60 GHz, 8 vCPU, 31.3 GiB RAM, Ubuntu 24.04 LTS)** provisioned solely for benchmarking and torn down afterward. Linux page caches (`sync && echo 3 > /proc/sys/vm/drop_caches`) are cleared before runs; every workload measures 1 warmup + median of 5 runs with verified SVG/PNG outputs (`all_valid = true`). Full harness, raw JSON baselines, and [CI Run #50088493800](https://github.com/KennethanCeyer/up/actions/runs/50088493800) live in [benchmarks/](./benchmarks/).
 >
-> **Empirical validation posture:** Performance numbers reflect these specific isolated workloads and toolchains; we encourage running the reproducible harness on your own chart densities and reporting edge cases via [issues](https://github.com/KennethanCeyer/up.plot/issues).
+> Performance numbers reflect these specific workloads and toolchains; run the harness on your own chart densities and report edge cases via [issues](https://github.com/KennethanCeyer/up.plot/issues).
 
 Toolchains compared: **`up.plot`** (`up 0.3.0`, LLVM 18 `-O3`), **Rust `plotters 0.3.7`** (`rustc 1.100.1 --release`), **Matplotlib `3.11.2`**, **Seaborn `0.13.2`**, and **Plotly `7.2.0` + Kaleido**.
 
@@ -124,17 +124,17 @@ Toolchains compared: **`up.plot`** (`up 0.3.0`, LLVM 18 `-O3`), **Rust `plotters
 ![PNG Raster Export, Cold Start, and Peak Memory (RSS)](./docs/assets/bench_png_rss_light.svg#gh-light-mode-only)
 
 <details>
-<summary>Full 9-workload latency & RSS table and GCP reproduction command</summary>
+<summary>Full 9 workload latency and RSS table and GCP reproduction command</summary>
 
 | Workload (Lower is better) | `up.plot` (`-O3`) | Rust `plotters` | Matplotlib `3.11` | Seaborn `0.13` | Plotly + Kaleido |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **100k-Point Line (SVG)** | **3.07 ms** | 8.20 ms | 37.89 ms | 77.50 ms | 1,657.23 ms |
-| **25k-Point Scatter (SVG)** | **1.01 ms** | 10.59 ms | 246.90 ms | 266.85 ms | 2,623.70 ms |
+| **100k Point Line (SVG)** | **3.07 ms** | 8.20 ms | 37.89 ms | 77.50 ms | 1,657.23 ms |
+| **25k Point Scatter (SVG)** | **1.01 ms** | 10.59 ms | 246.90 ms | 266.85 ms | 2,623.70 ms |
 | **Multi-Series Bar 12×4 (SVG)** | **0.03 ms** | 0.15 ms | 80.06 ms | 123.85 ms | 1,522.57 ms |
 | **20×20 Heatmap (SVG)** | **0.12 ms** | 0.26 ms | 72.13 ms | 194.22 ms | 1,508.25 ms |
 | **2×2 Subplots Dashboard (SVG)** | **0.68 ms** | 1.55 ms | 152.56 ms | 319.19 ms | 1,656.18 ms |
-| **10k-Point Line (PNG 820×460)** | **2.14 ms** | 2.34 ms | 52.63 ms | 66.47 ms | 1,521.60 ms |
-| **10k-Point Scatter (PNG 820×460)** | **2.80 ms** | 7.42 ms | 55.25 ms | 69.11 ms | 1,973.02 ms |
+| **10k Point Line (PNG 820×460)** | **2.14 ms** | 2.34 ms | 52.63 ms | 66.47 ms | 1,521.60 ms |
+| **10k Point Scatter (PNG 820×460)** | **2.80 ms** | 7.42 ms | 55.25 ms | 69.11 ms | 1,973.02 ms |
 | **Cold Start (Spawn → 1k SVG)** | **1.11 ms** | 10.33 ms | 513.47 ms | 813.53 ms | 1,779.85 ms |
 | **Peak Process RSS (Suite)** | **11.5 MB** | 13.5 MB | 107.6 MB | 217.8 MB | 193.1 MB |
 

@@ -436,7 +436,7 @@ func renderEmbed(fig: Figure) -> str {
       var sName = target.getAttribute('data-series') || '';
       var lbl = target.getAttribute('data-label') || '';
       var val = target.getAttribute('data-value') || '';
-      placeTip(ev, (sName ? sName + ' · ' : '') + (lbl ? lbl + ': ' : '') + val);
+      placeTip(ev, (sName ? sName + ', ' : '') + (lbl ? lbl + ': ' : '') + val);
       return;
     }
     var plotBox = svg.querySelector('.up-plot-area');
@@ -451,7 +451,7 @@ func renderEmbed(fig: Figure) -> str {
         var idx = Math.min(s0.ys.length - 1, Math.max(0, Math.round(frac * (s0.ys.length - 1))));
         var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
         var parts = data.map(function(s){ return (s.label || 'series') + ': ' + (idx < s.ys.length ? s.ys[idx] : ''); });
-        placeTip(ev, 'x=' + xv + '  |  ' + parts.join('  ·  '));
+        placeTip(ev, 'x=' + xv + '  |  ' + parts.join(', '));
         return;
       }
     }

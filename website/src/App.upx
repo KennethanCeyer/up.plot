@@ -56,8 +56,8 @@ const HIGHLIGHTS = [
         "desc": "Zero-dependency interactive embeds with vector viewBox zoom/pan, hover tooltips across all 25 types, crosshair readout, legend series toggles, animation replay, upnote MIME embeds, and upterm OSC 7770."
     },
     {
-        "title": "Native Speed, 0-Byte Leaks",
-        "desc": "Compiled via LLVM 18 with pure-up SVG/PNG export, zero C dependencies, verified 0-byte memory leaks, 98.6% test coverage, and 100% docstring coverage."
+        "title": "Compiled Speed, 0 Byte Leaks",
+        "desc": "Compiled via LLVM 18 with SVG/PNG export, no C dependencies, 0 byte memory leaks, 98.6% test coverage, and 100% docstring coverage."
     }
 ]
 
@@ -149,7 +149,7 @@ const ASSETS = [
     { "title": "Dual-Axis Smooth Area Combo", "call": "addArea + addRightLine", "base": "chart_line", "demo": "combo", "edit": "line" },
     { "title": "Natural Earth 50m World Map", "call": "addWorldMap(codes, values)", "base": "chart_world", "demo": "world", "edit": "world" },
     { "title": "Executive Conversion Funnel", "call": "addFunnel(stages, values)", "base": "chart_funnel", "demo": "funnel", "edit": "funnel" },
-    { "title": "Styled Native Data Table", "call": "addTable(headers, rows)", "base": "chart_table", "demo": "table", "edit": "table" },
+    { "title": "Styled Data Table", "call": "addTable(headers, rows)", "base": "chart_table", "demo": "table", "edit": "table" },
     { "title": "Grouped Multi-Series Bar", "call": "addBar(label, cats, vals)", "base": "chart_bar", "demo": "bar", "edit": "bar" },
     { "title": "Diverging Correlation Heatmap", "call": "addHeatmap(rows, cols, mat)", "base": "chart_heatmap", "demo": "heatmap", "edit": "world" },
     { "title": "Equity Stock OHLC & Volume", "call": "addStock(sym, o, h, l, c, v)", "base": "chart_candle", "demo": "stock", "edit": "line" },
@@ -195,7 +195,7 @@ export func getRouteMeta(route) {
     if p === "/benchmarks" {
         return { path: "/benchmarks", title: "GCP n2-standard-8 Benchmarks | up.plot", description: "Fair head-to-head plotting benchmarks comparing up.plot (-O3) against Rust plotters, Matplotlib, Seaborn, and Plotly + Kaleido on GCP n2-standard-8." }
     }
-    return { path: "/", title: "up.plot | Native Data Visualization for up", description: "Native data visualization for up with 25 chart & table geometries, wrapup design-system themes, interactive embeds, and pure-up PNG." }
+    return { path: "/", title: "up.plot | Data Visualization for up", description: "Data visualization for up with 25 chart & table geometries, wrapup design-system themes, interactive embeds, and pure-up PNG." }
 }
 
 export func App({ initialPath = "/" }) {
@@ -428,7 +428,7 @@ export func App({ initialPath = "/" }) {
 
                         <section className="sec">
                             <h2>Capabilities</h2>
-                            <p className="sec-sub">Compiled natively with LLVM 18, verified with 0-byte memory leaks, 98.6% line coverage, and 100% docstring coverage.</p>
+                            <p className="sec-sub">Compiled with LLVM 18, verified with 0 byte memory leaks, 98.6% line coverage, and 100% docstring coverage.</p>
                             <div className="grid-2">
                                 {HIGHLIGHTS.map((h) => (
                                     <div className="card" key={h.title}>
@@ -465,7 +465,7 @@ export func App({ initialPath = "/" }) {
             </main>
             <SiteFooter
                 brandName="up.plot"
-                metaText="Apache-2.0. Native data visualization for up."
+                metaText="Apache-2.0. Data visualization for up."
                 links={[
                     { label: "Docs", href: "/docs" },
                     { label: "Chart Editor", href: "/editor" },

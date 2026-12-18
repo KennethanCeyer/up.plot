@@ -50,7 +50,7 @@ export func BenchmarkChart() {
                     <div>
                         <h3 className="bench-title">{suite.title}</h3>
                         <p className="bench-sub">
-                            Lower is better ({suite.unit}) · Isolated GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.vcpus} vCPU)
+                            Lower is better ({suite.unit}), Isolated GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.vcpus} vCPU)
                         </p>
                     </div>
                     <div className="bench-actions">
@@ -93,7 +93,7 @@ export func BenchmarkChart() {
                 {showEnv && (
                     <div className="bench-env-box">
                         <div>Hardware: GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone}, {BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</div>
-                        <div>CPU / OS: {BENCH_ENV.cpu} · {BENCH_ENV.os} · Linux {BENCH_ENV.kernel}</div>
+                        <div>CPU / OS: {BENCH_ENV.cpu}, {BENCH_ENV.os}, Linux {BENCH_ENV.kernel}</div>
                         <div>Toolchains: {BENCH_ENV.versions.up}; {BENCH_ENV.versions.rust}; {BENCH_ENV.versions.matplotlib}; {BENCH_ENV.versions.seaborn}; {BENCH_ENV.versions.plotly}</div>
                         <div>Methodology: {BENCH_ENV.methodology}</div>
                     </div>

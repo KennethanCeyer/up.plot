@@ -2,8 +2,8 @@
 
 export const REFERENCE_STATS = {
     "moduleCount": 9,
-    "totalSymbols": 241,
-    "documentedSymbols": 241,
+    "totalSymbols": 246,
+    "documentedSymbols": 246,
     "coveragePct": 100
 }
 
@@ -34,7 +34,7 @@ export const REFERENCE_MODULES = [
         "file": "src/raster.up",
         "title": "Raster Canvas, PNG, Kitty & Braille",
         "summary": "Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots.",
-        "count": 22
+        "count": 23
     },
     {
         "id": "chart",
@@ -62,7 +62,7 @@ export const REFERENCE_MODULES = [
         "file": "src/svg.up",
         "title": "Vector SVG Renderer",
         "summary": "Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations.",
-        "count": 13
+        "count": 17
     },
     {
         "id": "export",
@@ -1879,11 +1879,31 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "raster-encodeosc1337image",
+        "module": "raster",
+        "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
+        "file": "src/raster.up",
+        "line": 582,
+        "kind": "func",
+        "name": "encodeOsc1337Image",
+        "signature": "func encodeOsc1337Image(pngBytes: Bytes) -> str",
+        "summary": "Encode PNG bytes using the iTerm2 / WezTerm OSC 1337 inline image protocol.",
+        "params": [
+            {
+                "name": "pngBytes",
+                "desc": "Valid PNG binary payload."
+            }
+        ],
+        "returns": "OSC 1337 terminal escape sequence carrying the base64-encoded PNG.",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "raster-renderbrailleplot",
         "module": "raster",
         "moduleTitle": "Raster Canvas, PNG, Kitty & Braille",
         "file": "src/raster.up",
-        "line": 585,
+        "line": 600,
         "kind": "func",
         "name": "renderBraillePlot",
         "signature": "func renderBraillePlot(xs: List<float>, ys: List<float>, cols: int, rows: int) -> str",
@@ -5722,11 +5742,99 @@ export const REFERENCE_ITEMS = [
         "fields": []
     },
     {
+        "id": "svg-svgtruncatelabel",
+        "module": "svg",
+        "moduleTitle": "Vector SVG Renderer",
+        "file": "src/svg.up",
+        "line": 42,
+        "kind": "func",
+        "name": "svgTruncateLabel",
+        "signature": "func svgTruncateLabel(s: str, maxChars: int) -> str",
+        "summary": "Truncate an axis or legend label cleanly with an ellipsis when it exceeds maxChars bytes.",
+        "params": [
+            {
+                "name": "s",
+                "desc": "Raw label string."
+            },
+            {
+                "name": "maxChars",
+                "desc": "Maximum output length (minimum 4)."
+            }
+        ],
+        "returns": "Original string or safely UTF-8 truncated string ending with \"...\".",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "svg-figurehasdata",
+        "module": "svg",
+        "moduleTitle": "Vector SVG Renderer",
+        "file": "src/svg.up",
+        "line": 63,
+        "kind": "func",
+        "name": "figureHasData",
+        "signature": "func figureHasData(fig: Figure) -> bool",
+        "summary": "Return true if a Figure has at least one plottable datum, box summary, or custom mark.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Configured Figure instance."
+            }
+        ],
+        "returns": "True when the figure contains renderable data or custom marks.",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "svg-svgbuildaccessibledesc",
+        "module": "svg",
+        "moduleTitle": "Vector SVG Renderer",
+        "file": "src/svg.up",
+        "line": 79,
+        "kind": "func",
+        "name": "svgBuildAccessibleDesc",
+        "signature": "func svgBuildAccessibleDesc(fig: Figure) -> str",
+        "summary": "Build a descriptive screen-reader summary string for an SVG <desc> element.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Configured Figure instance."
+            }
+        ],
+        "returns": "Human-readable chart description for assistive technologies.",
+        "example": "",
+        "fields": []
+    },
+    {
+        "id": "svg-rendersvgemptystate",
+        "module": "svg",
+        "moduleTitle": "Vector SVG Renderer",
+        "file": "src/svg.up",
+        "line": 116,
+        "kind": "func",
+        "name": "renderSvgEmptyState",
+        "signature": "func renderSvgEmptyState(fig: Figure, sb: StrBuf) -> nil",
+        "summary": "Render a clean flat empty-chart placeholder when a Figure has zero data points.",
+        "params": [
+            {
+                "name": "fig",
+                "desc": "Empty Figure instance."
+            },
+            {
+                "name": "sb",
+                "desc": "Output string buffer."
+            }
+        ],
+        "returns": "",
+        "example": "",
+        "fields": []
+    },
+    {
         "id": "svg-svgnum",
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 40,
+        "line": 137,
         "kind": "func",
         "name": "svgNum",
         "signature": "func svgNum(v: float) -> str",
@@ -5746,7 +5854,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 50,
+        "line": 147,
         "kind": "func",
         "name": "svgAppendInt",
         "signature": "func svgAppendInt(sb: StrBuf, v: int) -> nil",
@@ -5770,7 +5878,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 102,
+        "line": 199,
         "kind": "func",
         "name": "svgAppendNum",
         "signature": "func svgAppendNum(sb: StrBuf, v: float) -> nil",
@@ -5794,7 +5902,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 134,
+        "line": 231,
         "kind": "func",
         "name": "svgAppendNum2",
         "signature": "func svgAppendNum2(sb: StrBuf, v: float) -> nil",
@@ -5818,7 +5926,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 162,
+        "line": 259,
         "kind": "func",
         "name": "svgAppendTick",
         "signature": "func svgAppendTick(sb: StrBuf, v: float) -> nil",
@@ -5842,7 +5950,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 209,
+        "line": 306,
         "kind": "func",
         "name": "svgBuildCurvePath",
         "signature": "func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str",
@@ -5870,7 +5978,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 264,
+        "line": 361,
         "kind": "func",
         "name": "renderSvgHeatmap",
         "signature": "func renderSvgHeatmap(fig: Figure, sb: StrBuf) -> nil",
@@ -5894,7 +6002,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 475,
+        "line": 572,
         "kind": "func",
         "name": "renderSvgPie",
         "signature": "func renderSvgPie(fig: Figure, sb: StrBuf) -> nil",
@@ -5918,7 +6026,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 537,
+        "line": 634,
         "kind": "func",
         "name": "renderSvgHBar",
         "signature": "func renderSvgHBar(fig: Figure, sb: StrBuf) -> nil",
@@ -5942,7 +6050,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 640,
+        "line": 743,
         "kind": "func",
         "name": "renderSvgInto",
         "signature": "func renderSvgInto(fig: Figure, sb: StrBuf) -> nil",
@@ -5966,7 +6074,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 1729,
+        "line": 2018,
         "kind": "func",
         "name": "renderSvg",
         "signature": "func renderSvg(fig: Figure) -> str",
@@ -5986,7 +6094,7 @@ export const REFERENCE_ITEMS = [
         "module": "svg",
         "moduleTitle": "Vector SVG Renderer",
         "file": "src/svg.up",
-        "line": 1739,
+        "line": 2028,
         "kind": "func",
         "name": "renderSubplotsSvg",
         "signature": "func renderSubplotsSvg(sp: Subplots) -> str",
@@ -6290,7 +6398,7 @@ export const REFERENCE_ITEMS = [
         "kind": "func",
         "name": "renderTerminal",
         "signature": "func renderTerminal(fig: Figure, mode: str) -> str",
-        "summary": "Render a Figure for inline terminal display: upterm OSC 7770 rich view, Kitty Graphics PNG, or Unicode Braille fallback.",
+        "summary": "Render a Figure for inline terminal display: upterm OSC 7770 rich view, OSC 1337 iTerm2 inline PNG, Kitty Graphics PNG, or Unicode Braille fallback.",
         "params": [
             {
                 "name": "fig",
@@ -6298,7 +6406,7 @@ export const REFERENCE_ITEMS = [
             },
             {
                 "name": "mode",
-                "desc": "Terminal mode: \"auto\", \"upterm\", \"kitty\", or \"braille\"."
+                "desc": "Terminal mode: \"auto\", \"upterm\", \"osc1337\", \"iterm2\", \"kitty\", or \"braille\"."
             }
         ],
         "returns": "Terminal-ready string (escape sequence or Braille art).",
@@ -6310,7 +6418,7 @@ export const REFERENCE_ITEMS = [
         "module": "export",
         "moduleTitle": "Exporters & Interactive Embeds",
         "file": "src/export.up",
-        "line": 603,
+        "line": 609,
         "kind": "func",
         "name": "show",
         "signature": "func show(fig: Figure) -> str",

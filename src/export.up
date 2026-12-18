@@ -6,7 +6,7 @@ import os
 import path
 import bytes
 import { hexToRgba } from theme
-import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot } from raster
+import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, encodeOsc1337Image, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot } from raster
 import { Figure, KIND_AREA, KIND_BAR, KIND_BUBBLE, KIND_DIFF, KIND_HBAR, KIND_HIST, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, ORIENT_HORIZONTAL, ORIENT_VERTICAL, Subplots } from chart
 import { renderSubplotsSvg, renderSvg, svgEscape } from svg
 
@@ -562,14 +562,17 @@ func encodeUptermRichPlot(fig: Figure) -> str {
     return "\u001b]7770;" + toUpnotePlotJson(fig) + "\u0007"
 }
 
-## Render a Figure for inline terminal display: upterm OSC 7770 rich view, Kitty Graphics PNG, or Unicode Braille fallback.
+## Render a Figure for inline terminal display: upterm OSC 7770 rich view, OSC 1337 iTerm2 inline PNG, Kitty Graphics PNG, or Unicode Braille fallback.
 ##
 ## @param fig Figure to render.
-## @param mode Terminal mode: "auto", "upterm", "kitty", or "braille".
+## @param mode Terminal mode: "auto", "upterm", "osc1337", "iterm2", "kitty", or "braille".
 ## @return Terminal-ready string (escape sequence or Braille art).
 func renderTerminal(fig: Figure, mode: str) -> str {
     if mode == "upterm" {
         return encodeUptermRichPlot(fig)
+    }
+    if mode == "osc1337" || mode == "iterm2" {
+        return encodeOsc1337Image(renderPng(fig))
     }
     useKitty = mode == "kitty"
     if mode == "auto" {
@@ -577,6 +580,9 @@ func renderTerminal(fig: Figure, mode: str) -> str {
         termName = os.env("TERM")
         if termProg == "upterm" {
             return encodeUptermRichPlot(fig)
+        }
+        if termProg == "iTerm.app" {
+            return encodeOsc1337Image(renderPng(fig))
         }
         if termProg == "WezTerm" || termName.contains("kitty") {
             useKitty = true

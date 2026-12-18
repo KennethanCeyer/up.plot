@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CodeBlock } from './CodeBlock.upx'
 import { runUpPlotCode } from '../lib/plotRunner.upx'
 import { WORLD_GLOBE_D, WORLD_MERIDIANS, WORLD_PARALLELS, WORLD_REGIONS, WORLD_COUNTRIES } from '../data/worldGeo.upx'
@@ -251,6 +251,7 @@ func buildSmoothPath(pts, smooth) {
 export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }) {
     const [chartKind, setChartKind] = useState(initialChart)
     const [paletteKey, setPaletteKey] = useState("wrapup")
+    const [previewThemeOverride, setPreviewThemeOverride] = useState(null)
     const [smooth, setSmooth] = useState(true)
     const [orientHoriz, setOrientHoriz] = useState(false)
     const [showStats, setShowStats] = useState(true)
@@ -259,14 +260,161 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
     const [barVis, setBarVis] = useState({ core: true, edge: true, batch: true })
     const [sortCol, setSortCol] = useState("req")
     const [sortDesc, setSortDesc] = useState(true)
-    const [hoverInfo, setHoverInfo] = useState("Hover or tap any mark, bar, row, or continent to inspect exact values")
+    const [hoverInfo, setHoverInfo] = useState("Hover, tap, or press Tab to inspect any mark, bar, row, or region")
     const [hoverIdx, setHoverIdx] = useState(-1)
+    const [tooltip, setTooltip] = useState(null)
     const [animKey, setAnimKey] = useState(0)
-    const [copied, setCopied] = useState(false)
+    const canvasRef = useRef(null)
 
-    const isDark = theme !== "light"
+    useEffect(() => {
+        setPreviewThemeOverride(null)
+    }, [theme])
+
+    const effectiveTheme = previewThemeOverride || (theme === "light" ? "light" : "dark")
+    const isDark = effectiveTheme !== "light"
     const p = PALETTES[isDark ? "dark" : "light"][paletteKey]
     const guide = GUIDE_META[chartKind] || GUIDE_META.combo
+
+    const clearInspect = () => {
+        setHoverIdx(-1)
+        setTooltip(null)
+    }
+
+    const inspectPoint = (title, detail, svgX, svgY, vbW = 820, vbH = 400) => {
+        const msg = detail ? `${title} — ${detail}` : title
+        setHoverInfo(msg)
+        const rawX = (svgX / vbW) * 100
+        const rawY = (svgY / vbH) * 100
+        const align = rawX < 30 ? "left" : (rawX > 70 ? "right" : "center")
+        const clampedX = align === "left"
+            ? Math.max(2, Math.min(45, rawX))
+            : (align === "right" ? Math.max(55, Math.min(98, rawX)) : Math.max(20, Math.min(80, rawX)))
+        const clampedY = Math.max(10, Math.min(86, rawY))
+        setTooltip({
+            title,
+            detail,
+            x: clampedX,
+            y: clampedY,
+            align,
+            below: clampedY < 26
+        })
+    }
+
+    const handleMarkKeyDown = (e, title, detail, svgX, svgY, vbW = 820, vbH = 400) => {
+        if e.key === "Escape" {
+            clearInspect()
+            return
+        }
+        if e.key === "Enter" || e.key === " " {
+            e.preventDefault()
+            inspectPoint(title, detail, svgX, svgY, vbW, vbH)
+        }
+    }
+
+    const getExportSvgMarkup = () => {
+        if canvasRef.current {
+            const svgEl = canvasRef.current.querySelector("svg")
+            if svgEl {
+                const clone = svgEl.cloneNode(true)
+                if !clone.getAttribute("xmlns") {
+                    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg")
+                }
+                const vb = clone.getAttribute("viewBox") || "0 0 820 400"
+                const parts = vb.trim().split(/\s+/).map(Number)
+                const w = parts.length === 4 && parts[2] > 0 ? parts[2] : 820
+                const h = parts.length === 4 && parts[3] > 0 ? parts[3] : 400
+                clone.setAttribute("width", String(w))
+                clone.setAttribute("height", String(h))
+                return { svg: new XMLSerializer().serializeToString(clone), w, h }
+            }
+        }
+        const fallback = runUpPlotCode(snippet, effectiveTheme).svg
+        return { svg: fallback, w: 820, h: 400 }
+    }
+
+    const downloadSvg = () => {
+        if typeof window === "undefined" { return }
+        const { svg } = getExportSvgMarkup()
+        if !svg { return }
+        const fileName = `up_plot_${chartKind}_${effectiveTheme}.svg`
+        const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = fileName
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        setHoverInfo(`Downloaded vector SVG (${fileName})`)
+    }
+
+    const downloadPng = () => {
+        if typeof window === "undefined" { return }
+        const { svg, w, h } = getExportSvgMarkup()
+        if !svg { return }
+        const fileName = `up_plot_${chartKind}_${effectiveTheme}.png`
+        const scale = 2
+        const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" })
+        const url = URL.createObjectURL(blob)
+        const img = new Image()
+        img.onload = () => {
+            try {
+                const canvas = document.createElement("canvas")
+                canvas.width = Math.round(w * scale)
+                canvas.height = Math.round(h * scale)
+                const ctx = canvas.getContext("2d")
+                if ctx {
+                    ctx.fillStyle = p.bg
+                    ctx.fillRect(0, 0, canvas.width, canvas.height)
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+                }
+                canvas.toBlob((pngBlob) => {
+                    URL.revokeObjectURL(url)
+                    if !pngBlob { return }
+                    const pUrl = URL.createObjectURL(pngBlob)
+                    const a = document.createElement("a")
+                    a.href = pUrl
+                    a.download = fileName
+                    document.body.appendChild(a)
+                    a.click()
+                    document.body.removeChild(a)
+                    setTimeout(() => URL.revokeObjectURL(pUrl), 1000)
+                    setHoverInfo(`Downloaded 2x raster PNG (${fileName})`)
+                }, "image/png")
+            } catch (err) {
+                URL.revokeObjectURL(url)
+                setHoverInfo("PNG export unavailable in this browser context")
+            }
+        }
+        img.onerror = () => {
+            URL.revokeObjectURL(url)
+            setHoverInfo("PNG rasterization failed; try SVG export")
+        }
+        img.src = url
+    }
+
+    const handleRunnerInspect = (e) => {
+        const target = e.target && e.target.closest ? e.target.closest(".up-mark") : null
+        if !target {
+            if e.type === "mouseleave" { setTooltip(null) }
+            return
+        }
+        const series = target.getAttribute("data-series") || chartKind
+        const label = target.getAttribute("data-label") || ""
+        const val = target.getAttribute("data-value") || ""
+        const title = label ? `${series}: ${label}` : series
+        const detail = val || ""
+        if canvasRef.current {
+            const box = canvasRef.current.getBoundingClientRect()
+            const rect = target.getBoundingClientRect()
+            const relX = box.width > 0 ? ((rect.left + rect.width * 0.5 - box.left) / box.width) * 820 : 410
+            const relY = box.height > 0 ? ((rect.top + rect.height * 0.35 - box.top) / box.height) * 400 : 180
+            inspectPoint(title, detail, relX, relY, 820, 400)
+        } else {
+            setHoverInfo(detail ? `${title} — ${detail}` : title)
+        }
+    }
 
     const snippet = useMemo(() => {
         const thCall = paletteKey === "mono"
@@ -409,11 +557,15 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
             const iy0 = cy + rIn * Math.sin(a1)
             const ix1 = cx + rIn * Math.cos(a0)
             const iy1 = cy + rIn * Math.sin(a0)
+            const midAng = (a0 + a1) * 0.5
+            const rMid = (rOut + rIn) * 0.5
             ang = a1
             return {
                 ...sl,
                 pct: (frac * 100).toFixed(1) + "%",
                 col: p.series[i % p.series.length],
+                midX: cx + rMid * Math.cos(midAng),
+                midY: cy + rMid * Math.sin(midAng),
                 d: `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rOut} ${rOut} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L ${ix0.toFixed(1)} ${iy0.toFixed(1)} A ${rIn} ${rIn} 0 ${large} 0 ${ix1.toFixed(1)} ${iy1.toFixed(1)} Z`
             }
         })
@@ -430,13 +582,17 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             role="tab"
                             aria-selected={chartKind === t.id}
                             className={chartKind === t.id ? "studio-pill active" : "studio-pill"}
-                            onClick={() => { setChartKind(t.id); setHoverIdx(-1); setHoverInfo("Hover or tap any mark, bar, row, or continent to inspect exact values") }}
+                            onClick={() => {
+                                setChartKind(t.id)
+                                clearInspect()
+                                setHoverInfo(`Rendered ${t.label} (${effectiveTheme} theme) — hover, tap, or press Tab to inspect marks`)
+                            }}
                         >
                             {t.label}
                         </button>
                     ))}
                 </div>
-                <div className="studio-tabs">
+                <div className="studio-tabs" role="toolbar" aria-label="Chart preview options and export">
                     {[
                         { id: "wrapup", label: "Wrapup" },
                         { id: "editorial", label: "Editorial" },
@@ -445,44 +601,86 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         <button
                             key={pk.id}
                             type="button"
+                            aria-pressed={paletteKey === pk.id}
                             className={paletteKey === pk.id ? "studio-pill active" : "studio-pill"}
-                            onClick={() => setPaletteKey(pk.id)}
+                            onClick={() => {
+                                setPaletteKey(pk.id)
+                                setHoverInfo(`Switched palette to ${pk.label} (${effectiveTheme})`)
+                            }}
                         >
                             {pk.label}
                         </button>
                     ))}
+                    <button
+                        type="button"
+                        className="studio-pill"
+                        aria-pressed={!isDark}
+                        aria-label={`Switch chart preview theme (currently ${effectiveTheme})`}
+                        onClick={() => {
+                            const nextTheme = isDark ? "light" : "dark"
+                            setPreviewThemeOverride(nextTheme)
+                            setHoverInfo(`Switched chart preview to ${nextTheme} theme`)
+                        }}
+                    >
+                        {isDark ? "Preview: Dark" : "Preview: Light"}
+                    </button>
                     {chartKind === "combo" ? (
-                        <button type="button" className={smooth ? "studio-pill active" : "studio-pill"} onClick={() => setSmooth(!smooth)}>
+                        <button type="button" aria-pressed={smooth} className={smooth ? "studio-pill active" : "studio-pill"} onClick={() => { setSmooth(!smooth); setHoverInfo(`Smooth spline ${!smooth ? "enabled" : "disabled"}`) }}>
                             Smooth: {smooth ? "ON" : "OFF"}
                         </button>
                     ) : null}
                     {(chartKind === "diff" || chartKind === "bar" || chartKind === "range") ? (
-                        <button type="button" className={orientHoriz ? "studio-pill active" : "studio-pill"} onClick={() => setOrientHoriz(!orientHoriz)}>
+                        <button type="button" aria-pressed={orientHoriz} className={orientHoriz ? "studio-pill active" : "studio-pill"} onClick={() => { setOrientHoriz(!orientHoriz); setHoverInfo(`Toggled chart orientation`) }}>
                             {chartKind === "range" ? (orientHoriz ? "Vertical" : "Horizontal") : (orientHoriz ? "Horizontal" : "Vertical")}
                         </button>
                     ) : null}
                     {(chartKind === "scatter" || chartKind === "diff" || chartKind === "bar" || chartKind === "range") ? (
-                        <button type="button" className={showStats ? "studio-pill active" : "studio-pill"} onClick={() => setShowStats(!showStats)}>
+                        <button type="button" aria-pressed={showStats} className={showStats ? "studio-pill active" : "studio-pill"} onClick={() => { setShowStats(!showStats); setHoverInfo(`Statistical guides ${!showStats ? "enabled" : "disabled"}`) }}>
                             Stat Guides: {showStats ? "ON" : "OFF"}
                         </button>
                     ) : null}
-                    <button type="button" className="studio-pill" onClick={() => setAnimKey((k) => k + 1)}>Replay</button>
+                    <button type="button" className="studio-pill" onClick={() => { setAnimKey((k) => k + 1); setHoverInfo(`Replayed ${chartKind} animation`) }}>Replay</button>
+                    <button type="button" className="studio-pill studio-export-pill" onClick={downloadSvg} aria-label="Download chart as SVG">SVG ↓</button>
+                    <button type="button" className="studio-pill studio-export-pill" onClick={downloadPng} aria-label="Download chart as 2x PNG">PNG ↓</button>
                 </div>
             </div>
 
-            <div className="studio-readout">
-                <span className="studio-dot" style={{ background: p.fg }} />
+            <div className="studio-readout" role="status" aria-live="polite" aria-atomic="true">
+                <span className="studio-dot" style={{ background: p.fg }} aria-hidden="true" />
                 <span>{hoverInfo}</span>
             </div>
 
-            <div className="studio-canvas" key={`${chartKind}-${paletteKey}-${orientHoriz}-${showStats}-${animKey}`}>
+            <div
+                ref={canvasRef}
+                className="studio-canvas"
+                key={`${chartKind}-${paletteKey}-${effectiveTheme}-${orientHoriz}-${showStats}-${animKey}`}
+                onMouseLeave={clearInspect}
+            >
+                {tooltip ? (
+                    <div
+                        className={`studio-tooltip studio-tooltip-${tooltip.align}${tooltip.below ? " studio-tooltip-below" : ""}`}
+                        role="tooltip"
+                        style={{ left: `${tooltip.x}%`, top: `${tooltip.y}%`, background: p.bg, color: p.fg, borderColor: p.border }}
+                    >
+                        <div className="studio-tooltip-title">{tooltip.title}</div>
+                        {tooltip.detail ? <div className="studio-tooltip-detail" style={{ color: p.muted }}>{tooltip.detail}</div> : null}
+                    </div>
+                ) : null}
                 {liveRunnerSvg ? (
-                    <div className="code-output-svg" dangerouslySetInnerHTML={{ __html: liveRunnerSvg }} />
+                    <div
+                        className="code-output-svg"
+                        onMouseMove={handleRunnerInspect}
+                        onClick={handleRunnerInspect}
+                        onMouseLeave={clearInspect}
+                        dangerouslySetInnerHTML={{ __html: liveRunnerSvg }}
+                    />
                 ) : chartKind === "combo" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" onMouseLeave={() => { setHoverIdx(-1); setHoverInfo("Hover or tap any point, or tap legend chips to toggle series") }}>
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Monthly Throughput and Conversion">
+                        <title>Monthly Throughput and Conversion</title>
+                        <desc>Interactive dual-axis smooth area, dashed EMA, and conversion rate chart from Jan to Aug.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Monthly Throughput and Conversion</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Flat surface, interactive crosshair, tap EMA / Rate legend chips</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Flat surface, interactive crosshair, tap or focus points & legend chips</text>
                         <rect x="68" y="78" width="690" height="264" rx="10" fill={p.panel} />
                         {[25, 50, 75, 100].map((v) => {
                             const py = 342 - (v / 110) * 250
@@ -503,38 +701,50 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         {showEma ? <path d={emaPath} fill="none" stroke={p.series[1]} strokeWidth="2" strokeDasharray="5 4" className="studio-fade" style={{ animationDelay: "120ms" }} /> : null}
                         {showRate ? <path d={ratePath} fill="none" stroke={p.series[2]} strokeWidth="2.1" className="studio-draw" style={{ animationDelay: "180ms" }} /> : null}
                         {hoverIdx >= 0 ? <line x1={actualPts[hoverIdx][0]} y1="78" x2={actualPts[hoverIdx][0]} y2="342" stroke={p.axis} strokeDasharray="3 3" /> : null}
-                        {COMBO_DATA.map((d, i) => (
-                            <g
-                                key={d.m}
-                                onMouseEnter={() => { setHoverIdx(i); setHoverInfo(`${d.m}, Actual: ${d.actual}k, EMA: ${d.ema}k, Conversion: ${d.rate}%`) }}
-                                onClick={() => { setHoverIdx(i); setHoverInfo(`${d.m}, Actual: ${d.actual}k, EMA: ${d.ema}k, Conversion: ${d.rate}%`) }}
-                                style={{ cursor: "pointer" }}
-                            >
-                                <rect x={actualPts[i][0] - 42} y="78" width="84" height="264" fill="transparent" />
-                                <circle cx={actualPts[i][0]} cy={actualPts[i][1]} r={hoverIdx === i ? 5.5 : 3.8} fill={p.series[0]} stroke={p.panel} strokeWidth="1.8" className="studio-fade" style={{ animationDelay: `${i * 55}ms` }} />
-                                {showEma ? <circle cx={emaPts[i][0]} cy={emaPts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[1]} stroke={p.panel} strokeWidth="1.6" className="studio-fade" style={{ animationDelay: `${120 + i * 55}ms` }} /> : null}
-                                {showRate ? <circle cx={ratePts[i][0]} cy={ratePts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[2]} stroke={p.panel} strokeWidth="1.6" className="studio-fade" style={{ animationDelay: `${180 + i * 55}ms` }} /> : null}
-                                <text x={actualPts[i][0]} y="368" textAnchor="middle" fill={hoverIdx === i ? p.fg : p.muted} fontSize="12" fontFamily="var(--font-mono)">{d.m}</text>
-                            </g>
-                        ))}
+                        {COMBO_DATA.map((d, i) => {
+                            const detail = `Actual: ${d.actual}k · EMA: ${d.ema}k · Rate: ${d.rate}%`
+                            return (
+                                <g
+                                    key={d.m}
+                                    className="studio-focus-mark"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`${d.m}: ${detail}`}
+                                    onMouseEnter={() => { setHoverIdx(i); inspectPoint(d.m, detail, actualPts[i][0], actualPts[i][1]) }}
+                                    onFocus={() => { setHoverIdx(i); inspectPoint(d.m, detail, actualPts[i][0], actualPts[i][1]) }}
+                                    onBlur={clearInspect}
+                                    onClick={() => { setHoverIdx(i); inspectPoint(d.m, detail, actualPts[i][0], actualPts[i][1]) }}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, d.m, detail, actualPts[i][0], actualPts[i][1])}
+                                    style={{ cursor: "pointer" }}
+                                >
+                                    <rect x={actualPts[i][0] - 42} y="78" width="84" height="264" fill="transparent" />
+                                    <circle cx={actualPts[i][0]} cy={actualPts[i][1]} r={hoverIdx === i ? 5.5 : 3.8} fill={p.series[0]} stroke={p.panel} strokeWidth="1.8" className="studio-fade" style={{ animationDelay: `${i * 55}ms` }} />
+                                    {showEma ? <circle cx={emaPts[i][0]} cy={emaPts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[1]} stroke={p.panel} strokeWidth="1.6" className="studio-fade" style={{ animationDelay: `${120 + i * 55}ms` }} /> : null}
+                                    {showRate ? <circle cx={ratePts[i][0]} cy={ratePts[i][1]} r={hoverIdx === i ? 5 : 3.2} fill={p.series[2]} stroke={p.panel} strokeWidth="1.6" className="studio-fade" style={{ animationDelay: `${180 + i * 55}ms` }} /> : null}
+                                    <text x={actualPts[i][0]} y="368" textAnchor="middle" fill={hoverIdx === i ? p.fg : p.muted} fontSize="12" fontFamily="var(--font-mono)">{d.m}</text>
+                                </g>
+                            )
+                        })}
                         <circle cx={actualPts[7][0]} cy={actualPts[7][1]} r="7.5" fill="none" stroke={p.fg} strokeWidth="1.4" opacity="0.4" className="studio-fade" style={{ animationDelay: "520ms" }} />
                         <text x={actualPts[7][0] - 10} y={actualPts[7][1] - 12} textAnchor="end" fill={p.fg} fontSize="11.5" fontWeight="700" fontFamily="var(--font-mono)" className="studio-fade" style={{ animationDelay: "540ms" }}>98k peak</text>
-                        <g onClick={() => setShowEma(!showEma)} style={{ cursor: "pointer", opacity: showEma ? 1 : 0.35 }}>
+                        <g className="studio-focus-mark" tabIndex={0} role="button" aria-pressed={showEma} aria-label="Toggle EMA series" onClick={() => setShowEma(!showEma)} onKeyDown={(e) => { if e.key === "Enter" || e.key === " " { e.preventDefault(); setShowEma(!showEma) } }} style={{ cursor: "pointer", opacity: showEma ? 1 : 0.35 }}>
                             <rect x="620" y="18" width="66" height="24" rx="4" fill="transparent" />
                             <rect x="626" y="24" width="10" height="10" rx="2" fill={p.series[1]} />
                             <text x="642" y="33" fill={p.fg} fontSize="12" fontFamily="var(--font-mono)">EMA</text>
                         </g>
-                        <g onClick={() => setShowRate(!showRate)} style={{ cursor: "pointer", opacity: showRate ? 1 : 0.35 }}>
+                        <g className="studio-focus-mark" tabIndex={0} role="button" aria-pressed={showRate} aria-label="Toggle Rate series" onClick={() => setShowRate(!showRate)} onKeyDown={(e) => { if e.key === "Enter" || e.key === " " { e.preventDefault(); setShowRate(!showRate) } }} style={{ cursor: "pointer", opacity: showRate ? 1 : 0.35 }}>
                             <rect x="692" y="18" width="74" height="24" rx="4" fill="transparent" />
                             <rect x="698" y="24" width="10" height="10" rx="2" fill={p.series[2]} />
                             <text x="714" y="33" fill={p.fg} fontSize="12" fontFamily="var(--font-mono)">Rate</text>
                         </g>
                     </svg>
                 ) : chartKind === "bar" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Quarterly Pipeline Throughput">
+                        <title>Quarterly Pipeline Throughput</title>
+                        <desc>Grouped multi-series bar chart comparing Core, Edge, and Batch jobs across Q1 to Q4.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Quarterly Pipeline Throughput (Grouped Bar)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Monochrome focal hierarchy, tap Core / Edge / Batch to toggle</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Monochrome focal hierarchy, tap or focus Core / Edge / Batch to toggle</text>
                         <rect x="68" y="78" width="710" height="264" rx="10" fill={p.panel} />
                         {[25, 50, 75, 100].map((v) => {
                             const py = 342 - (v / 100) * 250
@@ -560,21 +770,29 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                                     {items.map((it, si) => {
                                         if !barVis[it.k] { return null }
                                         const h = (it.v / 100) * 250
+                                        const bx = cx + it.off
+                                        const by = 342 - h
                                         return (
                                             <rect
                                                 key={it.k}
-                                                x={cx + it.off}
-                                                y={342 - h}
+                                                x={bx}
+                                                y={by}
                                                 width="26"
                                                 height={h}
                                                 rx="3"
                                                 fill={it.col}
                                                 stroke={it.stroke}
                                                 strokeWidth="1.2"
-                                                className="studio-rise"
-                                                style={{ cursor: "pointer", transformOrigin: `${cx + it.off + 13}px 342px`, animationDelay: `${i * 80 + si * 40}ms` }}
-                                                onMouseEnter={() => setHoverInfo(`${d.q}, ${it.lbl}: ${it.v}k jobs`)}
-                                                onClick={() => setHoverInfo(`${d.q}, ${it.lbl}: ${it.v}k jobs`)}
+                                                tabIndex={0}
+                                                role="button"
+                                                aria-label={`${d.q} ${it.lbl}: ${it.v}k jobs`}
+                                                className="studio-rise studio-focus-mark"
+                                                style={{ cursor: "pointer", transformOrigin: `${bx + 13}px 342px`, animationDelay: `${i * 80 + si * 40}ms` }}
+                                                onMouseEnter={() => inspectPoint(`${d.q} · ${it.lbl}`, `${it.v}k jobs`, bx + 13, by)}
+                                                onFocus={() => inspectPoint(`${d.q} · ${it.lbl}`, `${it.v}k jobs`, bx + 13, by)}
+                                                onBlur={clearInspect}
+                                                onClick={() => inspectPoint(`${d.q} · ${it.lbl}`, `${it.v}k jobs`, bx + 13, by)}
+                                                onKeyDown={(e) => handleMarkKeyDown(e, `${d.q} · ${it.lbl}`, `${it.v}k jobs`, bx + 13, by)}
                                             />
                                         )
                                     })}
@@ -588,7 +806,7 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             { k: "edge", lbl: "Edge", x: 626, col: p.series[1], st: "none" },
                             { k: "batch", lbl: "Batch", x: 700, col: p.bg, st: p.muted }
                         ].map((lg) => (
-                            <g key={lg.k} onClick={() => setBarVis({ ...barVis, [lg.k]: !barVis[lg.k] })} style={{ cursor: "pointer", opacity: barVis[lg.k] ? 1 : 0.35 }}>
+                            <g key={lg.k} className="studio-focus-mark" tabIndex={0} role="button" aria-pressed={barVis[lg.k]} aria-label={`Toggle ${lg.lbl} series`} onClick={() => setBarVis({ ...barVis, [lg.k]: !barVis[lg.k] })} onKeyDown={(e) => { if e.key === "Enter" || e.key === " " { e.preventDefault(); setBarVis({ ...barVis, [lg.k]: !barVis[lg.k] }) } }} style={{ cursor: "pointer", opacity: barVis[lg.k] ? 1 : 0.35 }}>
                                 <rect x={lg.x - 4} y="18" width="68" height="24" rx="4" fill="transparent" />
                                 <rect x={lg.x} y="24" width="10" height="10" rx="2" fill={lg.col} stroke={lg.st} strokeWidth="1" />
                                 <text x={lg.x + 15} y="33" fill={p.fg} fontSize="12" fontFamily="var(--font-mono)">{lg.lbl}</text>
@@ -596,7 +814,9 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         ))}
                     </svg>
                 ) : chartKind === "range" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Service Tail Latency Spread">
+                        <title>Service Tail Latency Spread</title>
+                        <desc>Dumbbell range chart comparing p10 to p99 latency across five backend services.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Service Tail Latency Spread (p10 to p99)</text>
                         <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Widest bottleneck highlighted in focal ink, dedicated SPREAD column</text>
@@ -623,8 +843,21 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             const col = row.focal ? p.fg : p.series[1]
                             const span = (row.hi - row.lo).toFixed(1)
                             const tight = (x1 - x0) < 54
+                            const detail = `p10: ${row.lo} ms · p99: ${row.hi} ms · Spread: +${span} ms`
                             return (
-                                <g key={row.svc} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${row.svc}, p10: ${row.lo} ms, p99: ${row.hi} ms, Spread: +${span} ms`)} onClick={() => setHoverInfo(`${row.svc}, p10: ${row.lo} ms, p99: ${row.hi} ms, Spread: +${span} ms`)}>
+                                <g
+                                    key={row.svc}
+                                    className="studio-focus-mark"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`${row.svc}: ${detail}`}
+                                    style={{ cursor: "pointer" }}
+                                    onMouseEnter={() => inspectPoint(row.svc, detail, (x0 + x1) * 0.5, cy)}
+                                    onFocus={() => inspectPoint(row.svc, detail, (x0 + x1) * 0.5, cy)}
+                                    onBlur={clearInspect}
+                                    onClick={() => inspectPoint(row.svc, detail, (x0 + x1) * 0.5, cy)}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, row.svc, detail, (x0 + x1) * 0.5, cy)}
+                                >
                                     <line x1="148" y1={cy} x2="716" y2={cy} stroke={p.grid} opacity="0.7" />
                                     <text x="134" y={cy + 4} textAnchor="end" fill={row.focal ? p.fg : p.muted} fontSize="12.5" fontWeight={row.focal ? 600 : 500}>{row.svc}</text>
                                     <g className="studio-fade" style={{ animationDelay: `${idx * 85}ms` }}>
@@ -646,7 +879,9 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         })}
                     </svg>
                 ) : chartKind === "funnel" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Developer Activation Funnel">
+                        <title>Developer Activation Funnel</title>
+                        <desc>Five-stage activation funnel showing step retention and drop-off from Landing to Weekly Active.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Developer Activation Funnel</text>
                         <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Flat stepped tonal columns, subtle Bezier flow, zero gradients</text>
@@ -677,8 +912,22 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             const by = funnelBaseY - bh
                             const pct = ((d.val / funnelMax) * 100).toFixed(1)
                             const drop = i === 0 ? "Baseline" : (((d.val - FUNNEL_DATA[i - 1].val) / FUNNEL_DATA[i - 1].val) * 100).toFixed(1) + "%"
+                            const title = `0${i + 1} ${d.stage}`
+                            const detail = `${(d.val / 1000).toFixed(1)}k users · ${pct}% total · ${drop}`
                             return (
-                                <g key={d.stage} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`0${i + 1} ${d.stage}, ${(d.val / 1000).toFixed(1)}k users (${pct}% of total, ${drop})`)} onClick={() => setHoverInfo(`0${i + 1} ${d.stage}, ${(d.val / 1000).toFixed(1)}k users (${pct}% of total, ${drop})`)}>
+                                <g
+                                    key={d.stage}
+                                    className="studio-focus-mark"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`${title}: ${detail}`}
+                                    style={{ cursor: "pointer" }}
+                                    onMouseEnter={() => inspectPoint(title, detail, bx + funnelColW * 0.5, by)}
+                                    onFocus={() => inspectPoint(title, detail, bx + funnelColW * 0.5, by)}
+                                    onBlur={clearInspect}
+                                    onClick={() => inspectPoint(title, detail, bx + funnelColW * 0.5, by)}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, title, detail, bx + funnelColW * 0.5, by)}
+                                >
                                     <g className="studio-fade" style={{ animationDelay: `${i * 95}ms` }}>
                                         <text x={bx} y="82" fill={p.muted} fontSize="10" fontWeight="600" fontFamily="var(--font-mono)">0{i + 1}</text>
                                         <text x={bx + 19} y="82" fill={p.fg} fontSize="12" fontWeight="600">{d.stage}</text>
@@ -696,23 +945,31 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: "8px", marginBottom: "14px" }}>
                             <div>
                                 <div style={{ fontSize: "15.5px", fontWeight: 600, color: p.fg }}>Regional Telemetry Summary (Native Table)</div>
-                                <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: p.muted, marginTop: "3px" }}>Tap any column header to sort, automatic tabular alignment & restrained semantic deltas</div>
+                                <div style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: p.muted, marginTop: "3px" }}>Tap or focus any column header to sort, automatic tabular alignment & restrained semantic deltas</div>
                             </div>
                         </div>
                         <div className="table-scroll">
                             <table className="nb-tbl" style={{ marginTop: 0 }}>
                                 <thead>
                                     <tr>
-                                        <th style={{ cursor: "pointer" }} onClick={() => toggleSort("region")}>Region {sortCol === "region" ? (sortDesc ? "↓" : "↑") : ""}</th>
-                                        <th style={{ textAlign: "right", cursor: "pointer" }} onClick={() => toggleSort("req")}>Requests {sortCol === "req" ? (sortDesc ? "↓" : "↑") : ""}</th>
-                                        <th style={{ textAlign: "right", cursor: "pointer" }} onClick={() => toggleSort("p95")}>P95 Latency {sortCol === "p95" ? (sortDesc ? "↓" : "↑") : ""}</th>
-                                        <th style={{ textAlign: "right", cursor: "pointer" }} onClick={() => toggleSort("avail")}>Availability {sortCol === "avail" ? (sortDesc ? "↓" : "↑") : ""}</th>
-                                        <th style={{ textAlign: "right", cursor: "pointer" }} onClick={() => toggleSort("delta")}>QoQ Delta {sortCol === "delta" ? (sortDesc ? "↓" : "↑") : ""}</th>
+                                        <th><button type="button" className="studio-th-btn" onClick={() => toggleSort("region")}>Region {sortCol === "region" ? (sortDesc ? "↓" : "↑") : ""}</button></th>
+                                        <th style={{ textAlign: "right" }}><button type="button" className="studio-th-btn studio-th-right" onClick={() => toggleSort("req")}>Requests {sortCol === "req" ? (sortDesc ? "↓" : "↑") : ""}</button></th>
+                                        <th style={{ textAlign: "right" }}><button type="button" className="studio-th-btn studio-th-right" onClick={() => toggleSort("p95")}>P95 Latency {sortCol === "p95" ? (sortDesc ? "↓" : "↑") : ""}</button></th>
+                                        <th style={{ textAlign: "right" }}><button type="button" className="studio-th-btn studio-th-right" onClick={() => toggleSort("avail")}>Availability {sortCol === "avail" ? (sortDesc ? "↓" : "↑") : ""}</button></th>
+                                        <th style={{ textAlign: "right" }}><button type="button" className="studio-th-btn studio-th-right" onClick={() => toggleSort("delta")}>QoQ Delta {sortCol === "delta" ? (sortDesc ? "↓" : "↑") : ""}</button></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {sortedTable.map((r, ri) => (
-                                        <tr key={r.region} className="studio-fade" style={{ cursor: "pointer", animationDelay: `${ri * 65}ms` }} onMouseEnter={() => setHoverInfo(`${r.region}, ${r.reqTxt} req, P95 ${r.p95Txt}, ${r.availTxt}, ${r.deltaTxt}`)} onClick={() => setHoverInfo(`${r.region}, ${r.reqTxt} req, P95 ${r.p95Txt}, ${r.availTxt}, ${r.deltaTxt}`)}>
+                                        <tr
+                                            key={r.region}
+                                            tabIndex={0}
+                                            className="studio-fade studio-table-row"
+                                            style={{ cursor: "pointer", animationDelay: `${ri * 65}ms` }}
+                                            onMouseEnter={() => setHoverInfo(`${r.region} — ${r.reqTxt} req · P95 ${r.p95Txt} · ${r.availTxt} · ${r.deltaTxt}`)}
+                                            onFocus={() => setHoverInfo(`${r.region} — ${r.reqTxt} req · P95 ${r.p95Txt} · ${r.availTxt} · ${r.deltaTxt}`)}
+                                            onClick={() => setHoverInfo(`${r.region} — ${r.reqTxt} req · P95 ${r.p95Txt} · ${r.availTxt} · ${r.deltaTxt}`)}
+                                        >
                                             <td style={{ fontWeight: 600, color: p.fg }}>{r.region}</td>
                                             <td style={{ textAlign: "right" }}>{r.reqTxt}</td>
                                             <td style={{ textAlign: "right" }}>{r.p95Txt}</td>
@@ -725,7 +982,9 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         </div>
                     </div>
                 ) : chartKind === "world" ? (
-                    <svg viewBox="0 0 820 448" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 448" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Global Edge Node Distribution">
+                        <title>Global Edge Node Distribution</title>
+                        <desc>Robinson projection world choropleth across 174 countries grouped into 6 global regions.</desc>
                         <rect width="820" height="448" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Global Edge Node Distribution (Robinson World Map)</text>
                         <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Natural Earth 50m, 174 sovereign countries, flat architectural slate ramp</text>
@@ -739,6 +998,9 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         {WORLD_COUNTRIES.map((c) => {
                             const val = WORLD_DEMO_VALS[c.region] || 22
                             const rIdx = WORLD_REG_IDX[c.region] || 0
+                            const regMeta = WORLD_REGIONS.find((rg) => rg.code === c.region)
+                            const ax = regMeta ? regMeta.lx : 410
+                            const ay = regMeta ? regMeta.ly : 220
                             return (
                                 <path
                                     key={c.iso}
@@ -749,16 +1011,29 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                                     strokeLinejoin="round"
                                     className="studio-fade"
                                     style={{ cursor: "pointer", animationDelay: `${rIdx * 70}ms` }}
-                                    onMouseEnter={() => setHoverInfo(`${c.name} (${c.iso}), Region ${c.region}, Active Edge Index: ${val}`)}
-                                    onClick={() => setHoverInfo(`${c.name} (${c.iso}), Region ${c.region}, Active Edge Index: ${val}`)}
+                                    onMouseEnter={() => inspectPoint(`${c.name} (${c.iso})`, `Region ${c.region} · Active Edge Index: ${val}`, ax, ay, 820, 448)}
+                                    onClick={() => inspectPoint(`${c.name} (${c.iso})`, `Region ${c.region} · Active Edge Index: ${val}`, ax, ay, 820, 448)}
                                 />
                             )
                         })}
                         {WORLD_REGIONS.map((reg, idx) => {
                             const val = WORLD_DEMO_VALS[reg.code] || 0
                             const isTop = reg.code === "AS"
+                            const detail = `Active Edge Index: ${val}`
                             return (
-                                <g key={reg.code} className="studio-fade" style={{ animationDelay: `${idx * 70 + 120}ms`, pointerEvents: "none" }}>
+                                <g
+                                    key={reg.code}
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`Region ${reg.code}: ${detail}`}
+                                    className="studio-fade studio-focus-mark"
+                                    style={{ animationDelay: `${idx * 70 + 120}ms`, cursor: "pointer" }}
+                                    onMouseEnter={() => inspectPoint(`Region ${reg.code}`, detail, reg.lx, reg.ly, 820, 448)}
+                                    onFocus={() => inspectPoint(`Region ${reg.code}`, detail, reg.lx, reg.ly, 820, 448)}
+                                    onBlur={clearInspect}
+                                    onClick={() => inspectPoint(`Region ${reg.code}`, detail, reg.lx, reg.ly, 820, 448)}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, `Region ${reg.code}`, detail, reg.lx, reg.ly, 820, 448)}
+                                >
                                     <rect x={reg.lx - 29} y={reg.ly - 11} width="58" height="20" rx="10" fill={isTop ? p.fg : p.bg} fillOpacity="0.92" stroke={isTop ? p.fg : p.border} strokeWidth="0.9" />
                                     <text x={reg.lx} y={reg.ly + 3} textAnchor="middle" fill={isTop ? p.bg : p.fg} fontSize="10.5" fontWeight="600" fontFamily="var(--font-mono)">{reg.code} {val}</text>
                                 </g>
@@ -772,7 +1047,9 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         <text x="758" y="430" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">92</text>
                     </svg>
                 ) : chartKind === "bubble" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Inference Efficiency Frontier">
+                        <title>Inference Efficiency Frontier</title>
+                        <desc>Bubble scatter comparing latency, score, and parameter size across Native up and baseline models.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Inference Efficiency Frontier (Bubble)</text>
                         <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Solid focal frontier vs dashed slate baseline, area proportional to parameters</text>
@@ -793,8 +1070,21 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             const cy = 342 - ((b.y - 70) / 30) * 250
                             const r = 8 + Math.sqrt(b.sz / 160) * 22
                             const col = p.series[b.group]
+                            const detail = `Latency: ${b.x} ms · Score: ${b.y} · Size: ${b.sz}M`
                             return (
-                                <g key={b.name} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${b.name}, Latency: ${b.x} ms, Score: ${b.y}, Size: ${b.sz}M`)} onClick={() => setHoverInfo(`${b.name}, Latency: ${b.x} ms, Score: ${b.y}, Size: ${b.sz}M`)}>
+                                <g
+                                    key={b.name}
+                                    className="studio-focus-mark"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`${b.name}: ${detail}`}
+                                    style={{ cursor: "pointer" }}
+                                    onMouseEnter={() => inspectPoint(b.name, detail, cx, cy - r)}
+                                    onFocus={() => inspectPoint(b.name, detail, cx, cy - r)}
+                                    onBlur={clearInspect}
+                                    onClick={() => inspectPoint(b.name, detail, cx, cy - r)}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, b.name, detail, cx, cy - r)}
+                                >
                                     <circle cx={cx} cy={cy} r={r} fill={col} fillOpacity={b.group === 0 ? "0.18" : "0.10"} stroke={col} strokeWidth="1.8" strokeDasharray={b.group === 0 ? undefined : "4 3"} className="studio-fade" style={{ animationDelay: `${idx * 65}ms` }} />
                                     <circle cx={cx} cy={cy} r="2.4" fill={col} className="studio-fade" style={{ animationDelay: `${idx * 65}ms` }} />
                                 </g>
@@ -802,19 +1092,39 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         })}
                     </svg>
                 ) : chartKind === "heatmap" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Telemetry Correlation Matrix">
+                        <title>Telemetry Correlation Matrix</title>
+                        <desc>5x5 diverging heatmap of Pearson correlations between Latency, CPU, Memory, Cache, and Queue.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Telemetry Correlation Matrix (Diverging Heatmap)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Restrained steel-neutral-terracotta palette, tap or hover cells for Pearson r</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Restrained steel-neutral-terracotta palette, tap, hover, or focus cells for Pearson r</text>
                         {HEAT_MATRIX.map((row, r) => (
                             <g key={HEAT_LABELS[r]}>
                                 <text x="92" y={108 + r * 52} textAnchor="end" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">{HEAT_LABELS[r]}</text>
-                                {row.map((val, c) => (
-                                    <g key={`${r}-${c}`} className="studio-fade" style={{ cursor: "pointer", animationDelay: `${(r + c) * 45}ms` }} onMouseEnter={() => setHoverInfo(`${HEAT_LABELS[r]} × ${HEAT_LABELS[c]}, r = ${val.toFixed(2)}`)} onClick={() => setHoverInfo(`${HEAT_LABELS[r]} × ${HEAT_LABELS[c]}, r = ${val.toFixed(2)}`)}>
-                                        <rect x={106 + c * 126} y={78 + r * 52} width="120" height="46" rx="4" fill={heatColor(val)} />
-                                        <text x={166 + c * 126} y={105 + r * 52} textAnchor="middle" fill={heatInk(val)} fontSize="12" fontWeight="600" fontFamily="var(--font-mono)">{val.toFixed(2)}</text>
-                                    </g>
-                                ))}
+                                {row.map((val, c) => {
+                                    const cx = 166 + c * 126
+                                    const cy = 78 + r * 52
+                                    const title = `${HEAT_LABELS[r]} × ${HEAT_LABELS[c]}`
+                                    const detail = `Pearson r = ${val.toFixed(2)}`
+                                    return (
+                                        <g
+                                            key={`${r}-${c}`}
+                                            className="studio-fade studio-focus-mark"
+                                            tabIndex={0}
+                                            role="button"
+                                            aria-label={`${title}: ${detail}`}
+                                            style={{ cursor: "pointer", animationDelay: `${(r + c) * 45}ms` }}
+                                            onMouseEnter={() => inspectPoint(title, detail, cx, cy)}
+                                            onFocus={() => inspectPoint(title, detail, cx, cy)}
+                                            onBlur={clearInspect}
+                                            onClick={() => inspectPoint(title, detail, cx, cy)}
+                                            onKeyDown={(e) => handleMarkKeyDown(e, title, detail, cx, cy)}
+                                        >
+                                            <rect x={106 + c * 126} y={cy} width="120" height="46" rx="4" fill={heatColor(val)} />
+                                            <text x={cx} y={105 + r * 52} textAnchor="middle" fill={heatInk(val)} fontSize="12" fontWeight="600" fontFamily="var(--font-mono)">{val.toFixed(2)}</text>
+                                        </g>
+                                    )
+                                })}
                             </g>
                         ))}
                         {HEAT_LABELS.map((lbl, c) => (
@@ -822,10 +1132,12 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         ))}
                     </svg>
                 ) : chartKind === "stock" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Equity OHLC and Volume">
+                        <title>Equity OHLC and Volume</title>
+                        <desc>12-session candlestick and trading volume chart.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Equity OHLC and Volume (Stock)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Calm sage / terracotta candles, tap or hover sessions for O / H / L / C / Vol</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Calm sage / terracotta candles, tap, hover, or focus sessions for O / H / L / C / Vol</text>
                         <rect x="68" y="78" width="702" height="190" rx="8" fill={p.panel} />
                         <rect x="68" y="280" width="702" height="76" rx="6" fill={p.panel} />
                         {[100, 115, 130].map((pr) => {
@@ -847,8 +1159,21 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             const top = Math.min(yO, yC)
                             const bh = Math.max(3, Math.abs(yO - yC))
                             const vh = (s.v / 2800) * 68
+                            const detail = `O:${s.o} H:${s.h} L:${s.l} C:${s.c} · Vol:${s.v}`
                             return (
-                                <g key={s.d} className="studio-fade" style={{ cursor: "pointer", animationDelay: `${i * 45}ms` }} onMouseEnter={() => setHoverInfo(`${s.d}, O:${s.o}  H:${s.h}  L:${s.l}  C:${s.c}, Vol:${s.v}`)} onClick={() => setHoverInfo(`${s.d}, O:${s.o}  H:${s.h}  L:${s.l}  C:${s.c}, Vol:${s.v}`)}>
+                                <g
+                                    key={s.d}
+                                    className="studio-fade studio-focus-mark"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`Session ${s.d}: ${detail}`}
+                                    style={{ cursor: "pointer", animationDelay: `${i * 45}ms` }}
+                                    onMouseEnter={() => inspectPoint(`Session ${s.d}`, detail, cx, yH)}
+                                    onFocus={() => inspectPoint(`Session ${s.d}`, detail, cx, yH)}
+                                    onBlur={clearInspect}
+                                    onClick={() => inspectPoint(`Session ${s.d}`, detail, cx, yH)}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, `Session ${s.d}`, detail, cx, yH)}
+                                >
                                     <line x1={cx} y1={yH} x2={cx} y2={yL} stroke={col} strokeWidth="1.6" />
                                     <rect x={cx - 9} y={top} width="18" height={bh} rx="2" fill={col} />
                                     <rect x={cx - 9} y={356 - vh} width="18" height={vh} rx="1.5" fill={col} fillOpacity="0.32" />
@@ -858,10 +1183,12 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         })}
                     </svg>
                 ) : chartKind === "radar" ? (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Runtime Profile Polar Radar">
+                        <title>Runtime Profile Polar Radar</title>
+                        <desc>Six-axis polar radar comparing Native up against Baseline across Throughput, Memory, Startup, Portability, Safety, and Tooling.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Runtime Profile (Polar Radar)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Solid focal primary vs dashed slate baseline, tap or hover vertices</text>
+                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Solid focal primary vs dashed slate baseline, tap, hover, or focus vertices</text>
                         {[1.0, 0.75, 0.5, 0.25].map((frac) => {
                             const pts = RADAR_AXES.map((_, i) => {
                                 const ang = -Math.PI / 2 + (i / RADAR_AXES.length) * Math.PI * 2
@@ -893,8 +1220,42 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                             const y2 = 224 + (RADAR_BASE[i] / 100) * 132 * Math.sin(ang)
                             return (
                                 <g key={ax}>
-                                    <circle cx={x1} cy={y1} r="4.6" fill={p.series[0]} stroke={p.panel} strokeWidth="1.6" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`Native up, ${ax}: ${RADAR_UP[i]} / 100`)} onClick={() => setHoverInfo(`Native up, ${ax}: ${RADAR_UP[i]} / 100`)} />
-                                    <circle cx={x2} cy={y2} r="4.4" fill={p.series[1]} stroke={p.panel} strokeWidth="1.6" style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`Baseline, ${ax}: ${RADAR_BASE[i]} / 100`)} onClick={() => setHoverInfo(`Baseline, ${ax}: ${RADAR_BASE[i]} / 100`)} />
+                                    <circle
+                                        cx={x1}
+                                        cy={y1}
+                                        r="5"
+                                        fill={p.series[0]}
+                                        stroke={p.panel}
+                                        strokeWidth="1.6"
+                                        className="studio-focus-mark"
+                                        tabIndex={0}
+                                        role="button"
+                                        aria-label={`Native up ${ax}: ${RADAR_UP[i]} out of 100`}
+                                        style={{ cursor: "pointer" }}
+                                        onMouseEnter={() => inspectPoint(`Native up · ${ax}`, `${RADAR_UP[i]} / 100`, x1, y1)}
+                                        onFocus={() => inspectPoint(`Native up · ${ax}`, `${RADAR_UP[i]} / 100`, x1, y1)}
+                                        onBlur={clearInspect}
+                                        onClick={() => inspectPoint(`Native up · ${ax}`, `${RADAR_UP[i]} / 100`, x1, y1)}
+                                        onKeyDown={(e) => handleMarkKeyDown(e, `Native up · ${ax}`, `${RADAR_UP[i]} / 100`, x1, y1)}
+                                    />
+                                    <circle
+                                        cx={x2}
+                                        cy={y2}
+                                        r="4.6"
+                                        fill={p.series[1]}
+                                        stroke={p.panel}
+                                        strokeWidth="1.6"
+                                        className="studio-focus-mark"
+                                        tabIndex={0}
+                                        role="button"
+                                        aria-label={`Baseline ${ax}: ${RADAR_BASE[i]} out of 100`}
+                                        style={{ cursor: "pointer" }}
+                                        onMouseEnter={() => inspectPoint(`Baseline · ${ax}`, `${RADAR_BASE[i]} / 100`, x2, y2)}
+                                        onFocus={() => inspectPoint(`Baseline · ${ax}`, `${RADAR_BASE[i]} / 100`, x2, y2)}
+                                        onBlur={clearInspect}
+                                        onClick={() => inspectPoint(`Baseline · ${ax}`, `${RADAR_BASE[i]} / 100`, x2, y2)}
+                                        onKeyDown={(e) => handleMarkKeyDown(e, `Baseline · ${ax}`, `${RADAR_BASE[i]} / 100`, x2, y2)}
+                                    />
                                 </g>
                             )
                         })}
@@ -904,18 +1265,35 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                         <text x="628" y="159" fill={p.fg} fontSize="12" fontFamily="var(--font-mono)">Baseline</text>
                     </svg>
                 ) : (
-                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg">
+                    <svg viewBox="0 0 820 400" preserveAspectRatio="xMidYMid meet" className="studio-svg" role="img" aria-label="Runtime Bundle Share Donut KPI">
+                        <title>Runtime Bundle Share Donut KPI</title>
+                        <desc>Donut chart showing 100 KB total runtime bundle breakdown across four subsystems.</desc>
                         <rect width="820" height="400" rx="12" fill={p.bg} stroke={p.border} strokeWidth="1" />
                         <text x="28" y="34" fill={p.fg} fontSize="16" fontWeight="600">Runtime Bundle Share (Donut KPI)</text>
-                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Flat monochrome-anchored hierarchy, tap or hover slices for exact share</text>
-                        {donutPaths.map((sl, i) => (
-                            <g key={sl.label} style={{ cursor: "pointer" }} onMouseEnter={() => setHoverInfo(`${sl.label}, ${sl.val} KB (${sl.pct})`)} onClick={() => setHoverInfo(`${sl.label}, ${sl.val} KB (${sl.pct})`)}>
-                                <path d={sl.d} fill={sl.col} stroke={p.bg} strokeWidth="2.4" className="studio-fade" style={{ animationDelay: `${i * 80}ms` }} />
-                                <rect x="524" y={134 + i * 32} width="10" height="10" rx="2.5" fill={sl.col} />
-                                <text x="542" y={143 + i * 32} fill={p.fg} fontSize="13" fontWeight="500">{sl.label}</text>
-                                <text x="760" y={143 + i * 32} textAnchor="end" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">{sl.pct}</text>
-                            </g>
-                        ))}
+                        <text x="28" y="52" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">Flat monochrome-anchored hierarchy, tap, hover, or focus slices for exact share</text>
+                        {donutPaths.map((sl, i) => {
+                            const detail = `${sl.val} KB (${sl.pct})`
+                            return (
+                                <g
+                                    key={sl.label}
+                                    className="studio-focus-mark"
+                                    tabIndex={0}
+                                    role="button"
+                                    aria-label={`${sl.label}: ${detail}`}
+                                    style={{ cursor: "pointer" }}
+                                    onMouseEnter={() => inspectPoint(sl.label, detail, sl.midX, sl.midY)}
+                                    onFocus={() => inspectPoint(sl.label, detail, sl.midX, sl.midY)}
+                                    onBlur={clearInspect}
+                                    onClick={() => inspectPoint(sl.label, detail, sl.midX, sl.midY)}
+                                    onKeyDown={(e) => handleMarkKeyDown(e, sl.label, detail, sl.midX, sl.midY)}
+                                >
+                                    <path d={sl.d} fill={sl.col} stroke={p.bg} strokeWidth="2.4" className="studio-fade" style={{ animationDelay: `${i * 80}ms` }} />
+                                    <rect x="524" y={134 + i * 32} width="10" height="10" rx="2.5" fill={sl.col} />
+                                    <text x="542" y={143 + i * 32} fill={p.fg} fontSize="13" fontWeight="500">{sl.label}</text>
+                                    <text x="760" y={143 + i * 32} textAnchor="end" fill={p.muted} fontSize="12" fontFamily="var(--font-mono)">{sl.pct}</text>
+                                </g>
+                            )
+                        })}
                         <text x="290" y="226" textAnchor="middle" fill={p.fg} fontSize="24" fontWeight="700" fontFamily="var(--font-mono)">100</text>
                         <text x="290" y="244" textAnchor="middle" fill={p.muted} fontSize="11" fontFamily="var(--font-mono)">TOTAL KB</text>
                     </svg>
@@ -937,7 +1315,7 @@ export func InteractiveWorkspace({ theme, initialChart = "combo", onOpenEditor }
                     title={`${chartKind}_demo.up`}
                     lang="up"
                     runnable={true}
-                    theme={theme}
+                    theme={effectiveTheme}
                     onOpenEditor={onOpenEditor}
                 />
             </div>

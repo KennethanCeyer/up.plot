@@ -881,7 +881,7 @@ export func ChartEditor({ theme, initialType = "scatter", initialCode = "" }) {
                                 <button type="button" className={stageTab === "console" ? "up-tab-btn is-active" : "up-tab-btn"} onClick={() => setStageTab("console")}>Console</button>
                                 <button type="button" className={stageTab === "svg" ? "up-tab-btn is-active" : "up-tab-btn"} onClick={() => setStageTab("svg")}>Emitted SVG</button>
                             </div>
-                            <span className="code-output-time tnum" style={{ fontSize: "11.5px", fontFamily: "var(--font-mono)" }}>
+                            <span className="code-output-time tnum" suppressHydrationWarning={true} style={{ fontSize: "11.5px", fontFamily: "var(--font-mono)" }}>
                                 {runResult.ok ? `${runResult.engine} | ${runResult.elapsedMs} ms` : "error"}
                             </span>
                         </div>

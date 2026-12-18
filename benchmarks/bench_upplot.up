@@ -5,6 +5,7 @@ import os
 import time
 import { figureSize, renderPng, renderSubplotsSvg, renderSvg, subplots } from mod
 
+## Return a sorted ascending copy of a float64 list.
 func sortFloats(vals: List<float>) -> List<float> {
     out = listFill(len(vals), 0.0)
     for i in range(len(vals)) { out[i] = vals[i] }
@@ -21,6 +22,7 @@ func sortFloats(vals: List<float>) -> List<float> {
     return out
 }
 
+## Verify that an SVG string meets minimum byte length and XML tag bounds.
 func verifySvg(s: str, minBytes: int) -> bool {
     n = len(s)
     if n < minBytes { return false }
@@ -29,6 +31,7 @@ func verifySvg(s: str, minBytes: int) -> bool {
     return true
 }
 
+## Verify PNG magic signature and IHDR width/height dimensions.
 func verifyPng(b: Bytes, expW: int, expH: int) -> bool {
     n = b.len()
     if n < 1000 { return false }
@@ -40,6 +43,7 @@ func verifyPng(b: Bytes, expW: int, expH: int) -> bool {
     return w == expW && h == expH
 }
 
+## Format benchmark run timings and validation status as a JSON fragment.
 func formatRunsJson(name: str, runs: List<float>, nBytes: int, valid: bool) -> str {
     sorted = sortFloats(runs)
     n = len(sorted)
@@ -65,6 +69,7 @@ func formatRunsJson(name: str, runs: List<float>, nBytes: int, valid: bool) -> s
     return sb.str()
 }
 
+## Run the 1k-point cold-start SVG workload and print verification JSON.
 func runCold() {
     n = 1000
     xs = listFill(n, 0.0)

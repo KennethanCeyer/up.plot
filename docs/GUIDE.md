@@ -1,6 +1,6 @@
 # Cookbook & Step-by-Step Guide
 
-Requires `up` v0.3.0 or newer (`[toolchain] up = "0.3.0"` in `upkg.toml`). Every chart in `up.plot` follows the same 3-step fluent pattern:
+Requires `up` v0.4.2 or newer (`[toolchain] up = "0.4.2"` in `upkg.toml`). Every chart in `up.plot` follows the same 3-step fluent pattern:
 
 1. **Create a canvas**: `figure()` (default `820x460`) or `figureSize(w, h)`
 2. **Configure & add layers**: `.setTitle(...)`, `.setTheme(...)`, `.addLine(...)` / `.addBar(...)` / `.addTable(...)` / etc.

@@ -4,6 +4,7 @@ import file
 import path
 import { Figure, PlotTheme, Subplots, colormapColor, figure, figureSize, renderSubplotsSvg, savePng, saveSvg, subplots, themeDark, themeLight } from mod
 
+## Save paired Dark and Light SVG gallery assets to docs/ and website/public/.
 func savePair(name: str, figDark: Figure, figLight: Figure) {
     saveSvg("docs/assets/" + name + "_dark.svg", figDark)
     saveSvg("docs/assets/" + name + "_light.svg", figLight)
@@ -11,6 +12,7 @@ func savePair(name: str, figDark: Figure, figLight: Figure) {
     saveSvg("website/public/assets/" + name + "_light.svg", figLight)
 }
 
+## Save paired Dark and Light Subplots SVG gallery assets.
 func saveSubplotsPair(name: str, spDark: Subplots, spLight: Subplots) {
     d = renderSubplotsSvg(spDark)
     l = renderSubplotsSvg(spLight)
@@ -20,6 +22,7 @@ func saveSubplotsPair(name: str, spDark: Subplots, spLight: Subplots) {
     _ = file.writeAll("website/public/assets/" + name + "_light.svg", l)
 }
 
+## Build the dual-axis smooth area and line combo gallery figure.
 func makeLine(th: PlotTheme) -> Figure {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
     actual = [42.0, 49.0, 54.0, 63.0, 76.0, 82.0, 91.0, 98.0]
@@ -41,6 +44,7 @@ func makeLine(th: PlotTheme) -> Figure {
         .addAnnotation(8.0, 98.0, "98k peak")
 }
 
+## Build the inference efficiency frontier bubble gallery figure.
 func makeBubble(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Inference Efficiency Frontier")
@@ -53,6 +57,7 @@ func makeBubble(th: PlotTheme) -> Figure {
         .addReferenceLine(90.0, "Quality Bar 90", "")
 }
 
+## Build the latency histogram and KDE density gallery figure.
 func makeHist(th: PlotTheme) -> Figure {
     vals = [1.2, 1.5, 1.8, 2.0, 2.1, 2.2, 2.4, 2.5, 2.6, 2.8, 2.9, 3.0, 3.1, 3.3, 3.5, 3.8, 4.1, 4.5, 4.9, 5.4]
     return figure()
@@ -66,6 +71,7 @@ func makeHist(th: PlotTheme) -> Figure {
         .addKde("KDE", vals, 48, "")
 }
 
+## Build the diverging correlation heatmap gallery figure.
 func makeHeatmap(th: PlotTheme) -> Figure {
     labels = ["Latency", "CPU", "Memory", "Cache", "Queue", "Errors"]
     vals = [
@@ -85,6 +91,7 @@ func makeHeatmap(th: PlotTheme) -> Figure {
         .addHeatmap(labels, labels, vals)
 }
 
+## Build the equity OHLC and volume stock gallery figure.
 func makeStock(th: PlotTheme) -> Figure {
     days = ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09", "M10", "M11", "M12"]
     opens = [102.0, 106.0, 104.5, 108.0, 112.0, 110.5, 115.0, 118.5, 116.0, 121.0, 124.5, 122.0]
@@ -100,6 +107,7 @@ func makeStock(th: PlotTheme) -> Figure {
         .addStock("UPX", opens, highs, lows, closes, vols)
 }
 
+## Build the runtime profile polar radar gallery figure.
 func makeRadar(th: PlotTheme) -> Figure {
     axes = ["Throughput", "Memory", "Startup", "Portability", "Safety", "Tooling"]
     return figure()
@@ -110,6 +118,7 @@ func makeRadar(th: PlotTheme) -> Figure {
         .addRadar("Baseline", axes, [72.0, 58.0, 52.0, 92.0, 76.0, 90.0], "")
 }
 
+## Build the Natural Earth 50m world choropleth gallery figure.
 func makeWorld(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Global Edge Node Distribution")
@@ -119,6 +128,7 @@ func makeWorld(th: PlotTheme) -> Figure {
         .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [88.0, 34.0, 76.0, 22.0, 92.0, 48.0])
 }
 
+## Build the developer activation executive flow funnel gallery figure.
 func makeFunnel(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Developer Activation Funnel")
@@ -127,6 +137,7 @@ func makeFunnel(th: PlotTheme) -> Figure {
         .addFunnel(["Landing", "CLI Install", "First Build", "Embed", "Weekly Active"], [12400.0, 6820.0, 4390.0, 2610.0, 1580.0])
 }
 
+## Build the styled regional telemetry data table gallery figure.
 func makeTable(th: PlotTheme) -> Figure {
     return figureSize(820, 340)
         .setTitle("Regional Telemetry Summary")
@@ -144,6 +155,7 @@ func makeTable(th: PlotTheme) -> Figure {
         )
 }
 
+## Build the grouped quarterly throughput bar gallery figure.
 func makeBar(th: PlotTheme) -> Figure {
     cats = ["Q1", "Q2", "Q3", "Q4"]
     return figure()
@@ -157,6 +169,7 @@ func makeBar(th: PlotTheme) -> Figure {
         .addBar("Batch", cats, [19.0, 24.0, 29.0, 35.0], "")
 }
 
+## Build the service tail latency range dumbbell gallery figure.
 func makeRange(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Service Tail Latency Spread (p10 to p99)")
@@ -168,6 +181,7 @@ func makeRange(th: PlotTheme) -> Figure {
         .setStatBand(true)
 }
 
+## Build the scatter plot with statistical guides and OLS trendline.
 func makeScatterStats(th: PlotTheme) -> Figure {
     xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
     ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8, 34.5, 41.2, 46.5, 49.0]
@@ -183,6 +197,7 @@ func makeScatterStats(th: PlotTheme) -> Figure {
         .setTrendline(true)
 }
 
+## Build the diverging v2 vs v1 latency diff gallery figure.
 func makeDiff(th: PlotTheme) -> Figure {
     cats = ["Parser", "Planner", "Cache", "Codec", "Vector", "Network"]
     v1 = [18.4, 24.0, 9.5, 31.2, 42.0, 14.8]
@@ -197,6 +212,7 @@ func makeDiff(th: PlotTheme) -> Figure {
         .setStatGuides(false, false, true, false)
 }
 
+## Build the horizontal bar chart with statistical summary guides.
 func makeHBarStats(th: PlotTheme) -> Figure {
     cats = ["Vector Search", "SQL Read", "API Gateway", "Auth Verify", "Edge Cache"]
     vals = [34.0, 26.8, 18.6, 11.2, 3.6]
@@ -211,6 +227,7 @@ func makeHBarStats(th: PlotTheme) -> Figure {
         .setStatBand(true)
 }
 
+## Build the hierarchical proportional treemap gallery figure.
 func makeTreemap(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Runtime Bundle Footprint")
@@ -220,6 +237,7 @@ func makeTreemap(th: PlotTheme) -> Figure {
         .addTreemap(["Core LLVM", "SVG Engine", "PNG Raster", "Scales", "Themes", "CLI"], [44.0, 26.0, 14.0, 8.0, 5.0, 3.0])
 }
 
+## Build the compilation pipeline tree diagram gallery figure.
 func makeTree(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Visualization Module Hierarchy")
@@ -232,6 +250,7 @@ func makeTree(th: PlotTheme) -> Figure {
         )
 }
 
+## Build the distributed service network graph gallery figure.
 func makeGraph(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Reactive Notebook Execution DAG")
@@ -246,6 +265,7 @@ func makeGraph(th: PlotTheme) -> Figure {
         )
 }
 
+## Build the quarterly revenue waterfall gallery figure.
 func makeWaterfall(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Quarterly Operating Margin Bridge")
@@ -254,6 +274,7 @@ func makeWaterfall(th: PlotTheme) -> Figure {
         .addWaterfall(["Q1 Base", "New ARR", "Expansion", "Infra", "Churn", "Q2 Net"], [120.0, 48.0, 22.0, -19.0, -14.0, 157.0])
 }
 
+## Build the kernel-density distribution violin gallery figure.
 func makeViolin(th: PlotTheme) -> Figure {
     return figure()
         .setTitle("Frame Time Distribution by Engine")
@@ -265,6 +286,7 @@ func makeViolin(th: PlotTheme) -> Figure {
         .addViolin("Interpreted", [4.8, 5.4, 6.0, 6.5, 6.9, 7.2, 7.6, 8.1, 8.9, 9.6], "")
 }
 
+## Build the design-system color palettes and colormaps swatch figure.
 func makeCustomPalettes(th: PlotTheme) -> Figure {
     fig = figureSize(820, 360)
         .setTitle("Design-System Color Palettes and Colormaps")
@@ -295,6 +317,7 @@ func makeCustomPalettes(th: PlotTheme) -> Figure {
     return fig
 }
 
+## Build the custom SLA bullet meter figure using CustomMark primitives.
 func makeCustomBullet(th: PlotTheme) -> Figure {
     actual = 99.4
     target = 99.0
@@ -317,6 +340,7 @@ func makeCustomBullet(th: PlotTheme) -> Figure {
         .addCustomText(0.0, 0.16, "Actual: 99.4% (+0.4% above SLA)", th.fg)
 }
 
+## Build the 2x2 executive telemetry Subplots dashboard.
 func makeCustomDashboard(th: PlotTheme) -> Subplots {
     p1 = figureSize(460, 290)
         .setTitle("Throughput Trend")

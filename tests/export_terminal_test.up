@@ -1,0 +1,135 @@
+# up.plot: PNG rasterization, OSC 1337 iTerm2 inline images, Kitty Graphics, upterm OSC 7770, Braille, and interactive HTML embed tests
+
+import file
+import path
+import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, encodeOsc1337Image, encodeUptermRichPlot, figure, figureSize, hexToRgba, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot, renderEmbed, renderHtml, renderPng, renderTerminal, saveEmbed, saveHtml, savePng, saveSvg, show, themeDark, themeLight, toUpnotePlotJson } from mod
+
+test "pure-up PNG export produces valid RFC 2083 signatures, dimensions, and chunks across chart kinds" {
+    figs = [
+        figureSize(320, 200).setTitle("Line PNG").setTheme(themeDark()).addLine("A", [1.0, 2.0, 3.0, 4.0], [10.0, 25.0, 18.0, 34.0], ""),
+        figureSize(320, 200).setTitle("Area PNG").setTheme(themeLight()).addArea("B", [1.0, 2.0, 3.0], [5.0, 14.0, 11.0], ""),
+        figureSize(320, 200).setTitle("Bar PNG").setTheme(themeDark()).addBar("C", ["Q1", "Q2", "Q3"], [12.0, 28.0, 21.0], ""),
+        figureSize(320, 200).setTitle("HBar PNG").setTheme(themeLight()).addHorizontalBar("D", ["A", "B"], [15.0, 32.0], ""),
+        figureSize(320, 200).setTitle("Scatter PNG").setTheme(themeDark()).addScatter("E", [1.0, 2.0, 3.0], [4.0, 9.0, 6.0], ""),
+        figureSize(320, 200).setTitle("Bubble PNG").setTheme(themeLight()).addBubble("F", [1.0, 2.0, 3.0], [10.0, 20.0, 15.0], [20.0, 80.0, 50.0], ""),
+        figureSize(320, 200).setTitle("Range PNG").setTheme(themeDark()).addRange("R", ["X", "Y"], [4.0, 8.0], [14.0, 22.0], ""),
+        figureSize(320, 200).setTitle("Diff PNG").setTheme(themeLight()).addDiff("Delta", ["A", "B"], [10.0, 20.0], [15.0, 12.0]),
+        figureSize(320, 200).setTitle("Empty PNG").setTheme(themeDark())
+    ]
+
+    for i in range(len(figs)) {
+        png = renderPng(figs[i])
+        assert(png.len() > 64)
+        # 8-byte PNG signature: 89 50 4E 47 0D 0A 1A 0A
+        assert(png.get(0) == 137)
+        assert(png.get(1) == 80)
+        assert(png.get(2) == 78)
+        assert(png.get(3) == 71)
+        assert(png.get(4) == 13)
+        assert(png.get(5) == 10)
+        assert(png.get(6) == 26)
+        assert(png.get(7) == 10)
+        # IHDR dimensions: 320 (0x0140) x 200 (0x00C8) at bytes 16..23
+        assert(png.get(18) == 1 && png.get(19) == 64)
+        assert(png.get(22) == 0 && png.get(23) == 200)
+        # IEND chunk signature at trailing 8 bytes before CRC
+        n = png.len()
+        assert(png.get(n - 8) == 73 && png.get(n - 7) == 69 && png.get(n - 6) == 78 && png.get(n - 5) == 68)
+    }
+
+    # Direct RasterCanvas and IndexedCanvas encoding
+    rc = RasterCanvas(64, 48, hexToRgba("#000000"))
+    rc.fillRect(4, 4, 24, 16, hexToRgba("#ffffff"))
+    rc.drawLine(0, 0, 63, 47, 2, hexToRgba("#68a88b"))
+    rc.fillCircle(32, 24, 6, hexToRgba("#c9767b"))
+    pngRc = pngEncodeCanvas(rc)
+    assert(pngRc.len() > 64 && pngRc.get(0) == 137)
+
+    ic = IndexedCanvas(64, 48, hexToRgba("#ffffff"))
+    cInk = ic.addColor(hexToRgba("#101216"))
+    ic.drawLineIdx(2, 40, 60, 6, 2, cInk)
+    ic.fillCircleIdx(32, 24, 3, cInk)
+    pngIc = pngEncodeIndexed(ic)
+    assert(pngIc.len() > 64 && pngIc.get(0) == 137)
+}
+
+test "OSC 1337 iTerm2 inline image, Kitty Graphics, upterm OSC 7770, and Braille terminal protocols" {
+    fig = figureSize(240, 160)
+        .setTitle("Inline Terminal Chart")
+        .setTheme(themeDark())
+        .addLine("Metric", [1.0, 2.0, 3.0, 4.0], [12.0, 18.0, 15.0, 24.0], "")
+
+    png = renderPng(fig)
+    osc = encodeOsc1337Image(png)
+    assert(osc.startsWith("\u001b]1337;File=inline=1;size=" + str(png.len()) + ";preserveAspectRatio=1:"))
+    assert(osc.contains("iVBORw0KGgo"))
+    assert(osc.endsWith("\u0007\n"))
+
+    # renderTerminal("osc1337") and renderTerminal("iterm2")
+    tOsc = renderTerminal(fig, "osc1337")
+    assert(tOsc == osc)
+    tIterm = renderTerminal(fig, "iterm2")
+    assert(tIterm == osc)
+
+    # Kitty Graphics Protocol
+    kitty = encodeKittyGraphics(png)
+    assert(kitty.startsWith("\u001b_Ga=T,f=100,m="))
+    assert(kitty.contains("iVBORw0KGgo"))
+    assert(renderTerminal(fig, "kitty") == kitty)
+
+    # upterm OSC 7770 rich plot
+    upterm = encodeUptermRichPlot(fig)
+    assert(upterm.startsWith("\u001b]7770;"))
+    assert(upterm.contains("\"mime\":\"application/vnd.up.plot+json\""))
+    assert(upterm.endsWith("\u0007"))
+    assert(renderTerminal(fig, "upterm") == upterm)
+
+    # Unicode Braille fallback (normal, zero-variance, empty)
+    braille = renderTerminal(fig, "braille")
+    assert(braille.contains("Inline Terminal Chart"))
+    assert(len(braille) > 40)
+    bZero = renderBraillePlot([1.0, 2.0, 3.0], [5.0, 5.0, 5.0], 20, 6)
+    assert(len(bZero) > 20)
+    bEmpty = renderBraillePlot(List<float>(), List<float>(), 8, 2)
+    assert(len(bEmpty) > 10)
+}
+
+test "interactive embed, standalone HTML, upnote JSON, and disk save helpers" {
+    fig = figureSize(640, 360)
+        .setTitle("Export Verification")
+        .setTheme(themeLight())
+        .addLine("Series A", [1.0, 2.0, 3.0], [10.0, 22.0, 19.0], "")
+
+    embed = renderEmbed(fig)
+    assert(embed.contains("up-plot-embed"))
+    assert(embed.contains("data-act=\"csv\""))
+    assert(embed.contains("ondblclick"))
+    assert(embed.contains("Escape"))
+
+    html = renderHtml(fig)
+    assert(html.contains("<!doctype html>"))
+    assert(html.contains("Export Verification"))
+
+    upn = toUpnotePlotJson(fig)
+    assert(upn.contains("application/vnd.up.plot+json"))
+    assert(upn.contains("Export Verification"))
+
+    tmpDir = file.tempDir()
+    pSvg = path.join(tmpDir, "up_plot_exp_test.svg")
+    pPng = path.join(tmpDir, "up_plot_exp_test.png")
+    pEmb = path.join(tmpDir, "up_plot_exp_test_embed.html")
+    pHtml = path.join(tmpDir, "up_plot_exp_test.html")
+    saveSvg(pSvg, fig)
+    savePng(pPng, fig)
+    saveEmbed(pEmb, fig)
+    saveHtml(pHtml, fig)
+    assert(file.exists(pSvg) && file.exists(pPng) && file.exists(pEmb) && file.exists(pHtml))
+    file.remove(pSvg)
+    file.remove(pPng)
+    file.remove(pEmb)
+    file.remove(pHtml)
+
+    shown = show(fig)
+    assert(len(shown) > 0)
+    if file.exists(shown) { file.remove(shown) }
+}

@@ -1,0 +1,188 @@
+# up.plot: SVG XML integrity, XSS escaping, accessibility metadata, edge cases, log scale, zero-variance, long labels, and legend collision tests
+
+import { figure, figureSize, renderSubplotsSvg, renderSvg, subplots, svgEscape, svgTruncateLabel, themeDark, themeLight } from mod
+
+test "svgEscape and full SVG output prevent XSS injection across all text fields" {
+    payload = "<script>alert(\"xss\" & '1')</script>"
+    esc = svgEscape(payload)
+    assert(!esc.contains("<script>"))
+    assert(esc.contains("&lt;script&gt;"))
+    assert(esc.contains("&quot;xss&quot;"))
+    assert(esc.contains("&amp;"))
+    assert(esc.contains("&#39;1&#39;"))
+
+    fig = figure()
+        .setTitle("Title " + payload)
+        .setSubtitle("Sub " + payload)
+        .setXLabel("X " + payload)
+        .setYLabel("Y " + payload)
+        .setTheme(themeDark())
+        .addBar("Series " + payload, ["Cat <A>&\"1\"", "Cat 'B'"], [12.0, 18.0], "")
+        .addReferenceLine(15.0, "Ref <1> & '2'", "")
+        .addAnnotation(1.0, 18.0, "Note <tag> & \"q\"")
+
+    svg = renderSvg(fig)
+    assert(!svg.contains("<script>"))
+    assert(!svg.contains("<tag>"))
+    assert(svg.contains("&lt;script&gt;"))
+    assert(svg.contains("&#39;B&#39;"))
+    assert(svg.startsWith("<svg "))
+    assert(svg.endsWith("</svg>\n"))
+
+    # Also verify advanced renderer escaping (table & funnel)
+    tbl = figure()
+        .setTitle("Table <img onerror='x'>")
+        .setTheme(themeLight())
+        .addTable(["Col <1>", "Col '2'"], [["<b>Cell</b> & \"q\"", "+5%"]])
+    svgTbl = renderSvg(tbl)
+    assert(!svgTbl.contains("<b>"))
+    assert(!svgTbl.contains("<img"))
+    assert(svgTbl.contains("&lt;b&gt;Cell&lt;/b&gt;"))
+    assert(svgTbl.contains("&#39;2&#39;"))
+}
+
+test "every generated SVG includes role=img, aria-label, title, and desc accessibility metadata" {
+    # Named figure
+    named = figure()
+        .setTitle("Memory Footprint")
+        .setSubtitle("RSS in MB")
+        .setTheme(themeDark())
+        .addLine("up.plot", [1.0, 2.0, 3.0], [11.0, 11.5, 11.8], "")
+    svgNamed = renderSvg(named)
+    assert(svgNamed.contains("role=\"img\""))
+    assert(svgNamed.contains("aria-label=\"Memory Footprint\""))
+    assert(svgNamed.contains("<title>Memory Footprint</title>"))
+    assert(svgNamed.contains("<desc>RSS in MB. Vector chart with 1 series: up.plot.</desc>"))
+
+    # Untitled figure falls back cleanly to non-empty aria-label and <title>
+    untitled = figure().setTheme(themeLight()).addLine("S", [0.0, 1.0], [1.0, 2.0], "")
+    svgUnt = renderSvg(untitled)
+    assert(svgUnt.contains("role=\"img\""))
+    assert(svgUnt.contains("aria-label=\"up.plot chart\""))
+    assert(svgUnt.contains("<title>up.plot chart</title>"))
+    assert(svgUnt.contains("<desc>"))
+
+    # Untitled subplots fallback
+    sp = subplots(1, 2, 640, 320).addPanel(untitled).addPanel(named)
+    svgSp = renderSubplotsSvg(sp)
+    assert(svgSp.contains("role=\"img\""))
+    assert(svgSp.contains("aria-label=\"up.plot dashboard\""))
+    assert(svgSp.contains("<title>up.plot dashboard</title>"))
+    assert(svgSp.contains("<desc>Multi-panel dashboard with 2 panels in a 1x2 grid.</desc>"))
+}
+
+test "empty datasets render clean empty-chart notice without crashing" {
+    emptyFig = figure().setTitle("Pending Metrics").setTheme(themeDark())
+    svgEmpty = renderSvg(emptyFig)
+    assert(svgEmpty.contains("up-empty-state"))
+    assert(svgEmpty.contains("No data available"))
+    assert(svgEmpty.contains("<desc>Empty chart with no data points.</desc>"))
+
+    emptyLine = figure().setTitle("Zero-Point Line").setTheme(themeLight()).addLine("Empty", List<float>(), List<float>(), "")
+    svgEmptyLine = renderSvg(emptyLine)
+    assert(svgEmptyLine.contains("up-empty-state"))
+    assert(svgEmptyLine.contains("No data available"))
+
+    emptyBar = figure().setTitle("Zero-Point Bar").setTheme(themeDark()).addBar("Empty", List<str>(), List<float>(), "")
+    assert(renderSvg(emptyBar).contains("up-empty-state"))
+
+    emptyScatter = figure().setTitle("Zero-Point Scatter").setTheme(themeDark()).addScatter("Empty", List<float>(), List<float>(), "")
+    assert(renderSvg(emptyScatter).contains("up-empty-state"))
+}
+
+test "single point, negative values, log scale, and zero-variance datasets produce valid finite SVG" {
+    # Single point line, area, scatter, bar
+    spLine = figure().setTitle("Single Line").setTheme(themeDark()).addLine("One", [5.0], [42.0], "")
+    svgSpL = renderSvg(spLine)
+    assert(svgSpL.contains("<circle class=\"up-mark\""))
+    assert(!svgSpL.contains("NaN"))
+    assert(!svgSpL.contains("inf"))
+
+    spArea = figure().setTitle("Single Area").setTheme(themeDark()).addArea("One", [2.0], [10.0], "")
+    assert(!renderSvg(spArea).contains("NaN"))
+
+    spScatter = figure().setTitle("Single Scatter").setTheme(themeDark()).addScatter("One", [3.0], [-7.5], "")
+    assert(!renderSvg(spScatter).contains("NaN"))
+
+    spBar = figure().setTitle("Single Bar").setTheme(themeLight()).addBar("One", ["Only"], [15.0], "")
+    assert(!renderSvg(spBar).contains("NaN"))
+
+    # Negative values (line & scatter)
+    neg = figure()
+        .setTitle("Negative Temperature Anomaly")
+        .setTheme(themeDark())
+        .addLine("Delta", [-10.0, -5.0, 0.0, 5.0], [-45.0, -22.5, -10.0, -2.5], "")
+    svgNeg = renderSvg(neg)
+    assert(!svgNeg.contains("NaN"))
+    assert(svgNeg.contains("-45"))
+
+    # Logarithmic Y scale with powers of 10 AND clamped non-positive point
+    logLine = figure()
+        .setTitle("Logarithmic Scaling")
+        .setTheme(themeDark())
+        .setLogY(true)
+        .addLine("Throughput", [1.0, 2.0, 3.0, 4.0, 5.0], [0.0, 1.0, 10.0, 100.0, 1000.0], "")
+    svgLog = renderSvg(logLine)
+    assert(!svgLog.contains("NaN"))
+    assert(!svgLog.contains("inf"))
+    assert(svgLog.contains(">100</text>"))
+    assert(svgLog.contains(">1000</text>"))
+
+    logScatter = figure()
+        .setTitle("Log Scatter")
+        .setTheme(themeLight())
+        .setLogY(true)
+        .addScatter("Samples", [1.0, 2.0, 3.0, 4.0], [-1.0, 2.0, 25.0, 500.0], "")
+    svgLogSc = renderSvg(logScatter)
+    assert(!svgLogSc.contains("NaN"))
+    assert(!svgLogSc.contains("inf"))
+
+    # Zero-variance datasets (all zeros, all negative constants, all positive constants)
+    zvZero = figure().setTitle("All Zero").setTheme(themeDark()).addLine("Flat", [1.0, 2.0, 3.0], [0.0, 0.0, 0.0], "")
+    assert(!renderSvg(zvZero).contains("NaN"))
+
+    zvNeg = figure().setTitle("All Negative Constant").setTheme(themeDark()).addScatter("Const", [5.0, 5.0, 5.0], [-12.0, -12.0, -12.0], "")
+    assert(!renderSvg(zvNeg).contains("NaN"))
+
+    zvPos = figure().setTitle("All Positive Constant").setTheme(themeLight()).addBar("Const", ["A", "B", "C"], [42.0, 42.0, 42.0], "")
+    assert(!renderSvg(zvPos).contains("NaN"))
+}
+
+test "long axis labels auto-rotate and truncate, and crowded legends relocate below header without collision" {
+    assert(svgTruncateLabel("short", 12) == "short")
+    assert(svgTruncateLabel("very-long-axis-category-name", 12) == "very-long...")
+    assert(svgTruncateLabel("abcdef", 3) == "a...")
+
+    longCats = [
+        "us-east-1-production-primary-cluster",
+        "eu-central-1-production-replica-cluster",
+        "ap-northeast-2-edge-inference-cluster",
+        "ap-southeast-1-analytics-pipeline-node",
+        "sa-east-1-disaster-recovery-standby",
+        "us-west-2-canary-validation-environment"
+    ]
+    longBar = figureSize(680, 400)
+        .setTitle("Cluster Latency Across Globally Distributed Production Regions")
+        .setSubtitle("Very long subtitle to force legend relocation below the typography header")
+        .setXLabel("Deployment Cluster")
+        .setYLabel("Latency (ms)")
+        .setTheme(themeDark())
+        .addBar("Primary Ingress Pipeline", longCats, [14.0, 18.0, 12.0, 21.0, 29.0, 16.0], "")
+        .addBar("Secondary Fallback Pipeline", longCats, [19.0, 23.0, 15.0, 25.0, 33.0, 20.0], "")
+        .addBar("Batch Replay Verification Queue", longCats, [24.0, 28.0, 19.0, 31.0, 40.0, 25.0], "")
+    svgLong = renderSvg(longBar)
+    assert(svgLong.contains("up-x-tick-rotated"))
+    assert(svgLong.contains("rotate(-35 "))
+    assert(svgLong.contains("..."))
+    assert(svgLong.contains("<title>us-east-1-production-primary-cluster</title>"))
+    assert(svgLong.contains("up-legend-wrapped"))
+
+    # Horizontal bar long category truncation with full <title>
+    longHBar = figureSize(680, 380)
+        .setTitle("Horizontal Long Labels")
+        .setTheme(themeLight())
+        .addHorizontalBar("Cost", ["extremely-long-microservice-identifier-alpha", "short-svc"], [45.0, 22.0], "")
+    svgLH = renderSvg(longHBar)
+    assert(svgLH.contains("<title>extremely-long-microservice-identifier-alpha</title>"))
+    assert(svgLH.contains("..."))
+}

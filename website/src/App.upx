@@ -273,7 +273,8 @@ export func App({ initialPath = "/" }) {
     const docSlug = route === "/docs" ? "quick-start" : (route.startsWith("/docs/") ? route.slice(6) : "quick-start")
 
     return (
-        <div>
+        <div className="site-shell">
+            <a className="skip-to-content" href="#main-content">Skip to main content</a>
             <SiteHeader
                 brand={{ name: "up.plot", href: "/", logoNode: <BrandMark /> }}
                 navItems={navItems}
@@ -291,7 +292,7 @@ export func App({ initialPath = "/" }) {
                 repoUrl="https://github.com/KennethanCeyer/up.plot"
                 repoTitle="GitHub: KennethanCeyer/up.plot"
             />
-            <main className="site-main">
+            <main id="main-content" tabIndex={-1} className="site-main">
                 {isDocsRoute ? (
                     <DocsLayout
                         chapters={DOC_CHAPTERS}
@@ -305,7 +306,7 @@ export func App({ initialPath = "/" }) {
                     <section className="sec" style={{ borderBottom: "none" }}>
                         <h1>API Reference</h1>
                         <p className="sec-sub">{REFERENCE_STATS.totalSymbols} exported symbols across {REFERENCE_STATS.moduleCount} modules (100% docstring coverage).</p>
-                        <input className="search-input" type="search" placeholder="Filter symbols..." value={query} onChange={(e) => setQuery(e.target.value)} />
+                        <input className="search-input" type="search" aria-label="Filter API symbols" placeholder="Filter symbols..." value={query} onChange={(e) => setQuery(e.target.value)} />
                         {filteredRefs.map((sym) => (
                             <div className="ref-item" key={sym.id}>
                                 <HeadingAnchor id={sym.id} as="h3" title={sym.name} className="ref-sig-heading">

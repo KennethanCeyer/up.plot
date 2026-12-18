@@ -1,0 +1,241 @@
+# up.plot: Advanced chart renderers (heatmap, stock, radar, treemap, violin, funnel, range, worldmap, table, tree, graph, waterfall, gauge, custom marks, subplots)
+
+import file
+import path
+import { figure, figureSize, renderSubplotsHtml, renderSubplotsSvg, renderSvg, saveSubplotsHtml, subplots, themeDark, themeEditorialDark, themeLight } from mod
+
+test "heatmap covers all colormaps, cell labels, colorbar, and 20x20 matrix" {
+    rows = ["R1", "R2", "R3"]
+    cols = ["C1", "C2", "C3"]
+    mat = [1.0, 0.5, -0.4, 0.5, 1.0, 0.2, -0.4, 0.2, 1.0]
+    maps = ["slate", "diverging", "sage", "amber", "ink"]
+    for i in range(len(maps)) {
+        hm = figure()
+            .setTitle("Heatmap " + maps[i])
+            .setTheme(themeDark())
+            .setColormap(maps[i])
+            .setCellLabels(true)
+            .addHeatmap(rows, cols, mat)
+        svg = renderSvg(hm)
+        assert(svg.contains("Heatmap " + maps[i]))
+        assert(svg.contains("R1"))
+        assert(svg.contains("C3"))
+    }
+
+    # 20x20 matrix without cell labels (fast path)
+    r20 = List<str>()
+    c20 = List<str>()
+    m20 = List<float>()
+    for i in range(20) {
+        r20.push("R" + str(i))
+        c20.push("C" + str(i))
+        for j in range(20) {
+            m20.push(float(i * 20 + j) / 400.0)
+        }
+    }
+    bigHm = figureSize(820, 460)
+        .setTitle("20x20 Matrix")
+        .setTheme(themeLight())
+        .setCellLabels(false)
+        .addHeatmap(r20, c20, m20)
+    svgBig = renderSvg(bigHm)
+    assert(svgBig.contains("20x20 Matrix"))
+    assert(svgBig.contains("R19"))
+}
+
+test "stock OHLC+volume, candlestick, radar, treemap, and violin render cleanly" {
+    days = ["D1", "D2", "D3", "D4", "D5"]
+    opens = [100.0, 104.0, 102.0, 107.0, 111.0]
+    highs = [106.0, 107.0, 108.0, 113.0, 116.0]
+    lows = [99.0, 101.0, 100.5, 105.0, 109.0]
+    closes = [104.0, 102.0, 107.0, 111.0, 114.5]
+    vols = [1200.0, 980.0, 1450.0, 1890.0, 2100.0]
+
+    stock = figure()
+        .setTitle("Equity OHLC & Volume")
+        .setTheme(themeDark())
+        .setCategories(days)
+        .addStock("UPX", opens, highs, lows, closes, vols)
+    svgStock = renderSvg(stock)
+    assert(svgStock.contains("up-stock-body"))
+    assert(svgStock.contains("up-stock-vol"))
+
+    candle = figure()
+        .setTitle("Candlestick")
+        .setTheme(themeLight())
+        .setCategories(days)
+        .addCandlestick("UPX", opens, highs, lows, closes)
+    assert(renderSvg(candle).contains("O:100"))
+
+    # Radar
+    radar = figure()
+        .setTitle("Runtime Radar")
+        .setTheme(themeDark())
+        .addRadar("Native up", ["Speed", "Memory", "Startup", "Safety", "UX"], [96.0, 94.0, 98.0, 92.0, 90.0], "")
+        .addRadar("Baseline", ["Speed", "Memory", "Startup", "Safety", "UX"], [70.0, 62.0, 55.0, 80.0, 82.0], "")
+    svgRad = renderSvg(radar)
+    assert(svgRad.contains("Native up"))
+    assert(svgRad.contains("Baseline"))
+    assert(svgRad.contains("Startup"))
+
+    # Treemap
+    tm = figure()
+        .setTitle("Module Weight Treemap")
+        .setTheme(themeEditorialDark())
+        .addTreemap(["Compiler", "Runtime", "Stdlib", "Plot", "CLI", "Tests"], [42.0, 24.0, 18.0, 12.0, 8.0, 6.0])
+    svgTm = renderSvg(tm)
+    assert(svgTm.contains("Compiler"))
+    assert(svgTm.contains("data-series=\"Treemap\""))
+
+    # Violin
+    v1 = [10.0, 11.2, 11.8, 12.1, 12.5, 13.0, 13.4, 14.2, 15.0, 16.5]
+    v2 = [14.0, 15.2, 16.0, 16.8, 17.5, 18.1, 18.9, 19.4, 21.0, 22.2]
+    vio = figure()
+        .setTitle("Latency Violin")
+        .setTheme(themeDark())
+        .addViolin("v1", v1, "")
+        .addViolin("v2", v2, "")
+    svgVio = renderSvg(vio)
+    assert(svgVio.contains("up-violin-body"))
+    assert(svgVio.contains("up-violin-iqr"))
+    assert(svgVio.contains("up-violin-med"))
+}
+
+test "funnel (flow and 7+ bar mode), range (horizontal and vertical), worldmap (continents and ISO-A2), and styled table" {
+    # 5-stage executive flow funnel
+    f5 = figure()
+        .setTitle("Activation Funnel")
+        .setTheme(themeDark())
+        .addFunnel(["Visit", "Install", "Build", "Deploy", "Retain"], [12400.0, 6820.0, 4390.0, 2610.0, 1580.0])
+    svgF5 = renderSvg(f5)
+    assert(svgF5.contains("Activation Funnel"))
+    assert(svgF5.contains("12.4k"))
+
+    # 8-stage funnel triggers clean horizontal stage mode
+    f8 = figure()
+        .setTitle("Extended Funnel")
+        .setTheme(themeLight())
+        .addFunnel(["S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8"], [1000.0, 820.0, 640.0, 500.0, 390.0, 280.0, 190.0, 120.0])
+    assert(renderSvg(f8).contains("S8"))
+
+    # Horizontal range with tight span + focal bottleneck + stat guides
+    rngH = figure()
+        .setTitle("Tail Latency Range")
+        .setTheme(themeDark())
+        .addRange("p10-p99", ["API", "Vector", "Cache"], [4.2, 11.5, 0.8], [18.6, 34.0, 3.6], "")
+        .setStatGuides(false, false, true, false)
+        .setStatBand(true)
+    svgRngH = renderSvg(rngH)
+    assert(svgRngH.contains("SPREAD"))
+    assert(svgRngH.contains("up-stat-guide"))
+
+    # Vertical range
+    rngV = figure()
+        .setTitle("Vertical Range")
+        .setTheme(themeLight())
+        .addRange("p10-p99", ["API", "Vector", "Cache"], [4.2, 11.5, 0.8], [18.6, 34.0, 3.6], "")
+        .setVertical(true)
+        .addStatSummary()
+    assert(renderSvg(rngV).contains("Vertical Range"))
+
+    # World map: 6 continents + ISO-A2 countries
+    wmCont = figure()
+        .setTitle("Continent Edge Map")
+        .setTheme(themeDark())
+        .setColormap("slate")
+        .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [84.0, 38.0, 76.0, 22.0, 92.0, 51.0])
+    svgWmC = renderSvg(wmCont)
+    assert(svgWmC.contains("up-map-region"))
+    assert(svgWmC.contains("AS 92"))
+
+    wmIso = figure()
+        .setTitle("Country ISO-A2 Map")
+        .setTheme(themeLight())
+        .setColormap("sage")
+        .addWorldMap(["US", "KR", "JP", "DE", "GB", "FR", "BR", "AU"], [94.0, 91.0, 88.0, 79.0, 76.0, 72.0, 54.0, 68.0])
+    svgWmI = renderSvg(wmIso)
+    assert(svgWmI.contains("data-iso=\"KR\""))
+    assert(svgWmI.contains("data-iso=\"US\""))
+
+    # Styled Data Table
+    tbl = figureSize(820, 340)
+        .setTitle("Regional SLA Table")
+        .setTheme(themeDark())
+        .addTable(
+            ["Region", "Requests", "P95", "QoQ Delta"],
+            [
+                ["North America", "4.82M", "11.4 ms", "+14.2%"],
+                ["South America", "1.14M", "19.5 ms", "-2.1%"]
+            ]
+        )
+    svgTbl = renderSvg(tbl)
+    assert(svgTbl.contains("up-table-row"))
+    assert(svgTbl.contains("+14.2%"))
+    assert(svgTbl.contains("-2.1%"))
+}
+
+test "tree, graph, waterfall, gauge, custom marks, and multi-panel subplots facets" {
+    tree = figure()
+        .setTitle("Pipeline Tree")
+        .setTheme(themeDark())
+        .addTree(["Root", "Frontend", "Backend", "LLVM", "Linker"], [-1, 0, 0, 2, 2], [100.0, 35.0, 65.0, 45.0, 20.0])
+    assert(renderSvg(tree).contains("data-series=\"Tree\""))
+
+    graph = figure()
+        .setTitle("Service Graph")
+        .setTheme(themeLight())
+        .addGraph(["Edge", "API", "Auth", "DB"], [0.1, 0.4, 0.7, 0.9], [0.5, 0.5, 0.25, 0.75], [0.0, 1.0, 1.0], [1.0, 2.0, 3.0])
+    assert(renderSvg(graph).contains("data-series=\"Graph\""))
+
+    wf = figure()
+        .setTitle("Cashflow Waterfall")
+        .setTheme(themeDark())
+        .addWaterfall(["Start", "Sales", "Infra", "Net"], [100.0, 45.0, -22.0, 123.0])
+    assert(renderSvg(wf).contains("up-wf-bar"))
+
+    gauge = figure()
+        .setTitle("Uptime Gauge")
+        .setTheme(themeLight())
+        .addGauge("SLA", 99.6, 95.0, 100.0, 99.0)
+    assert(renderSvg(gauge).contains("99.6"))
+
+    # Custom-mark-only figure (must render marks, NOT empty-state placeholder)
+    custom = figureSize(720, 220)
+        .setTitle("Bullet Meter")
+        .setTheme(themeDark())
+        .addCustomRect(0.0, 0.3, 1.0, 0.4, "#181a20", "#262626")
+        .addCustomLine(0.85, 0.2, 0.85, 0.8, "#68a88b", 2.0)
+        .addCustomCircle(0.78, 0.5, 5.0, "#ffffff", "#000000")
+        .addCustomPath("M 48 160 L 120 140", "none", "#ffffff", 1.5)
+        .addCustomText(0.02, 0.2, "Actual 78%", "#ffffff")
+    svgCustom = renderSvg(custom)
+    assert(svgCustom.contains("up-custom-mark"))
+    assert(!svgCustom.contains("up-empty-state"))
+
+    # 2x2 Subplots Facet Dashboard
+    p1 = figureSize(440, 280).setTitle("Panel 1").setTheme(themeDark()).addLine("A", [1.0, 2.0, 3.0], [10.0, 20.0, 18.0], "")
+    p2 = figureSize(440, 280).setTitle("Panel 2").setTheme(themeDark()).addBar("B", ["X", "Y"], [30.0, 45.0], "")
+    p3 = figureSize(440, 280).setTitle("Panel 3").setTheme(themeDark()).addGauge("G", 88.0, 0.0, 100.0, 80.0)
+    p4 = figureSize(440, 280).setTitle("Panel 4").setTheme(themeDark()).addWorldMap(["NA", "EU", "AS"], [80.0, 70.0, 90.0])
+
+    sp = subplots(2, 2, 920, 620)
+        .setTitle("Executive Facet Dashboard")
+        .setTheme(themeDark())
+        .addPanel(p1)
+        .addPanel(p2)
+        .addPanel(p3)
+        .addPanel(p4)
+    svgSp = renderSubplotsSvg(sp)
+    assert(svgSp.contains("role=\"img\""))
+    assert(svgSp.contains("<title>Executive Facet Dashboard</title>"))
+    assert(svgSp.contains("<desc>Multi-panel dashboard with 4 panels in a 2x2 grid.</desc>"))
+    assert(svgSp.contains("data-panel=\"0\""))
+    assert(svgSp.contains("data-panel=\"3\""))
+
+    htmlSp = renderSubplotsHtml(sp)
+    assert(htmlSp.contains("Executive Facet Dashboard"))
+    tmpSp = path.join(file.tempDir(), "up_plot_adv_subplots.html")
+    saveSubplotsHtml(tmpSp, sp)
+    assert(file.exists(tmpSp))
+    file.remove(tmpSp)
+}

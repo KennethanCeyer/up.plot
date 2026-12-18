@@ -575,6 +575,21 @@ func encodeKittyGraphics(pngBytes: Bytes) -> str {
     return sb.str()
 }
 
+## Encode PNG bytes using the iTerm2 / WezTerm OSC 1337 inline image protocol.
+##
+## @param pngBytes Valid PNG binary payload.
+## @return OSC 1337 terminal escape sequence carrying the base64-encoded PNG.
+func encodeOsc1337Image(pngBytes: Bytes) -> str {
+    b64 = plotBase64Encode(pngBytes)
+    sb = StrBuf()
+    sb.append("\u001b]1337;File=inline=1;size=")
+    sb.append(str(pngBytes.len()))
+    sb.append(";preserveAspectRatio=1:")
+    sb.append(b64)
+    sb.append("\u0007\n")
+    return sb.str()
+}
+
 ## Render a compact Unicode Braille plot (2x4 dots per character cell) for universal terminal output.
 ##
 ## @param xs X coordinates.

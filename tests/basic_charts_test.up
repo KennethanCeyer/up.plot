@@ -1,0 +1,182 @@
+# up.plot: Basic chart geometries, dual-axis combo, statistical overlays, and orientation tests
+
+import { figure, figureSize, renderSvg, themeDark, themeEditorialDark, themeEditorialLight, themeLight, themeMonochromeDark, themeMonochromeLight } from mod
+
+test "line and area charts cover smooth splines, dashed lines, points, reference lines, and dual axes" {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    actual = [18.0, 24.5, 29.0, 38.2, 46.0, 54.8]
+    ema = [18.0, 21.0, 24.8, 30.2, 37.5, 45.2]
+    rate = [1.8, 2.1, 2.4, 2.9, 3.3, 3.7]
+
+    fig = figureSize(820, 420)
+        .setTitle("Throughput & Conversion")
+        .setSubtitle("Dual-axis smooth area + dashed EMA")
+        .setXLabel("Month")
+        .setYLabel("Jobs (k)")
+        .setRightYLabel("Rate (%)")
+        .setTheme(themeDark())
+        .setSmooth(true)
+        .setPoints(true)
+        .setAnimated(true)
+        .addArea("Actual", xs, actual, "")
+        .addDashedLine("EMA", xs, ema, "")
+        .addRightLine("Rate", xs, rate, "")
+        .addReferenceLine(40.0, "Target 40k", "")
+        .addAnnotation(6.0, 54.8, "54.8k peak")
+
+    svg = renderSvg(fig)
+    assert(svg.contains("up-area-fill"))
+    assert(svg.contains("up-line-path"))
+    assert(svg.contains("stroke-dasharray=\"5 4\""))
+    assert(svg.contains("Target 40k"))
+    assert(svg.contains("54.8k peak"))
+    assert(svg.contains("Rate (%)"))
+    assert(svg.contains("up-anim-draw"))
+
+    # Light theme flat area opacity (0.05) and straight polyline mode
+    straight = figure()
+        .setTitle("Straight Line")
+        .setTheme(themeLight())
+        .setSmooth(false)
+        .setPoints(false)
+        .addArea("Baseline", xs, actual, "")
+    svgLight = renderSvg(straight)
+    assert(svgLight.contains("fill-opacity=\"0.05\""))
+    assert(svgLight.contains("L "))
+}
+
+test "bar, grouped bar, stacked bar, horizontal bar, and value labels" {
+    cats = ["Q1", "Q2", "Q3", "Q4"]
+    grouped = figure()
+        .setTitle("Quarterly Throughput")
+        .setTheme(themeDark())
+        .setValueLabels(true)
+        .addBar("Core", cats, [42.0, 56.0, 68.0, 84.0], "")
+        .addBar("Edge", cats, [28.0, 39.0, 51.0, 66.0], "")
+        .addBar("Batch", cats, [19.0, 24.0, 29.0, 35.0], "")
+    svgGrp = renderSvg(grouped)
+    assert(svgGrp.contains("Quarterly Throughput"))
+    assert(svgGrp.contains(">84</text>"))
+    assert(svgGrp.contains(">35</text>"))
+
+    stackedV = figure()
+        .setTitle("Stacked Vertical")
+        .setTheme(themeEditorialLight())
+        .addStackedBar("Compute", cats, [30.0, 40.0, 45.0, 52.0], "")
+        .addStackedBar("Storage", cats, [15.0, 18.0, 22.0, 25.0], "")
+    svgStV = renderSvg(stackedV)
+    assert(svgStV.contains("Stacked Vertical"))
+    assert(svgStV.contains("Compute"))
+    assert(svgStV.contains("Storage"))
+
+    stackedH = figure()
+        .setTitle("Stacked Horizontal")
+        .setTheme(themeEditorialDark())
+        .addStackedBar("Compute", cats, [30.0, 40.0, 45.0, 52.0], "")
+        .addStackedBar("Storage", cats, [15.0, 18.0, 22.0, 25.0], "")
+        .setHorizontal(true)
+        .addStatSummary()
+    svgStH = renderSvg(stackedH)
+    assert(svgStH.contains("Stacked Horizontal"))
+    assert(svgStH.contains("up-stat-guide"))
+
+    hbar = figure()
+        .setTitle("Horizontal Bar")
+        .setTheme(themeMonochromeDark())
+        .addHorizontalBar("Latency", cats, [12.4, 9.8, 15.1, 7.2], "")
+    assert(renderSvg(hbar).contains("Horizontal Bar"))
+
+    # Overriding addHorizontalBar back to vertical
+    hbarVert = figure()
+        .setTitle("Flipped Vertical")
+        .setTheme(themeMonochromeLight())
+        .addHorizontalBar("Latency", cats, [12.4, 9.8, 15.1, 7.2], "")
+        .setVertical(true)
+    assert(renderSvg(hbarVert).contains("Flipped Vertical"))
+}
+
+test "scatter, dense scatter fast path, bubble, pie, donut, errorbar, histogram, box, and diff" {
+    # Scatter + stat guides + sigma band + OLS trendline
+    sc = figure()
+        .setTitle("Batch vs Latency")
+        .setTheme(themeDark())
+        .addScatter("Runs", [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], [10.0, 14.0, 18.5, 22.0, 27.5, 31.0], "")
+        .setStatGuides(true, true, true, true)
+        .setStatBand(true)
+        .setTrendline(true)
+    svgSc = renderSvg(sc)
+    assert(svgSc.contains("up-stat-band"))
+    assert(svgSc.contains("up-trendline"))
+    assert(svgSc.contains("trend R²="))
+
+    # Dense scatter (>2000 points) streaming path
+    dxs = List<float>()
+    dys = List<float>()
+    for i in range(2100) {
+        dxs.push(float(i) * 0.1)
+        dys.push(float(i % 100) * 0.5)
+    }
+    denseSc = figure().setTitle("Dense Scatter").setTheme(themeDark()).addScatter("Cloud", dxs, dys, "")
+    svgDense = renderSvg(denseSc)
+    assert(svgDense.contains("fill-opacity=\"0.82\""))
+    assert(svgDense.contains("<circle cx=\""))
+
+    # Bubble
+    bub = figure()
+        .setTitle("Frontier")
+        .setTheme(themeLight())
+        .addBubble("Native", [4.0, 8.0, 14.0], [82.0, 90.0, 96.0], [20.0, 60.0, 120.0], "")
+        .addBubble("Baseline", [10.0, 18.0, 26.0], [76.0, 84.0, 91.0], [30.0, 80.0, 140.0], "")
+    svgBub = renderSvg(bub)
+    assert(svgBub.contains("Frontier"))
+    assert(svgBub.contains("stroke-dasharray=\"4 3\""))
+
+    # Full Pie & Donut KPI
+    pie = figure().setTitle("Full Pie").setTheme(themeDark()).addPie(["A", "B", "C"], [50.0, 30.0, 20.0], 0.0)
+    assert(renderSvg(pie).contains("Full Pie"))
+    donut = figure().setTitle("Donut KPI").setTheme(themeLight()).addPie(["Core", "SVG", "PNG"], [44.0, 36.0, 20.0], 0.58)
+    svgDonut = renderSvg(donut)
+    assert(svgDonut.contains("TOTAL"))
+    assert(svgDonut.contains("44.0%"))
+
+    # ErrorBar
+    eb = figure()
+        .setTitle("Measurement Uncertainty")
+        .setTheme(themeDark())
+        .addErrorBar("Trial", [1.0, 2.0, 3.0, 4.0], [12.0, 15.5, 14.2, 18.0], [1.2, 1.8, 1.1, 2.0], "")
+    assert(renderSvg(eb).contains("+/-"))
+
+    # Histogram + KDE
+    samples = [1.2, 1.5, 1.9, 2.1, 2.3, 2.4, 2.7, 2.9, 3.0, 3.2, 3.5, 3.8, 4.1, 4.5]
+    hist = figure().setTitle("Latency Dist").setTheme(themeDark()).addHistogram("Hist", samples, 6, true, "").addKde("KDE", samples, 24, "")
+    svgHist = renderSvg(hist)
+    assert(svgHist.contains("Latency Dist"))
+    assert(svgHist.contains("up-line-path"))
+
+    # Box plot with outliers
+    box = figure()
+        .setTitle("Spread")
+        .setTheme(themeLight())
+        .addBox("Node A", [10.0, 11.0, 12.0, 12.5, 13.0, 14.0, 28.0])
+        .addBox("Node B", [9.0, 10.5, 11.0, 11.5, 12.0, 13.0, 13.5])
+    assert(renderSvg(box).contains("Node A"))
+
+    # Diverging Diff (vertical & horizontal + explicit delta)
+    diffV = figure()
+        .setTitle("Diff Vertical")
+        .setTheme(themeDark())
+        .addDiff("v2 vs v1", ["Parse", "Plan", "Emit"], [20.0, 15.0, 30.0], [14.0, 19.0, 21.0])
+        .setVertical(true)
+        .addStatSummary()
+    svgDiffV = renderSvg(diffV)
+    assert(svgDiffV.contains("up-diff-bar"))
+    assert(svgDiffV.contains("Net"))
+
+    diffH = figure()
+        .setTitle("Diff Horizontal")
+        .setTheme(themeLight())
+        .addDiffDelta("Delta", ["Parse", "Plan", "Emit"], [-6.0, 4.0, -9.0])
+        .setHorizontal(true)
+        .setStatGuides(true, true, true, false)
+    assert(renderSvg(diffH).contains("up-diff-bar"))
+}

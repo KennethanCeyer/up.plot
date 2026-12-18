@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 241 exported symbols across 9 modules.
+Complete API reference for `up.plot` covering 246 exported symbols across 9 modules.
 
 ## Modules
 
@@ -9,11 +9,11 @@ Complete API reference for `up.plot` covering 241 exported symbols across 9 modu
 | [Package Entry Point](#mod) | `src/mod.up` | 1 | Unified re-export of all up.plot themes, scales, rasterizer, charts, SVG, and exporters. |
 | [Themes & Palettes](#theme) | `src/theme.up` | 26 | Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps. |
 | [Scales & Statistics](#scale) | `src/scale.up` | 17 | Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries. |
-| [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 22 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
+| [Raster Canvas, PNG, Kitty & Braille](#raster) | `src/raster.up` | 23 | Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots. |
 | [Figure, Subplots & Chart Layers](#chart) | `src/chart.up` | 117 | Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots. |
 | [Natural Earth 50m World Geometry](#world_data) | `src/world_data.up` | 9 | Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries. |
 | [Advanced & Custom Renderers](#advanced) | `src/advanced.up` | 21 | Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives. |
-| [Vector SVG Renderer](#svg) | `src/svg.up` | 13 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
+| [Vector SVG Renderer](#svg) | `src/svg.up` | 17 | Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations. |
 | [Exporters & Interactive Embeds](#export) | `src/export.up` | 15 | Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization. |
 
 <a id="mod"></a>
@@ -940,6 +940,19 @@ Parameters:
 - `pngBytes`: Valid PNG binary payload.
 
 Returns: ANSI Kitty Graphics escape sequence string.
+
+### `encodeOsc1337Image`
+
+```up
+func encodeOsc1337Image(pngBytes: Bytes) -> str
+```
+
+Encode PNG bytes using the iTerm2 / WezTerm OSC 1337 inline image protocol.
+
+Parameters:
+- `pngBytes`: Valid PNG binary payload.
+
+Returns: OSC 1337 terminal escape sequence carrying the base64-encoded PNG.
 
 ### `renderBraillePlot`
 
@@ -2909,6 +2922,58 @@ Parameters:
 
 Returns: XML-escaped string.
 
+### `svgTruncateLabel`
+
+```up
+func svgTruncateLabel(s: str, maxChars: int) -> str
+```
+
+Truncate an axis or legend label cleanly with an ellipsis when it exceeds maxChars bytes.
+
+Parameters:
+- `s`: Raw label string.
+- `maxChars`: Maximum output length (minimum 4).
+
+Returns: Original string or safely UTF-8 truncated string ending with "...".
+
+### `figureHasData`
+
+```up
+func figureHasData(fig: Figure) -> bool
+```
+
+Return true if a Figure has at least one plottable datum, box summary, or custom mark.
+
+Parameters:
+- `fig`: Configured Figure instance.
+
+Returns: True when the figure contains renderable data or custom marks.
+
+### `svgBuildAccessibleDesc`
+
+```up
+func svgBuildAccessibleDesc(fig: Figure) -> str
+```
+
+Build a descriptive screen-reader summary string for an SVG <desc> element.
+
+Parameters:
+- `fig`: Configured Figure instance.
+
+Returns: Human-readable chart description for assistive technologies.
+
+### `renderSvgEmptyState`
+
+```up
+func renderSvgEmptyState(fig: Figure, sb: StrBuf) -> nil
+```
+
+Render a clean flat empty-chart placeholder when a Figure has zero data points.
+
+Parameters:
+- `fig`: Empty Figure instance.
+- `sb`: Output string buffer.
+
 ### `svgNum`
 
 ```up
@@ -3234,11 +3299,11 @@ Returns: OSC 7770 terminal escape sequence carrying the interactive plot JSON en
 func renderTerminal(fig: Figure, mode: str) -> str
 ```
 
-Render a Figure for inline terminal display: upterm OSC 7770 rich view, Kitty Graphics PNG, or Unicode Braille fallback.
+Render a Figure for inline terminal display: upterm OSC 7770 rich view, OSC 1337 iTerm2 inline PNG, Kitty Graphics PNG, or Unicode Braille fallback.
 
 Parameters:
 - `fig`: Figure to render.
-- `mode`: Terminal mode: "auto", "upterm", "kitty", or "braille".
+- `mode`: Terminal mode: "auto", "upterm", "osc1337", "iterm2", "kitty", or "braille".
 
 Returns: Terminal-ready string (escape sequence or Braille art).
 

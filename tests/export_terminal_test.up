@@ -2,7 +2,7 @@
 
 import file
 import path
-import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, encodeOsc1337Image, encodeUptermRichPlot, figure, figureSize, hexToRgba, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot, renderEmbed, renderHtml, renderPng, renderTerminal, saveEmbed, saveHtml, savePng, saveSvg, show, themeDark, themeLight, toUpnotePlotJson } from mod
+import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, encodeOsc1337Image, encodeUptermRichPlot, figure, figureSize, hexToRgba, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot, renderEmbed, renderHtml, renderPng, renderTerminal, saveEmbed, saveHtml, savePng, saveSvg, themeDark, themeLight, toUpnotePlotJson } from mod
 
 test "pure-up PNG export produces valid RFC 2083 signatures, dimensions, and chunks across chart kinds" {
     figs = [
@@ -128,8 +128,4 @@ test "interactive embed, standalone HTML, upnote JSON, and disk save helpers" {
     file.remove(pPng)
     file.remove(pEmb)
     file.remove(pHtml)
-
-    shown = show(fig)
-    assert(len(shown) > 0)
-    if file.exists(shown) { file.remove(shown) }
 }

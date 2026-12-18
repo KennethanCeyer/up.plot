@@ -1,12 +1,26 @@
-# up.plot: Unified package entry point re-exporting themes, scales, rasterizer, charts, advanced renderers, SVG, and exporters
+# up.plot: Unified package entry point re-exporting themes, scales, stats, rasterizer, PDF, charts, modular SVG renderers, and exporters
 
 import theme
 import scale
+import stats
 import raster
+import chart.types
+import chart.builders
+import chart.layers
+import chart.facets
 import chart
 import world_data
-import advanced
+import svg.canvas
+import svg.axes
+import svg.legend_annot
+import svg.marks_basic
+import svg.marks_matrix
+import svg.marks_sci
+import svg.marks_hierarchy
+import svg.marks_geo_fin
 import svg
+import advanced
+import pdf
 import export
 
 ## Return the current semantic version string of the up.plot package.

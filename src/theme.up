@@ -130,12 +130,24 @@ func sampleColorRamp(stops: List<str>, t: float) -> str {
     return lerpHexColor(stops[idx], stops[idx + 1], localT)
 }
 
-## Return the ordered hex stop list for a named calibrated colormap.
+## Return the ordered hex stop list for a named calibrated or perceptually uniform colorblind-safe colormap.
 ##
-## @param mapName Colormap name ("slate", "cobalt", "ink", "sage", "emerald", "amber", or "diverging").
+## @param mapName Colormap name ("slate", "cobalt", "ink", "sage", "emerald", "amber", "diverging", "viridis", "cividis", "plasma", or "okabe-ito").
 ## @param isDark True when targeting a dark canvas.
 ## @return Ordered hex stop color list.
 func colormapStops(mapName: str, isDark: bool) -> List<str> {
+    if mapName == "viridis" {
+        return ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"]
+    }
+    if mapName == "cividis" {
+        return ["#00224e", "#424e6c", "#7c7b78", "#bcaf6f", "#fee838"]
+    }
+    if mapName == "plasma" {
+        return ["#0d0887", "#7e03a8", "#cc4778", "#f89540", "#f0f921"]
+    }
+    if mapName == "okabe-ito" {
+        return ["#0072b2", "#56b4e9", "#009e73", "#f0e442", "#e69f00", "#d55e00"]
+    }
     if mapName == "diverging" {
         if isDark {
             return ["#6d8eb5", "#2d3c4f", "#181a20", "#4d2f33", "#bf7378"]
@@ -452,7 +464,56 @@ func themeWithPalette(base: PlotTheme, palette: List<str>) -> PlotTheme {
     )
 }
 
-## Resolve a built-in PlotTheme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", or "editorial-light").
+## Return the classic 8-color Okabe-Ito colorblind-safe categorical palette (deuteranopia, protanopia, and tritanopia safe).
+##
+## @return Ordered list of 8 Okabe-Ito hex colors.
+func paletteOkabeIto() -> List<str> {
+    return ["#0072b2", "#e69f00", "#009e73", "#cc79a7", "#56b4e9", "#d55e00", "#f0e442", "#7f7f7f"]
+}
+
+## Return a dark theme configured with the colorblind-safe Okabe-Ito categorical palette.
+##
+## @return Okabe-Ito dark PlotTheme.
+func themeOkabeItoDark() -> PlotTheme {
+    return PlotTheme(
+        "okabe-ito-dark",
+        "#000000",
+        "#0e0f12",
+        "#ffffff",
+        "#8b92a1",
+        "#1c1e24",
+        "#3f434e",
+        "#262626",
+        "#009e73",
+        "#d55e00",
+        paletteOkabeIto(),
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Return a light theme configured with the colorblind-safe Okabe-Ito categorical palette.
+##
+## @return Okabe-Ito light PlotTheme.
+func themeOkabeItoLight() -> PlotTheme {
+    return PlotTheme(
+        "okabe-ito-light",
+        "#ffffff",
+        "#f6f7f9",
+        "#101216",
+        "#6b7280",
+        "#e7ebf1",
+        "#101216",
+        "#e5e7eb",
+        "#009e73",
+        "#d55e00",
+        paletteOkabeIto(),
+        "'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif",
+        "'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+    )
+}
+
+## Resolve a built-in PlotTheme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", "editorial-light", "okabe-ito-dark", or "okabe-ito-light").
 ##
 ## @param name Built-in theme identifier.
 ## @return Matching PlotTheme (defaults to themeDark() if unrecognized).
@@ -462,5 +523,7 @@ func themeByName(name: str) -> PlotTheme {
     if name == "mono-light" { return themeMonochromeLight() }
     if name == "editorial-dark" { return themeEditorialDark() }
     if name == "editorial-light" { return themeEditorialLight() }
+    if name == "okabe-ito-dark" || name == "okabe-ito" { return themeOkabeItoDark() }
+    if name == "okabe-ito-light" { return themeOkabeItoLight() }
     return themeDark()
 }

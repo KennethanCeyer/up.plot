@@ -1,0 +1,199 @@
+# up.plot: Multi-panel Subplots, FacetGrid (facetWrap / facetGrid) with shared axes, and factory constructors
+
+import { PlotTheme, themeDark } from theme
+import { Figure } from chart.builders
+
+## Multi-panel grid container composing independent Figures into one synchronized SVG canvas.
+class Subplots {
+    rows: int
+    cols: int
+    width: int
+    height: int
+    title: str
+    theme: PlotTheme
+    shareX: bool
+    shareY: bool
+    panels: List<Figure>
+
+    ## Initialize a multi-panel Subplots grid.
+    ##
+    ## @param rows Number of grid rows (>= 1).
+    ## @param cols Number of grid columns (>= 1).
+    ## @param width Total canvas width in pixels.
+    ## @param height Total canvas height in pixels.
+    func init(rows: int, cols: int, width: int, height: int) {
+        this.rows = max(1, rows)
+        this.cols = max(1, cols)
+        this.width = width
+        this.height = height
+        this.title = ""
+        this.theme = themeDark()
+        this.shareX = false
+        this.shareY = false
+        this.panels = List<Figure>()
+    }
+
+    ## Set the shared header title across all subplot panels.
+    ##
+    ## @param t Title string.
+    ## @return This Subplots instance for chaining.
+    func setTitle(t: str) -> Subplots { this.title = t; return this }
+
+    ## Apply a shared PlotTheme to the subplot canvas.
+    ##
+    ## @param th Theme configuration.
+    ## @return This Subplots instance for chaining.
+    func setTheme(th: PlotTheme) -> Subplots { this.theme = th; return this }
+
+    ## Synchronize the X-axis domain across all panels when true.
+    ##
+    ## @param on Share X axis bounds when true.
+    ## @return This Subplots instance for chaining.
+    func setShareX(on: bool) -> Subplots { this.shareX = on; return this }
+
+    ## Synchronize the Y-axis domain across all panels when true.
+    ##
+    ## @param on Share Y axis bounds when true.
+    ## @return This Subplots instance for chaining.
+    func setShareY(on: bool) -> Subplots { this.shareY = on; return this }
+
+    ## Append a Figure panel in row-major order.
+    ##
+    ## @param fig Panel Figure instance.
+    ## @return This Subplots instance for chaining.
+    func addPanel(fig: Figure) -> Subplots {
+        this.panels.push(fig)
+        return this
+    }
+}
+
+## Small-multiples FacetGrid layout supporting wrapped facets (facetWrap) or 2D row/col grids (facetGrid) with shared axes and strip headers.
+class FacetGrid {
+    rows: int
+    cols: int
+    width: int
+    height: int
+    title: str
+    theme: PlotTheme
+    shareX: bool
+    shareY: bool
+    rowLabels: List<str>
+    colLabels: List<str>
+    panels: List<Figure>
+
+    ## Initialize a FacetGrid container.
+    ##
+    ## @param rows Number of facet rows (>= 1).
+    ## @param cols Number of facet columns (>= 1).
+    ## @param width Total canvas width in pixels.
+    ## @param height Total canvas height in pixels.
+    func init(rows: int, cols: int, width: int, height: int) {
+        this.rows = max(1, rows)
+        this.cols = max(1, cols)
+        this.width = width
+        this.height = height
+        this.title = ""
+        this.theme = themeDark()
+        this.shareX = true
+        this.shareY = true
+        this.rowLabels = List<str>()
+        this.colLabels = List<str>()
+        this.panels = List<Figure>()
+    }
+
+    ## Set the overall facet grid title.
+    ##
+    ## @param t Title string.
+    ## @return This FacetGrid for chaining.
+    func setTitle(t: str) -> FacetGrid { this.title = t; return this }
+
+    ## Set the shared PlotTheme for the FacetGrid and its facet panels.
+    ##
+    ## @param th Theme configuration.
+    ## @return This FacetGrid for chaining.
+    func setTheme(th: PlotTheme) -> FacetGrid { this.theme = th; return this }
+
+    ## Synchronize X-axis bounds across all facet panels.
+    ##
+    ## @param on Share X domain when true.
+    ## @return This FacetGrid for chaining.
+    func setShareX(on: bool) -> FacetGrid { this.shareX = on; return this }
+
+    ## Synchronize Y-axis bounds across all facet panels.
+    ##
+    ## @param on Share Y domain when true.
+    ## @return This FacetGrid for chaining.
+    func setShareY(on: bool) -> FacetGrid { this.shareY = on; return this }
+
+    ## Append a facet panel Figure in row-major order.
+    ##
+    ## @param fig Panel Figure instance.
+    ## @return This FacetGrid for chaining.
+    func addFacet(fig: Figure) -> FacetGrid {
+        this.panels.push(fig)
+        return this
+    }
+}
+
+## Create a new Figure with standard 820x460 dimensions.
+##
+## @return Fresh Figure instance.
+func figure() -> Figure {
+    return Figure(820, 460)
+}
+
+## Create a new Figure with custom pixel dimensions.
+##
+## @param width Width in pixels.
+## @param height Height in pixels.
+## @return Fresh Figure instance.
+func figureSize(width: int, height: int) -> Figure {
+    return Figure(width, height)
+}
+
+## Create a multi-panel Subplots layout grid.
+##
+## @param rows Number of rows.
+## @param cols Number of columns.
+## @param width Total width in pixels.
+## @param height Total height in pixels.
+## @return Fresh Subplots container.
+func subplots(rows: int, cols: int, width: int, height: int) -> Subplots {
+    return Subplots(rows, cols, width, height)
+}
+
+## Create a ggplot2-style wrapped small-multiples FacetGrid laying out panels across cols columns with shared axes enabled by default.
+##
+## @param panels List of facet panel Figures.
+## @param cols Number of columns per row (>= 1).
+## @param width Total canvas width in pixels.
+## @param height Total canvas height in pixels.
+## @return Configured FacetGrid instance.
+func facetWrap(panels: List<Figure>, cols: int, width: int, height: int) -> FacetGrid {
+    c = max(1, cols)
+    n = len(panels)
+    r = max(1, (n + c - 1) / c)
+    fg = FacetGrid(r, c, width, height)
+    if n > 0 { fg.theme = panels[0].theme }
+    for i in range(n) { fg.panels.push(panels[i]) }
+    return fg
+}
+
+## Create a 2D row x column FacetGrid with row and column strip headers and shared axes enabled by default.
+##
+## @param panels Row-major list of facet panel Figures (length = len(rowLabels) * len(colLabels)).
+## @param rowLabels Strip labels for each facet row.
+## @param colLabels Strip labels for each facet column.
+## @param width Total canvas width in pixels.
+## @param height Total canvas height in pixels.
+## @return Configured FacetGrid instance.
+func facetGrid(panels: List<Figure>, rowLabels: List<str>, colLabels: List<str>, width: int, height: int) -> FacetGrid {
+    r = max(1, len(rowLabels))
+    c = max(1, len(colLabels))
+    fg = FacetGrid(r, c, width, height)
+    fg.rowLabels = rowLabels
+    fg.colLabels = colLabels
+    if len(panels) > 0 { fg.theme = panels[0].theme }
+    for i in range(len(panels)) { fg.panels.push(panels[i]) }
+    return fg
+}

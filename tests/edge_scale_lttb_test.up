@@ -1,0 +1,143 @@
+# up.plot: Edge-case (0 points, 1 point, constant range=0, NaN/Inf gap breaking) and 50,000-point LTTB downsampling quality & performance tests
+
+import math
+import time
+import { downsampleLttb, figure, figureSize, isFiniteFloat, renderPng, renderSvg, svgBuildCurvePath, themeDark, themeLight } from mod
+
+test "NaN and Infinity embedded in series break polylines cleanly into separate subpaths without corrupting domains" {
+    nanV = 0.0 / 0.0
+    posInf = 1.0 / 0.0
+    negInf = -1.0 / 0.0
+    assert(!isFiniteFloat(nanV))
+    assert(!isFiniteFloat(posInf))
+    assert(!isFiniteFloat(negInf))
+    assert(isFiniteFloat(0.0))
+    assert(isFiniteFloat(-12345.67))
+
+    # Direct curve builder gap test: 2 finite segments separated by NaN
+    d = svgBuildCurvePath([10.0, 20.0, nanV, 40.0, 50.0], [100.0, 80.0, nanV, 60.0, 40.0], false)
+    assert(d.startsWith("M 10.0,100.0"))
+    # Must contain a second "M " subpath starting at 40.0,60.0
+    firstM = d.indexOf("M ")
+    secondM = d.slice(firstM + 2, len(d)).indexOf("M ")
+    assert(secondM >= 0)
+    assert(!d.contains("NaN"))
+
+    # Full Figure with non-finite gaps in line, scatter, bar, and fillBetween
+    fLineGap = figure()
+        .setTitle("Gap Resilience")
+        .setTheme(themeDark())
+        .setPoints(true)
+        .addLine("Sensor", [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0], [10.0, 18.0, nanV, 24.0, posInf, 16.0, negInf], "")
+    svgGap = renderSvg(fLineGap)
+    assert(!svgGap.contains("NaN"))
+    assert(!svgGap.contains("Infinity"))
+    assert(!svgGap.contains("inf"))
+    assert(svgGap.contains("up-line-path"))
+    # PNG rasterizer must also skip non-finite points cleanly without crashing
+    pngGap = renderPng(fLineGap)
+    assert(pngGap.len() > 64)
+    assertEq(pngGap.get(0), 137)
+
+    fScatGap = figure()
+        .setTitle("Scatter Gap Resilience")
+        .addScatter("Samples", [1.0, nanV, 3.0, 4.0], [10.0, 20.0, posInf, 30.0], "")
+    svgScGap = renderSvg(fScatGap)
+    assert(!svgScGap.contains("NaN"))
+    assert(!svgScGap.contains("inf"))
+
+    fBarGap = figure()
+        .setTitle("Bar Gap Resilience")
+        .addBar("Vals", ["A", "B", "C"], [10.0, nanV, 25.0], "")
+    assert(!renderSvg(fBarGap).contains("NaN"))
+}
+
+test "zero-point, single-point, and zero-variance (range=0) edge cases across basic and scientific charts" {
+    # 0 points
+    assert(renderSvg(figure().setTitle("Empty")).contains("up-empty-state"))
+    assert(renderSvg(figure().addScatter("S", List<float>(), List<float>(), "")).contains("up-empty-state"))
+
+    # 1 point
+    f1L = figure().setTitle("1pt Line").addLine("One", [42.0], [99.0], "")
+    s1L = renderSvg(f1L)
+    assert(!s1L.contains("NaN"))
+    assert(s1L.contains("<circle class=\"up-mark\""))
+
+    f1S = figure().setTitle("1pt Scatter").addScatter("One", [0.0], [0.0], "")
+    assert(!renderSvg(f1S).contains("NaN"))
+
+    f1H = figure().setTitle("1pt Hist").addHistogram("One", [7.0], 5, false, "")
+    assert(!renderSvg(f1H).contains("NaN"))
+
+    f1B = figure().setTitle("1pt Box").addBox("One", [7.0])
+    assert(!renderSvg(f1B).contains("NaN"))
+
+    # Zero-variance (all identical values) across line, violin, hexbin, contour
+    same = [5.0, 5.0, 5.0, 5.0, 5.0, 5.0]
+    fFlat = figure().setTitle("Flat Line").setTheme(themeLight()).addLine("Const", [1.0, 2.0, 3.0, 4.0, 5.0, 6.0], same, "")
+    assert(!renderSvg(fFlat).contains("NaN"))
+
+    fFlatVio = figure().setTitle("Flat Violin").addViolin("Const", same, "")
+    assert(!renderSvg(fFlatVio).contains("NaN"))
+
+    fFlatHex = figure().setTitle("Flat Hexbin").addHexbin("Const", same, same, 6)
+    assert(!renderSvg(fFlatHex).contains("NaN"))
+
+    fFlatCont = figure().setTitle("Flat Contour").addContour([0.0, 1.0, 2.0], [0.0, 1.0, 2.0], [3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0], 4, true)
+    assert(!renderSvg(fFlatCont).contains("NaN"))
+}
+
+test "50,000-point LTTB downsampling preserves exact endpoints, extreme spike peaks, and renders fast compact SVG" {
+    n = 50000
+    xs = listFill(n, 0.0)
+    ys = listFill(n, 0.0)
+    for i in range(n) {
+        x = float(i) * 0.002
+        xs[i] = x
+        ys[i] = math.sin(x) * 20.0 + 50.0
+    }
+    # Inject a sharp anomaly spike in the middle and a deep valley
+    ys[25000] = 500.0
+    ys[37500] = -300.0
+
+    t0 = time.nowNs()
+    ds = downsampleLttb(xs, ys, 400)
+    t1 = time.nowNs()
+    elapsedMs = float(t1 - t0) / 1000000.0
+
+    dxs = ds[0]
+    dys = ds[1]
+    assertEq(len(dxs), 400)
+    assertEq(len(dys), 400)
+    # Exact first and last point preservation
+    assert(abs(dxs[0] - xs[0]) < 1e-9)
+    assert(abs(dys[0] - ys[0]) < 1e-9)
+    assert(abs(dxs[399] - xs[n - 1]) < 1e-9)
+    assert(abs(dys[399] - ys[n - 1]) < 1e-9)
+
+    # Verify both the +500.0 spike peak and -300.0 valley were preserved by LTTB!
+    maxFound = dys[0]
+    minFound = dys[0]
+    for i in range(len(dys)) {
+        if dys[i] > maxFound { maxFound = dys[i] }
+        if dys[i] < minFound { minFound = dys[i] }
+        if i > 0 { assert(dxs[i] > dxs[i - 1]) }
+    }
+    assert(abs(maxFound - 500.0) < 1e-6)
+    assert(abs(minFound + 300.0) < 1e-6)
+    # Performance sanity check (should be a few ms even in debug mode)
+    assert(elapsedMs < 2000.0)
+
+    # Render Figure with setDownsample(400) enabled on 50,000 points
+    fig = figureSize(820, 460)
+        .setTitle("50k LTTB Downsampled Signal")
+        .setTheme(themeDark())
+        .setDownsample(400)
+        .addLine("Telemetry", xs, ys, "")
+    svg = renderSvg(fig)
+    assert(!svg.contains("NaN"))
+    assert(svg.contains("up-line-path"))
+    # Compact downsampled SVG should be far smaller than raw 50k points (~700 KB)
+    assert(len(svg) < 40000)
+    assert(len(svg) > 2500)
+}

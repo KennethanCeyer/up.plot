@@ -1,0 +1,442 @@
+# up.plot: Scientific & statistical SVG renderers (Violin+Swarm, Marching Squares Contour/Contourf, Hexbin, 2D KDE, Polar/Wind Rose, Range, Diff)
+
+import math
+import { colormapColor, colormapLut } from theme
+import { computeNiceTicks, isFiniteFloat, plotFormatTick } from scale
+import { computeContourSegments, computeHexbins, computeKde2d } from stats
+import { Figure } from chart.builders
+import { KIND_CONTOURF, ORIENT_HORIZONTAL, ORIENT_VERTICAL, PlotSeries } from chart.types
+import { svgEscape, svgNum, svgTruncateLabel } from svg.canvas
+import { PlotFrame, frameMapX, frameMapY } from svg.axes
+import { renderSvgStatGuidesX, renderSvgStatGuidesY } from svg.legend_annot
+import { renderSvgDiscreteColorbar } from svg.marks_matrix
+
+## Render mirrored KDE violin plots with IQR bar, median dot, and optional beeswarm/strip sample overlay.
+##
+## @param fig Parent Figure.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgViolin(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    ns = len(fig.series)
+    if ns == 0 { return }
+    slotW = frame.pw / float(ns)
+    halfW = min(38.0, slotW * 0.36)
+    for si in range(ns) {
+        s = fig.series[si]
+        n = min(len(s.xs), len(s.ys))
+        if n < 2 { continue }
+        cx = frame.ml + (float(si) + 0.5) * slotW
+        maxD = 1e-9
+        for i in range(n) { if s.ys[i] > maxD { maxD = s.ys[i] } }
+        pts = StrBuf()
+        for i in range(n) {
+            dx = (s.ys[i] / maxD) * halfW
+            py = frameMapY(frame, fig, s.xs[i])
+            if i > 0 { pts.append(" ") }
+            pts.append(svgNum(cx + dx) + "," + svgNum(py))
+        }
+        k = n - 1
+        while k >= 0 {
+            dx = (s.ys[k] / maxD) * halfW
+            py = frameMapY(frame, fig, s.xs[k])
+            pts.append(" " + svgNum(cx - dx) + "," + svgNum(py))
+            k -= 1
+        }
+        sb.append("  <polygon class=\"up-mark up-violin-body\" data-series=\"Violin\" data-label=\"" + svgEscape(s.label) + "\" data-value=\"density\" points=\"" + pts.str() + "\" fill=\"" + s.color + "\" fill-opacity=\"0.18\" stroke=\"" + s.color + "\" stroke-width=\"1.5\"/>\n")
+        if len(s.extraA) >= 3 {
+            yQ1 = frameMapY(frame, fig, s.extraA[0])
+            yMed = frameMapY(frame, fig, s.extraA[1])
+            yQ3 = frameMapY(frame, fig, s.extraA[2])
+            sb.append("  <line class=\"up-violin-iqr\" x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yQ1) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yQ3) + "\" stroke=\"" + th.fg + "\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n")
+            sb.append("  <circle class=\"up-violin-med\" cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(yMed) + "\" r=\"3\" fill=\"" + th.bg + "\" stroke=\"" + th.fg + "\" stroke-width=\"1.5\"/>\n")
+            sb.append("  <text x=\"" + svgNum(cx + halfW + 4.0) + "\" y=\"" + svgNum(yMed + 3.5) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.muted + "\">" + plotFormatTick(s.extraA[1]) + "</text>\n")
+        }
+        if s.showSwarm && len(s.extraB) > 0 {
+            for j in range(len(s.extraB)) {
+                v = s.extraB[j]
+                if !isFiniteFloat(v) { continue }
+                py = frameMapY(frame, fig, v)
+                jit = (float(((j * 31 + si * 17) % 15) - 7) / 7.0) * (halfW * 0.52)
+                sb.append("  <circle class=\"up-swarm-dot\" cx=\"" + svgNum(cx + jit) + "\" cy=\"" + svgNum(py) + "\" r=\"2.4\" fill=\"" + s.color + "\" stroke=\"" + th.bg + "\" stroke-width=\"0.7\"/>\n")
+            }
+        }
+    }
+}
+
+## Render Marching Squares contour isolines and optional filled scalar contour cells over a Cartesian frame.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_CONTOUR or KIND_CONTOURF.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgContour(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    rows = s.rows
+    cols = s.cols
+    if rows < 2 || cols < 2 || len(s.extraA) < rows * cols { return }
+    th = fig.theme
+    zMin = s.extraA[0]; zMax = s.extraA[0]
+    for i in range(rows * cols) {
+        zv = s.extraA[i]
+        if isFiniteFloat(zv) {
+            if zv < zMin { zMin = zv }
+            if zv > zMax { zMax = zv }
+        }
+    }
+    zSpan = zMax - zMin
+    if abs(zSpan) < 1e-12 { zSpan = 1.0 }
+    lut = colormapLut(fig.colormap, th.isDark())
+    if s.kind == KIND_CONTOURF {
+        cw = frame.pw / float(cols - 1)
+        ch = frame.ph / float(rows - 1)
+        sb.append("  <g class=\"up-contourf\">\n")
+        for r in range(rows - 1) {
+            for c in range(cols - 1) {
+                avg = 0.25 * (s.extraA[r * cols + c] + s.extraA[r * cols + c + 1] + s.extraA[(r + 1) * cols + c] + s.extraA[(r + 1) * cols + c + 1])
+                ci = int(((avg - zMin) / zSpan) * 255.0 + 0.5)
+                if ci < 0 { ci = 0 }
+                if ci > 255 { ci = 255 }
+                rx = frame.ml + float(c) * cw
+                ry = frame.mt + frame.ph - float(r + 1) * ch
+                sb.append("    <rect x=\"" + svgNum(rx) + "\" y=\"" + svgNum(ry) + "\" width=\"" + svgNum(cw + 0.6) + "\" height=\"" + svgNum(ch + 0.6) + "\" fill=\"" + lut[ci] + "\" opacity=\"0.88\"/>\n")
+            }
+        }
+        sb.append("  </g>\n")
+    }
+    nLv = max(2, s.levels)
+    sb.append("  <g class=\"up-contour-lines\">\n")
+    for lv in range(1, nLv) {
+        t = float(lv) / float(nLv)
+        levelVal = zMin + zSpan * t
+        segs = computeContourSegments(s.extraA, rows, cols, frame.xMin, frame.xMax, frame.yMin, frame.yMax, levelVal)
+        col = colormapColor(fig.colormap, t, th.isDark())
+        if s.kind == KIND_CONTOURF { col = th.bg }
+        for k in range(len(segs)) {
+            sg = segs[k]
+            x1 = frameMapX(frame, fig, sg.x1); y1 = frameMapY(frame, fig, sg.y1)
+            x2 = frameMapX(frame, fig, sg.x2); y2 = frameMapY(frame, fig, sg.y2)
+            sb.append("    <line x1=\"" + svgNum(x1) + "\" y1=\"" + svgNum(y1) + "\" x2=\"" + svgNum(x2) + "\" y2=\"" + svgNum(y2) + "\" stroke=\"" + col + "\" stroke-width=\"1.2\" opacity=\"0.88\"/>\n")
+        }
+    }
+    sb.append("  </g>\n")
+    if s.kind == KIND_CONTOURF {
+        renderSvgDiscreteColorbar(fig, frame.ml + frame.pw + 14.0, frame.mt, frame.ph, zMin, zMax, sb)
+    }
+}
+
+## Render a 2D hexagonal density bin plot using axial hex aggregation and flat colormap fills.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_HEXBIN.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgHexbin(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    bins = computeHexbins(s.xs, s.ys, s.gridSize, frame.xMin, frame.xMax, frame.yMin, frame.yMax)
+    if len(bins) == 0 { return }
+    th = fig.theme
+    maxC = 1
+    for i in range(len(bins)) { if bins[i].count > maxC { maxC = bins[i].count } }
+    radPx = frame.pw / (float(max(4, s.gridSize)) * 1.7320508)
+    radPy = frame.ph / (float(max(4, s.gridSize)) * 1.7320508)
+    lut = colormapLut(fig.colormap, th.isDark())
+    sb.append("  <g class=\"up-hexbin\">\n")
+    for i in range(len(bins)) {
+        b = bins[i]
+        cx = frameMapX(frame, fig, b.cx)
+        cy = frameMapY(frame, fig, b.cy)
+        if cx < frame.ml || cx > frame.ml + frame.pw || cy < frame.mt || cy > frame.mt + frame.ph { continue }
+        ci = int((float(b.count) / float(maxC)) * 255.0 + 0.5)
+        if ci < 0 { ci = 0 }
+        if ci > 255 { ci = 255 }
+        pts = StrBuf()
+        for v in range(6) {
+            ang = 1.0471975511965976 * float(v) + 0.5235987755982988
+            hx = max(frame.ml, min(frame.ml + frame.pw, cx + radPx * math.cos(ang)))
+            hy = max(frame.mt, min(frame.mt + frame.ph, cy + radPy * math.sin(ang)))
+            if v > 0 { pts.append(" ") }
+            pts.append(svgNum(hx) + "," + svgNum(hy))
+        }
+        sb.append("    <polygon class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"hex\" data-value=\"" + str(b.count) + "\" points=\"" + pts.str() + "\" fill=\"" + lut[ci] + "\" stroke=\"" + th.bg + "\" stroke-width=\"0.8\"/>\n")
+    }
+    sb.append("  </g>\n")
+    renderSvgDiscreteColorbar(fig, frame.ml + frame.pw + 14.0, frame.mt, frame.ph, 0.0, float(maxC), sb)
+}
+
+## Render a 2D Gaussian KDE density plot combining filled density cells with Marching Squares iso-contours.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_KDE2D.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgKde2d(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    gs = max(8, min(28, s.gridSize))
+    grid = computeKde2d(s.xs, s.ys, gs, gs, frame.xMin, frame.xMax, frame.yMin, frame.yMax)
+    tmp = PlotSeries(KIND_CONTOURF, s.label, List<float>(), List<float>(), s.color)
+    tmp.extraA = grid
+    tmp.rows = gs
+    tmp.cols = gs
+    tmp.levels = max(4, s.levels)
+    renderSvgContour(fig, tmp, frame, sb)
+}
+
+## Render polar coordinate curves or wind rose radial sector histograms with concentric rings and compass labels.
+##
+## @param fig Figure instance containing KIND_POLAR or KIND_WINDROSE series.
+## @param isWindRose Render filled directional wedges when true, polar polylines when false.
+## @param sb Output StrBuf.
+func renderSvgPolarOrWindRose(fig: Figure, isWindRose: bool, sb: StrBuf) {
+    th = fig.theme
+    mt = 62.0
+    if len(fig.subtitle) > 0 { mt = 78.0 }
+    availH = max(120.0, float(fig.height) - mt - 28.0)
+    rad = min(availH * 0.42, float(fig.width) * 0.32)
+    cx = float(fig.width) * 0.46
+    cy = mt + availH * 0.5
+    maxR = 1e-6
+    for si in range(len(fig.series)) {
+        for i in range(len(fig.series[si].ys)) {
+            if isFiniteFloat(fig.series[si].ys[i]) && fig.series[si].ys[i] > maxR { maxR = fig.series[si].ys[i] }
+        }
+    }
+    sb.append("  <g class=\"up-polar-grid\">\n")
+    for ring in range(1, 5) {
+        rr = rad * (float(ring) / 4.0)
+        sb.append("    <circle cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(cy) + "\" r=\"" + svgNum(rr) + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("    <text x=\"" + svgNum(cx + 4.0) + "\" y=\"" + svgNum(cy - rr + 10.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9\" fill=\"" + th.muted + "\">" + plotFormatTick(maxR * float(ring) / 4.0) + "</text>\n")
+    }
+    compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    for c in range(8) {
+        a = (float(c) * 45.0 - 90.0) * 0.017453292519943295
+        ex = cx + rad * math.cos(a); ey = cy + rad * math.sin(a)
+        lx = cx + (rad + 14.0) * math.cos(a); ly = cy + (rad + 14.0) * math.sin(a) + 3.5
+        sb.append("    <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(cy) + "\" x2=\"" + svgNum(ex) + "\" y2=\"" + svgNum(ey) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("    <text x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" font-weight=\"600\" fill=\"" + th.muted + "\">" + compass[c] + "</text>\n")
+    }
+    sb.append("  </g>\n")
+    for si in range(len(fig.series)) {
+        s = fig.series[si]
+        n = min(len(s.xs), len(s.ys))
+        if n == 0 { continue }
+        escLbl = svgEscape(s.label)
+        if isWindRose {
+            halfArc = (180.0 / float(max(4, n))) * 0.72 * 0.017453292519943295
+            for i in range(n) {
+                rLen = (max(0.0, s.ys[i]) / maxR) * rad
+                if rLen < 1.0 { continue }
+                aMid = (s.xs[i] - 90.0) * 0.017453292519943295
+                a0 = aMid - halfArc; a1 = aMid + halfArc
+                x0 = cx + rLen * math.cos(a0); y0 = cy + rLen * math.sin(a0)
+                x1 = cx + rLen * math.cos(a1); y1 = cy + rLen * math.sin(a1)
+                d = "M" + svgNum(cx) + "," + svgNum(cy) + " L" + svgNum(x0) + "," + svgNum(y0) + " A" + svgNum(rLen) + "," + svgNum(rLen) + " 0 0 1 " + svgNum(x1) + "," + svgNum(y1) + " Z"
+                sb.append("  <path class=\"up-mark up-windrose-petal\" data-series=\"" + escLbl + "\" data-label=\"" + plotFormatTick(s.xs[i]) + "deg\" data-value=\"" + plotFormatTick(s.ys[i]) + "\" d=\"" + d + "\" fill=\"" + s.color + "\" fill-opacity=\"0.72\" stroke=\"" + th.bg + "\" stroke-width=\"1\"/>\n")
+            }
+        } else {
+            pts = StrBuf()
+            for i in range(n) {
+                a = (s.xs[i] - 90.0) * 0.017453292519943295
+                rLen = (max(0.0, s.ys[i]) / maxR) * rad
+                if i > 0 { pts.append(" ") }
+                pts.append(svgNum(cx + rLen * math.cos(a)) + "," + svgNum(cy + rLen * math.sin(a)))
+            }
+            sb.append("  <polygon class=\"up-mark up-polar-path\" data-series=\"" + escLbl + "\" data-label=\"polar\" data-value=\"" + str(n) + " pts\" points=\"" + pts.str() + "\" fill=\"" + s.color + "\" fill-opacity=\"0.16\" stroke=\"" + s.color + "\" stroke-width=\"2\"/>\n")
+        }
+    }
+}
+
+## Render horizontal or vertical range (dumbbell) interval charts with widest-spread focal highlight and stat guides.
+##
+## @param fig Figure instance containing a KIND_RANGE series.
+## @param sb Output StrBuf.
+func renderSvgRange(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = min(len(s.xs), len(s.ys))
+    if n == 0 { return }
+    lo = min(s.xs[0], s.ys[0]); hi = max(s.xs[0], s.ys[0])
+    focalIdx = 0; maxSpread = -1.0
+    allVals = List<float>()
+    for i in range(n) {
+        a = min(s.xs[i], s.ys[i]); b = max(s.xs[i], s.ys[i])
+        allVals.push(a); allVals.push(b)
+        if a < lo { lo = a }
+        if b > hi { hi = b }
+        if b - a > maxSpread { maxSpread = b - a; focalIdx = i }
+    }
+    if fig.orientation == ORIENT_VERTICAL {
+        renderSvgRangeVertical(fig, s, lo, hi, focalIdx, allVals, sb)
+        return
+    }
+    ticks = computeNiceTicks(lo, hi, 5)
+    xMin = ticks.minVal; xMax = max(xMin + 1e-6, ticks.maxVal)
+    ml = 132.0; mr = 86.0; mt = 70.0; mb = 44.0
+    if len(fig.subtitle) > 0 { mt = 84.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    sb.append("  <text x=\"" + svgNum(ml + pw + 12.0) + "\" y=\"" + svgNum(mt - 8.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + th.muted + "\">SPREAD</text>\n")
+    for i in range(len(ticks.ticks)) {
+        px = ml + ((ticks.ticks[i] - xMin) / (xMax - xMin)) * pw
+        sb.append("  <line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(px) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + plotFormatTick(ticks.ticks[i]) + "</text>\n")
+    }
+    renderSvgStatGuidesX(fig, allVals, xMin, xMax, ml, mt, pw, ph, sb)
+    rowH = ph / float(n)
+    for i in range(n) {
+        cy = mt + (float(i) + 0.5) * rowH
+        a = min(s.xs[i], s.ys[i]); b = max(s.xs[i], s.ys[i])
+        x0 = ml + ((a - xMin) / (xMax - xMin)) * pw
+        x1 = ml + ((b - xMin) / (xMax - xMin)) * pw
+        isFocal = i == focalIdx
+        col = th.seriesColor(1)
+        fw = "500"
+        lblCol = th.muted
+        sw = "2.4"
+        if isFocal { col = th.fg; fw = "700"; lblCol = th.fg; sw = "4" }
+        lbl = "Item " + str(i + 1)
+        if i < len(s.categories) { lbl = s.categories[i] }
+        sb.append(
+            "  <text x=\"" + svgNum(ml - 10.0) + "\" y=\"" + svgNum(cy + 4.0) + "\" text-anchor=\"end\" font-family=\"" + th.fontFamily + "\" font-size=\"11\" font-weight=\"" + fw + "\" fill=\"" + lblCol + "\">" + svgEscape(svgTruncateLabel(lbl, 16)) + "</text>\n" +
+            "  <line class=\"up-mark up-range-bar\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + plotFormatTick(a) + " - " + plotFormatTick(b) + "\" x1=\"" + svgNum(x0) + "\" y1=\"" + svgNum(cy) + "\" x2=\"" + svgNum(x1) + "\" y2=\"" + svgNum(cy) + "\" stroke=\"" + col + "\" stroke-width=\"" + sw + "\" stroke-linecap=\"round\"/>\n" +
+            "  <circle cx=\"" + svgNum(x0) + "\" cy=\"" + svgNum(cy) + "\" r=\"4\" fill=\"" + th.bg + "\" stroke=\"" + col + "\" stroke-width=\"1.8\"/>\n" +
+            "  <circle cx=\"" + svgNum(x1) + "\" cy=\"" + svgNum(cy) + "\" r=\"4.5\" fill=\"" + col + "\"/>\n"
+        )
+        if x1 - x0 < 36.0 {
+            sb.append("  <text x=\"" + svgNum((x0 + x1) * 0.5) + "\" y=\"" + svgNum(cy - 9.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + col + "\">" + plotFormatTick(a) + "-" + plotFormatTick(b) + "</text>\n")
+        } else {
+            sb.append("  <text x=\"" + svgNum(x0) + "\" y=\"" + svgNum(cy - 9.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.muted + "\">" + plotFormatTick(a) + "</text>\n")
+            sb.append("  <text x=\"" + svgNum(x1) + "\" y=\"" + svgNum(cy - 9.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + col + "\">" + plotFormatTick(b) + "</text>\n")
+        }
+        sb.append("  <text x=\"" + svgNum(ml + pw + 12.0) + "\" y=\"" + svgNum(cy + 3.5) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" font-weight=\"" + fw + "\" fill=\"" + col + "\">+" + plotFormatTick(b - a) + "</text>\n")
+    }
+}
+
+## Render vertical range (dumbbell) interval bars when ORIENT_VERTICAL is selected.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_RANGE.
+## @param lo Minimum value.
+## @param hi Maximum value.
+## @param focalIdx Index with widest spread.
+## @param allVals Combined endpoint values for statistical guides.
+## @param sb Output StrBuf.
+func renderSvgRangeVertical(fig: Figure, s: PlotSeries, lo: float, hi: float, focalIdx: int, allVals: List<float>, sb: StrBuf) {
+    th = fig.theme
+    n = min(len(s.xs), len(s.ys))
+    ticks = computeNiceTicks(lo, hi, 5)
+    yMin = ticks.minVal; yMax = max(yMin + 1e-6, ticks.maxVal)
+    ml = 62.0; mr = 28.0; mt = 68.0; mb = 52.0
+    if len(fig.subtitle) > 0 { mt = 82.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    for i in range(len(ticks.ticks)) {
+        py = mt + ph - ((ticks.ticks[i] - yMin) / (yMax - yMin)) * ph
+        sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(py + 3.5) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + plotFormatTick(ticks.ticks[i]) + "</text>\n")
+    }
+    renderSvgStatGuidesY(fig, allVals, yMin, yMax, ml, mt, pw, ph, sb)
+    slotW = pw / float(n)
+    for i in range(n) {
+        cx = ml + (float(i) + 0.5) * slotW
+        a = min(s.xs[i], s.ys[i]); b = max(s.xs[i], s.ys[i])
+        y0 = mt + ph - ((a - yMin) / (yMax - yMin)) * ph
+        y1 = mt + ph - ((b - yMin) / (yMax - yMin)) * ph
+        col = th.seriesColor(1)
+        if i == focalIdx { col = th.fg }
+        lbl = "Item " + str(i + 1)
+        if i < len(s.categories) { lbl = s.categories[i] }
+        sb.append(
+            "  <line class=\"up-mark up-range-bar\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + plotFormatTick(a) + " - " + plotFormatTick(b) + "\" x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(y0) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(y1) + "\" stroke=\"" + col + "\" stroke-width=\"3\" stroke-linecap=\"round\"/>\n" +
+            "  <circle cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(y0) + "\" r=\"4\" fill=\"" + th.bg + "\" stroke=\"" + col + "\" stroke-width=\"1.8\"/>\n" +
+            "  <circle cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(y1) + "\" r=\"4.5\" fill=\"" + col + "\"/>\n" +
+            "  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(lbl, 12)) + "</text>\n"
+        )
+    }
+    if len(fig.yLabel) > 0 {
+        ymid = mt + ph * 0.5
+        sb.append("  <text x=\"16\" y=\"" + svgNum(ymid) + "\" text-anchor=\"middle\" transform=\"rotate(-90 16 " + svgNum(ymid) + ")\" font-family=\"" + th.fontFamily + "\" font-size=\"11\" font-weight=\"600\" fill=\"" + th.muted + "\">" + svgEscape(fig.yLabel) + "</text>\n")
+    }
+}
+
+## Render vertical or horizontal diverging signed-delta diff charts with net/mean badge and statistical guides.
+##
+## @param fig Figure instance containing a KIND_DIFF series.
+## @param sb Output StrBuf.
+func renderSvgDiff(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = len(s.extraA)
+    if n == 0 { return }
+    lo = 0.0; hi = 0.0; net = 0.0
+    for i in range(n) {
+        d = s.extraA[i]
+        net += d
+        if d < lo { lo = d }
+        if d > hi { hi = d }
+    }
+    ticks = computeNiceTicks(lo, hi, 5)
+    tMin = ticks.minVal; tMax = max(tMin + 1e-6, ticks.maxVal)
+    netSign = ""
+    if net >= 0.0 { netSign = "+" }
+    badge = "Net " + netSign + plotFormatTick(net) + " | Mean " + netSign + plotFormatTick(net / float(n))
+    sb.append("  <text x=\"" + svgNum(float(fig.width) - 24.0) + "\" y=\"30\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"600\" fill=\"" + th.muted + "\">" + badge + "</text>\n")
+    if fig.orientation == ORIENT_HORIZONTAL {
+        ml = 128.0; mr = 58.0; mt = 66.0; mb = 44.0
+        if len(fig.subtitle) > 0 { mt = 82.0 }
+        pw = max(120.0, float(fig.width) - ml - mr)
+        ph = max(90.0, float(fig.height) - mt - mb)
+        sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+        zx = ml + ((0.0 - tMin) / (tMax - tMin)) * pw
+        sb.append("  <line x1=\"" + svgNum(zx) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(zx) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.4\"/>\n")
+        renderSvgStatGuidesX(fig, s.extraA, tMin, tMax, ml, mt, pw, ph, sb)
+        rowH = ph / float(n)
+        for i in range(n) {
+            d = s.extraA[i]
+            cy = mt + (float(i) + 0.5) * rowH
+            bh = max(6.0, rowH * 0.56)
+            px = ml + ((d - tMin) / (tMax - tMin)) * pw
+            col = th.negative
+            dSign = ""
+            tx = px - 6.0
+            anch = "end"
+            if d >= 0.0 { col = th.positive; dSign = "+"; tx = px + 6.0; anch = "start" }
+            lbl = "Row " + str(i + 1)
+            if i < len(s.categories) { lbl = s.categories[i] }
+            sb.append("  <text x=\"" + svgNum(ml - 10.0) + "\" y=\"" + svgNum(cy + 4.0) + "\" text-anchor=\"end\" font-family=\"" + th.fontFamily + "\" font-size=\"11\" fill=\"" + th.fg + "\">" + svgEscape(svgTruncateLabel(lbl, 16)) + "</text>\n")
+            sb.append("  <rect class=\"up-mark up-diff-bar\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + dSign + plotFormatTick(d) + "\" x=\"" + svgNum(min(zx, px)) + "\" y=\"" + svgNum(cy - bh * 0.5) + "\" width=\"" + svgNum(max(1.5, abs(px - zx))) + "\" height=\"" + svgNum(bh) + "\" rx=\"2\" fill=\"" + col + "\"/>\n")
+            sb.append("  <text x=\"" + svgNum(tx) + "\" y=\"" + svgNum(cy + 3.5) + "\" text-anchor=\"" + anch + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" font-weight=\"600\" fill=\"" + col + "\">" + dSign + plotFormatTick(d) + "</text>\n")
+        }
+        return
+    }
+    ml = 62.0; mr = 28.0; mt = 66.0; mb = 50.0
+    if len(fig.subtitle) > 0 { mt = 82.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    for i in range(len(ticks.ticks)) {
+        py = mt + ph - ((ticks.ticks[i] - tMin) / (tMax - tMin)) * ph
+        sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(py + 3.5) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + plotFormatTick(ticks.ticks[i]) + "</text>\n")
+    }
+    zy = mt + ph - ((0.0 - tMin) / (tMax - tMin)) * ph
+    sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(zy) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(zy) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.4\"/>\n")
+    renderSvgStatGuidesY(fig, s.extraA, tMin, tMax, ml, mt, pw, ph, sb)
+    slotW = pw / float(n)
+    bw = max(8.0, slotW * 0.56)
+    for i in range(n) {
+        d = s.extraA[i]
+        cx = ml + (float(i) + 0.5) * slotW
+        py = mt + ph - ((d - tMin) / (tMax - tMin)) * ph
+        col = th.negative
+        dSign = ""
+        ty = min(mt + ph - 4.0, py + 12.0)
+        if d >= 0.0 { col = th.positive; dSign = "+"; ty = max(mt + 12.0, py - 5.0) }
+        lbl = "Col " + str(i + 1)
+        if i < len(s.categories) { lbl = s.categories[i] }
+        sb.append("  <rect class=\"up-mark up-diff-bar\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + dSign + plotFormatTick(d) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(min(zy, py)) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(1.5, abs(py - zy))) + "\" rx=\"2\" fill=\"" + col + "\"/>\n")
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(ty) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + col + "\">" + dSign + plotFormatTick(d) + "</text>\n")
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(lbl, 12)) + "</text>\n")
+    }
+}

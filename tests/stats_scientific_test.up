@@ -1,0 +1,167 @@
+# up.plot: Numerical accuracy tests for KDE integral, Tukey boxplot quartiles/outliers, OLS regression + 95% CI, Marching Squares contours, Hexbin count conservation, and 2D KDE
+
+import math
+import { computeBoxStats, computeContourSegments, computeHexbins, computeHistogram, computeKde, computeKde2d, computeLinearFit, computeRegressionBand, computeStatSummary } from mod
+
+test "1D Gaussian KDE integrates to approximately 1.0 and peaks near sample mean" {
+    samples = [
+        -2.1, -1.6, -1.2, -0.9, -0.6, -0.4, -0.2, -0.1,
+        0.0, 0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.3, 1.8, 2.2
+    ]
+    kd = computeKde(samples, 160)
+    xs = kd[0]
+    ys = kd[1]
+    assertEq(len(xs), 160)
+    assertEq(len(ys), 160)
+    # Trapezoidal numerical integration
+    area = 0.0
+    peakY = -1.0
+    peakX = 0.0
+    for i in range(len(xs) - 1) {
+        dx = xs[i + 1] - xs[i]
+        assert(dx > 0.0)
+        assert(ys[i] >= 0.0)
+        area += 0.5 * (ys[i] + ys[i + 1]) * dx
+        if ys[i] > peakY { peakY = ys[i]; peakX = xs[i] }
+    }
+    assert(area > 0.96 && area < 1.04)
+    assert(abs(peakX) < 0.5)
+
+    # Histogram density also integrates to 1.0
+    h = computeHistogram(samples, 8, true)
+    hArea = 0.0
+    for b in range(len(h.counts)) {
+        hArea += h.counts[b] * (h.edges[b + 1] - h.edges[b])
+    }
+    assert(abs(hArea - 1.0) < 1e-6)
+}
+
+test "Tukey boxplot quartiles, IQR fences, whiskers, and outliers are exact" {
+    # Sorted: [-30, 10, 12, 14, 15, 16, 18, 20, 22, 65] -> n=10
+    vals = [18.0, 10.0, 65.0, 14.0, 22.0, -30.0, 15.0, 12.0, 20.0, 16.0]
+    bx = computeBoxStats("Latency", vals)
+    assertEq(bx.label, "Latency")
+    # Median = average of index 4 (15) and index 5 (16) = 15.5
+    assert(abs(bx.median - 15.5) < 1e-6)
+    # Q1 at pos 2.25 -> 12*0.75 + 14*0.25 = 12.5
+    assert(abs(bx.q1 - 12.5) < 1e-6)
+    # Q3 at pos 6.75 -> 18*0.25 + 20*0.75 = 19.5
+    assert(abs(bx.q3 - 19.5) < 1e-6)
+    # IQR = 7.0 -> fences [2.0, 30.0] -> outliers are -30 and 65
+    assertEq(len(bx.outliers), 2)
+    assert(abs(bx.outliers[0] + 30.0) < 1e-6)
+    assert(abs(bx.outliers[1] - 65.0) < 1e-6)
+    assert(abs(bx.whiskerLo - 10.0) < 1e-6)
+    assert(abs(bx.whiskerHi - 22.0) < 1e-6)
+}
+
+test "OLS linear regression slope, intercept, R^2, and 95% confidence band satisfy statistical invariants" {
+    # Exact noiseless line y = 2.5*x - 7.0
+    xs = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0]
+    ys = [-7.0, -2.0, 3.0, 8.0, 13.0, 18.0]
+    fit = computeLinearFit(xs, ys)
+    assert(abs(fit[0] - 2.5) < 1e-9)
+    assert(abs(fit[1] + 7.0) < 1e-9)
+    assert(abs(fit[2] - 1.0) < 1e-9)
+
+    # Noisy linear trend y ~ 3*x + 2 + noise
+    nxs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    nys = [5.4, 7.6, 11.5, 13.4, 17.8, 19.3, 23.6, 25.4]
+    nFit = computeLinearFit(nxs, nys)
+    assert(nFit[0] > 2.6 && nFit[0] < 3.4)
+    assert(nFit[2] > 0.95 && nFit[2] < 1.0)
+
+    # 95% confidence band: yLo < yHat < yHi everywhere, narrowest near mean(x)
+    band = computeRegressionBand(nxs, nys, 15)
+    gx = band[0]; yh = band[1]; yl = band[2]; yu = band[3]
+    assertEq(len(gx), 15)
+    midW = yu[7] - yl[7]
+    edgeW = yu[0] - yl[0]
+    for i in range(15) {
+        assert(yl[i] < yh[i])
+        assert(yh[i] < yu[i])
+        # Symmetry around yHat
+        assert(abs((yu[i] - yh[i]) - (yh[i] - yl[i])) < 1e-9)
+    }
+    assert(midW < edgeW)
+
+    # StatSummary ignores NaN/Inf cleanly
+    nanV = 0.0 / 0.0
+    infV = 1.0 / 0.0
+    st = computeStatSummary([10.0, nanV, 20.0, infV, 30.0])
+    assertEq(st.count, 3)
+    assert(abs(st.mean - 20.0) < 1e-9)
+    assert(abs(st.median - 20.0) < 1e-9)
+    assert(abs(st.minVal - 10.0) < 1e-9)
+    assert(abs(st.maxVal - 30.0) < 1e-9)
+}
+
+test "Marching Squares extracts accurate circular iso-contours and resolves saddle topologies" {
+    # Circular paraboloid z(x, y) = x^2 + y^2 on [-4, 4] x [-4, 4]
+    rows = 21; cols = 21
+    grid = listFill(rows * cols, 0.0)
+    for r in range(rows) {
+        y = -4.0 + 8.0 * float(r) / float(rows - 1)
+        for c in range(cols) {
+            x = -4.0 + 8.0 * float(c) / float(cols - 1)
+            grid[r * cols + c] = x * x + y * y
+        }
+    }
+    segs = computeContourSegments(grid, rows, cols, -4.0, 4.0, -4.0, 4.0, 4.0)
+    assert(len(segs) >= 24)
+    # Every segment endpoint must lie close to the circle r = sqrt(4.0) = 2.0
+    for i in range(len(segs)) {
+        r1 = math.sqrt(segs[i].x1 * segs[i].x1 + segs[i].y1 * segs[i].y1)
+        r2 = math.sqrt(segs[i].x2 * segs[i].x2 + segs[i].y2 * segs[i].y2)
+        assert(abs(r1 - 2.0) < 0.16)
+        assert(abs(r2 - 2.0) < 0.16)
+    }
+    # Saddle case mask=5 (corners 00 & 11 >= level) emits exactly 2 segments
+    saddle5 = [2.0, 0.0, 0.0, 2.0]
+    s5 = computeContourSegments(saddle5, 2, 2, 0.0, 1.0, 0.0, 1.0, 1.0)
+    assertEq(len(s5), 2)
+    # Saddle case mask=10 (corners 10 & 01 >= level) emits exactly 2 segments
+    saddle10 = [0.0, 2.0, 2.0, 0.0]
+    s10 = computeContourSegments(saddle10, 2, 2, 0.0, 1.0, 0.0, 1.0, 1.0)
+    assertEq(len(s10), 2)
+}
+
+test "Hexbin conserves total finite observations and 2D KDE locates cluster density peak" {
+    xs = List<float>()
+    ys = List<float>()
+    for i in range(80) {
+        ang = float(i) * 0.39
+        rad = 0.2 + float(i % 5) * 0.18
+        xs.push(3.0 + rad * math.cos(ang))
+        ys.push(7.0 + rad * math.sin(ang))
+    }
+    # Inject a NaN pair to verify clean skipping
+    xs.push(0.0 / 0.0)
+    ys.push(5.0)
+
+    bins = computeHexbins(xs, ys, 10, 0.0, 6.0, 4.0, 10.0)
+    assert(len(bins) >= 2)
+    tot = 0
+    for i in range(len(bins)) {
+        assert(bins[i].count >= 1)
+        tot += bins[i].count
+    }
+    assertEq(tot, 80)
+
+    # 2D KDE over [0..6] x [4..10] should peak near (3.0, 7.0)
+    nx = 15; ny = 15
+    kdeGrid = computeKde2d(xs, ys, nx, ny, 0.0, 6.0, 4.0, 10.0)
+    assertEq(len(kdeGrid), nx * ny)
+    bestVal = -1.0; bestR = 0; bestC = 0
+    for r in range(ny) {
+        for c in range(nx) {
+            v = kdeGrid[r * nx + c]
+            assert(v >= 0.0)
+            if v > bestVal { bestVal = v; bestR = r; bestC = c }
+        }
+    }
+    peakX = 0.0 + 6.0 * float(bestC) / float(nx - 1)
+    peakY = 4.0 + 6.0 * float(bestR) / float(ny - 1)
+    assert(abs(peakX - 3.0) < 0.7)
+    assert(abs(peakY - 7.0) < 0.7)
+}

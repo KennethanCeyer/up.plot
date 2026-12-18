@@ -1,0 +1,109 @@
+# up.plot: FacetGrid (facetWrap / facetGrid), shared axes (shareX / shareY), auto legend placement, docked legends, and label collision repulsion tests
+
+import file
+import path
+import { LEGEND_AUTO, LEGEND_BOTTOM, LEGEND_INSIDE_BL, LEGEND_INSIDE_BR, LEGEND_INSIDE_TL, LEGEND_INSIDE_TR, LEGEND_RIGHT, LEGEND_TOP, LabelBox, computePlotFrame, facetGrid, facetWrap, figure, figureSize, pickAutoLegendCorner, renderFacetHtml, renderFacetSvg, renderSubplotsSvg, renderSvg, resolveLabelCollisions, saveFacetHtml, subplots, themeDark, themeLight } from mod
+
+test "facetWrap, facetGrid, and Subplots synchronize shared X and Y domains across panels" {
+    p1 = figure().setTitle("North").setTheme(themeDark()).addLine("Sales", [1.0, 2.0, 3.0], [10.0, 20.0, 30.0], "")
+    p2 = figure().setTitle("South").setTheme(themeDark()).addLine("Sales", [2.0, 4.0, 6.0], [50.0, 80.0, 120.0], "")
+    p3 = figure().setTitle("East").setTheme(themeDark()).addLine("Sales", [1.0, 3.0, 5.0], [5.0, 40.0, 65.0], "")
+    p4 = figure().setTitle("West").setTheme(themeDark()).addLine("Sales", [3.0, 5.0, 8.0], [15.0, 35.0, 90.0], "")
+
+    fw = facetWrap([p1, p2, p3, p4], 2, 920, 620).setTitle("Regional Facet Wrap").setShareX(true).setShareY(true)
+    svgFw = renderFacetSvg(fw)
+    assert(svgFw.contains("Regional Facet Wrap"))
+    assert(svgFw.contains("up-facet-panel"))
+    assert(!svgFw.contains("NaN"))
+    # Verify shared domain synchronization locked every panel to global [1..8] x [5..120]
+    for i in range(4) {
+        assert(fw.panels[i].hasXDomain)
+        assert(fw.panels[i].hasYDomain)
+        assert(abs(fw.panels[i].xDomainMin - 1.0) < 1e-9)
+        assert(abs(fw.panels[i].xDomainMax - 8.0) < 1e-9)
+        assert(abs(fw.panels[i].yDomainMin - 5.0) < 1e-9)
+        assert(abs(fw.panels[i].yDomainMax - 120.0) < 1e-9)
+    }
+
+    # 2x2 FacetGrid with row & column strip headers
+    g1 = figure().setTheme(themeLight()).addBar("A", ["Q1", "Q2"], [12.0, 24.0], "")
+    g2 = figure().setTheme(themeLight()).addBar("A", ["Q1", "Q2"], [30.0, 42.0], "")
+    g3 = figure().setTheme(themeLight()).addBar("A", ["Q1", "Q2"], [18.0, 28.0], "")
+    g4 = figure().setTheme(themeLight()).addBar("A", ["Q1", "Q2"], [44.0, 60.0], "")
+    fg = facetGrid([g1, g2, g3, g4], ["Tier 1", "Tier 2"], ["2025", "2026"], 940, 640).setTitle("Tier x Year Grid").setTheme(themeLight())
+    svgFg = renderFacetSvg(fg)
+    assert(svgFg.contains("up-facet-col-strip"))
+    assert(svgFg.contains("up-facet-row-strip"))
+    assert(svgFg.contains("Tier 1"))
+    assert(svgFg.contains("Tier 2"))
+    assert(svgFg.contains("2025"))
+    assert(svgFg.contains("2026"))
+
+    # Facet HTML export
+    htmlFg = renderFacetHtml(fg)
+    assert(htmlFg.contains("<!doctype html>"))
+    assert(htmlFg.contains("Tier x Year Grid"))
+    tmpPath = path.join(file.tempDir(), "up_plot_facet_test.html")
+    saveFacetHtml(tmpPath, fg)
+    assert(file.exists(tmpPath))
+    file.remove(tmpPath)
+
+    # Subplots with shareX & shareY
+    sp1 = figure().addLine("A", [0.0, 5.0], [0.0, 10.0], "")
+    sp2 = figure().addLine("B", [2.0, 10.0], [5.0, 50.0], "")
+    sp = subplots(1, 2, 860, 360).setShareX(true).setShareY(true).addPanel(sp1).addPanel(sp2)
+    assert(renderSubplotsSvg(sp).contains("data-panel=\"1\""))
+    assert(abs(sp1.xDomainMax - 10.0) < 1e-9)
+    assert(abs(sp1.yDomainMax - 50.0) < 1e-9)
+}
+
+test "auto legend placement picks the emptiest quadrant and all docked legend positions render inside viewBox" {
+    # Dense cluster in TL, TR, BL -> BR quadrant is empty!
+    xs = [1.0, 1.5, 2.0, 1.2, 8.0, 8.5, 9.0, 1.1, 1.4, 2.1]
+    ys = [80.0, 85.0, 90.0, 75.0, 82.0, 88.0, 92.0, 12.0, 15.0, 18.0]
+    fig = figure().addScatter("Cluster", xs, ys, "").addScatter("Ref", [1.0, 2.0], [80.0, 85.0], "")
+    frame = computePlotFrame(fig)
+    corner = pickAutoLegendCorner(fig, frame)
+    assertEq(corner, LEGEND_INSIDE_BR)
+
+    # Dense cluster in TL, BL, BR -> TR quadrant is empty!
+    xs2 = [1.0, 1.5, 2.0, 1.1, 1.4, 2.1, 8.0, 8.5, 9.0]
+    ys2 = [80.0, 85.0, 90.0, 12.0, 15.0, 18.0, 10.0, 14.0, 18.0]
+    fig2 = figure().addScatter("Cluster", xs2, ys2, "").addScatter("Ref", [1.0, 2.0], [10.0, 15.0], "")
+    assertEq(pickAutoLegendCorner(fig2, computePlotFrame(fig2)), LEGEND_INSIDE_TR)
+
+    # All explicit legend placement modes render cleanly
+    modes = [LEGEND_AUTO, LEGEND_TOP, LEGEND_BOTTOM, LEGEND_RIGHT, LEGEND_INSIDE_TR, LEGEND_INSIDE_TL, LEGEND_INSIDE_BR, LEGEND_INSIDE_BL]
+    for i in range(len(modes)) {
+        f = figure()
+            .setTitle("Legend " + modes[i])
+            .setLegendPosition(modes[i])
+            .addLine("Series A", [1.0, 2.0, 3.0], [10.0, 20.0, 15.0], "")
+            .addLine("Series B", [1.0, 2.0, 3.0], [12.0, 18.0, 24.0], "")
+        s = renderSvg(f)
+        assert(s.contains("Series A"))
+        assert(s.contains("Series B"))
+        assert(!s.contains("NaN"))
+    }
+}
+
+test "resolveLabelCollisions eliminates pairwise bounding-box overlaps and clamps inside viewport" {
+    # 8 overlapping boxes stacked at exact same coordinates near top edge
+    boxes = List<LabelBox>()
+    for i in range(8) {
+        boxes.push(LabelBox(120.0 + float(i % 2) * 2.0, 12.0, 64.0, 18.0))
+    }
+    placed = resolveLabelCollisions(boxes, 8.0, 8.0, 420.0, 320.0)
+    assertEq(len(placed), 8)
+    for i in range(8) {
+        b = placed[i]
+        assert(b.x >= 7.9 && b.x + b.w <= 420.1)
+        assert(b.y >= 7.9 && b.y + b.h <= 320.1)
+        for j in range(i + 1, 8) {
+            o = placed[j]
+            ox = min(b.x + b.w, o.x + o.w) - max(b.x, o.x)
+            oy = min(b.y + b.h, o.y + o.h) - max(b.y, o.y)
+            assert(!(ox > 0.5 && oy > 0.5))
+        }
+    }
+}

@@ -1,0 +1,541 @@
+# up.plot: Intelligent Cartesian PlotFrame layout, multi-scale projection, auto margins, tick collision avoidance, spines, reference lines, and span regions
+
+import math
+import { AxisTicks, SCALE_LINEAR, ScaleSpec, computeScaleTicks, formatTickWithSpec, isFiniteFloat, isLogScale, scaleTransform } from scale
+import { Figure } from chart.builders
+import { KIND_AREA, KIND_BAR, KIND_BOX, KIND_CANDLE, KIND_CONTOUR, KIND_CONTOURF, KIND_ERRORBAR, KIND_FILL_BETWEEN, KIND_HBAR, KIND_HEXBIN, KIND_HIST, KIND_KDE2D, KIND_STACKED_BAR, KIND_STRIP, KIND_VIOLIN, LEGEND_AUTO, LEGEND_BOTTOM, LEGEND_RIGHT, LEGEND_TOP } from chart.types
+import { svgAppendNum, svgEscape, svgNum, svgTruncateLabel } from svg.canvas
+
+## Computed Cartesian plot layout, scale domains, tick arrays, and collision flags for a Figure.
+class PlotFrame {
+    ml: float
+    mr: float
+    mt: float
+    mb: float
+    pw: float
+    ph: float
+    xMin: float
+    xMax: float
+    yMin: float
+    yMax: float
+    rMin: float
+    rMax: float
+    xTicks: AxisTicks
+    yTicks: AxisTicks
+    rTicks: AxisTicks
+    hasRightAxis: bool
+    isCategorical: bool
+    legendWrapped: bool
+    rotateX: bool
+    staggerX: bool
+    xTickStep: int
+    xLabelMaxChars: int
+
+    ## Construct a PlotFrame instance.
+    ##
+    ## @param ml Left margin in pixels.
+    ## @param mr Right margin in pixels.
+    ## @param mt Top margin in pixels.
+    ## @param mb Bottom margin in pixels.
+    ## @param pw Plot area width in pixels.
+    ## @param ph Plot area height in pixels.
+    ## @param xTicks Computed X AxisTicks.
+    ## @param yTicks Computed left Y AxisTicks.
+    ## @param rTicks Computed right Y AxisTicks.
+    func init(ml: float, mr: float, mt: float, mb: float, pw: float, ph: float, xTicks: AxisTicks, yTicks: AxisTicks, rTicks: AxisTicks) {
+        this.ml = ml
+        this.mr = mr
+        this.mt = mt
+        this.mb = mb
+        this.pw = pw
+        this.ph = ph
+        this.xMin = xTicks.minVal
+        this.xMax = xTicks.maxVal
+        this.yMin = yTicks.minVal
+        this.yMax = yTicks.maxVal
+        this.rMin = rTicks.minVal
+        this.rMax = rTicks.maxVal
+        this.xTicks = xTicks
+        this.yTicks = yTicks
+        this.rTicks = rTicks
+        this.hasRightAxis = false
+        this.isCategorical = false
+        this.legendWrapped = false
+        this.rotateX = false
+        this.staggerX = false
+        this.xTickStep = 1
+        this.xLabelMaxChars = 16
+    }
+}
+
+## Map a data-space X value to screen-space X pixel coordinate honoring log, symlog, sqrt, power, datetime, and inverted scales.
+##
+## @param frame Computed PlotFrame.
+## @param fig Parent Figure carrying xScale.
+## @param v Data-space X coordinate.
+## @return Screen-space X coordinate in pixels.
+func frameMapX(frame: PlotFrame, fig: Figure, v: float) -> float {
+    tLo = scaleTransform(frame.xMin, fig.xScale)
+    tHi = scaleTransform(frame.xMax, fig.xScale)
+    tVal = scaleTransform(v, fig.xScale)
+    span = tHi - tLo
+    if abs(span) < 1e-12 { span = 1.0 }
+    frac = (tVal - tLo) / span
+    if fig.xScale.inverted { frac = 1.0 - frac }
+    return frame.ml + frac * frame.pw
+}
+
+## Map a data-space Y value to screen-space Y pixel coordinate honoring log, symlog, sqrt, power, and inverted scales.
+##
+## @param frame Computed PlotFrame.
+## @param fig Parent Figure carrying yScale.
+## @param v Data-space Y coordinate.
+## @return Screen-space Y coordinate in pixels.
+func frameMapY(frame: PlotFrame, fig: Figure, v: float) -> float {
+    tLo = scaleTransform(frame.yMin, fig.yScale)
+    tHi = scaleTransform(frame.yMax, fig.yScale)
+    tVal = scaleTransform(v, fig.yScale)
+    span = tHi - tLo
+    if abs(span) < 1e-12 { span = 1.0 }
+    frac = (tVal - tLo) / span
+    if fig.yScale.inverted { frac = 1.0 - frac }
+    return frame.mt + frame.ph - frac * frame.ph
+}
+
+## Map a secondary right-axis Y value (twinx) to screen-space Y pixel coordinate.
+##
+## @param frame Computed PlotFrame.
+## @param fig Parent Figure carrying rightYScale.
+## @param v Right-axis data value.
+## @return Screen-space Y coordinate in pixels.
+func frameMapRightY(frame: PlotFrame, fig: Figure, v: float) -> float {
+    tLo = scaleTransform(frame.rMin, fig.rightYScale)
+    tHi = scaleTransform(frame.rMax, fig.rightYScale)
+    tVal = scaleTransform(v, fig.rightYScale)
+    span = tHi - tLo
+    if abs(span) < 1e-12 { span = 1.0 }
+    frac = (tVal - tLo) / span
+    if fig.rightYScale.inverted { frac = 1.0 - frac }
+    return frame.mt + frame.ph - frac * frame.ph
+}
+
+## Compute raw finite data bounds [xMin, xMax, yMin, yMax, rMin, rMax] across all Cartesian series and boxes.
+##
+## @param fig Figure instance.
+## @return 6-element float list [xMin, xMax, yMin, yMax, rMin, rMax].
+func computeRawDomains(fig: Figure) -> List<float> {
+    xMin = 0.0; xMax = 1.0; yMin = 0.0; yMax = 1.0; rMin = 0.0; rMax = 1.0
+    hasX = false; hasY = false; hasR = false
+    firstKind = KIND_BAR
+    if len(fig.series) > 0 { firstKind = fig.series[0].kind }
+    if firstKind == KIND_BOX && len(fig.boxes) > 0 {
+        xMin = -0.5; xMax = float(len(fig.boxes)) - 0.5; hasX = true
+        for bi in range(len(fig.boxes)) {
+            bx = fig.boxes[bi]
+            if !hasY { yMin = bx.whiskerLo; yMax = bx.whiskerHi; hasY = true }
+            if bx.whiskerLo < yMin { yMin = bx.whiskerLo }
+            if bx.whiskerHi > yMax { yMax = bx.whiskerHi }
+            for oi in range(len(bx.outliers)) {
+                ov = bx.outliers[oi]
+                if ov < yMin { yMin = ov }
+                if ov > yMax { yMax = ov }
+            }
+        }
+        return [xMin, xMax, yMin, yMax, rMin, rMax]
+    }
+    stackTotals = listFill(max(1, len(fig.categories)), 0.0)
+    for si in range(len(fig.series)) {
+        s = fig.series[si]
+        for i in range(len(s.xs)) {
+            xv = s.xs[i]
+            if !isFiniteFloat(xv) { continue }
+            if isLogScale(fig.xScale) && xv <= 0.0 { continue }
+            if !hasX { xMin = xv; xMax = xv; hasX = true }
+            if xv < xMin { xMin = xv }
+            if xv > xMax { xMax = xv }
+        }
+        if s.kind == KIND_VIOLIN {
+            # Violin stores value grid in s.xs and density in s.ys; Y axis spans s.xs values
+            for i in range(len(s.xs)) {
+                yv = s.xs[i]
+                if !isFiniteFloat(yv) { continue }
+                if !hasY { yMin = yv; yMax = yv; hasY = true }
+                if yv < yMin { yMin = yv }
+                if yv > yMax { yMax = yv }
+            }
+            xMin = -0.5; xMax = float(max(1, len(fig.series))) - 0.5; hasX = true
+            continue
+        }
+        if s.kind == KIND_STACKED_BAR {
+            for i in range(len(s.ys)) {
+                yv = s.ys[i]
+                if !isFiniteFloat(yv) { continue }
+                if i < len(stackTotals) {
+                    stackTotals[i] = stackTotals[i] + max(0.0, yv)
+                    if !hasY { yMin = 0.0; yMax = stackTotals[i]; hasY = true }
+                    if stackTotals[i] > yMax { yMax = stackTotals[i] }
+                }
+            }
+            continue
+        }
+        for i in range(len(s.ys)) {
+            yv = s.ys[i]
+            if !isFiniteFloat(yv) { continue }
+            if s.useRightAxis {
+                if isLogScale(fig.rightYScale) && yv <= 0.0 { continue }
+                if !hasR { rMin = yv; rMax = yv; hasR = true }
+                if yv < rMin { rMin = yv }
+                if yv > rMax { rMax = yv }
+            } else {
+                if isLogScale(fig.yScale) && yv <= 0.0 { continue }
+                if !hasY { yMin = yv; yMax = yv; hasY = true }
+                if yv < yMin { yMin = yv }
+                if yv > yMax { yMax = yv }
+            }
+        }
+        if s.kind == KIND_ERRORBAR {
+            for i in range(len(s.ys)) {
+                if !isFiniteFloat(s.ys[i]) { continue }
+                eLo = 0.0; eHi = 0.0
+                if i < len(s.extraA) && isFiniteFloat(s.extraA[i]) { eLo = s.extraA[i] }
+                if i < len(s.extraB) && isFiniteFloat(s.extraB[i]) { eHi = s.extraB[i] }
+                else { eHi = eLo }
+                if s.ys[i] - eLo < yMin { yMin = s.ys[i] - eLo }
+                if s.ys[i] + eHi > yMax { yMax = s.ys[i] + eHi }
+            }
+        }
+        if s.kind == KIND_FILL_BETWEEN {
+            for i in range(len(s.extraA)) {
+                lv = s.extraA[i]
+                if !isFiniteFloat(lv) { continue }
+                if !hasY { yMin = lv; yMax = lv; hasY = true }
+                if lv < yMin { yMin = lv }
+                if lv > yMax { yMax = lv }
+            }
+        }
+        if s.kind == KIND_CANDLE {
+            for i in range(len(s.extraB)) { if isFiniteFloat(s.extraB[i]) && s.extraB[i] > yMax { yMax = s.extraB[i] } }
+            for i in range(len(s.extraC)) { if isFiniteFloat(s.extraC[i]) && s.extraC[i] < yMin { yMin = s.extraC[i] } }
+        }
+        if s.kind == KIND_HIST && len(s.extraA) > 1 {
+            if s.extraA[0] < xMin || !hasX { xMin = s.extraA[0]; hasX = true }
+            if s.extraA[len(s.extraA) - 1] > xMax { xMax = s.extraA[len(s.extraA) - 1] }
+        }
+    }
+    if firstKind == KIND_BAR || firstKind == KIND_HBAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_HIST || firstKind == KIND_AREA {
+        if !isLogScale(fig.yScale) && yMin > 0.0 { yMin = 0.0 }
+    }
+    for ri in range(len(fig.refLines)) {
+        rl = fig.refLines[ri]
+        if rl.isVertical {
+            if rl.y < xMin { xMin = rl.y }
+            if rl.y > xMax { xMax = rl.y }
+        } else if !isLogScale(fig.yScale) || rl.y > 0.0 {
+            if rl.y < yMin { yMin = rl.y }
+            if rl.y > yMax { yMax = rl.y }
+        }
+    }
+    if fig.hasXDomain { xMin = fig.xDomainMin; xMax = fig.xDomainMax }
+    if fig.hasYDomain { yMin = fig.yDomainMin; yMax = fig.yDomainMax }
+    if fig.hasRightYDomain { rMin = fig.rightYDomainMin; rMax = fig.rightYDomainMax }
+    return [xMin, xMax, yMin, yMax, rMin, rMax]
+}
+
+## Estimate the pixel width of the longest formatted tick label on a Y axis so left/right margins never clip text.
+##
+## @param ticks Computed AxisTicks.
+## @param spec Axis ScaleSpec.
+## @return Estimated maximum tick label width in pixels.
+func estimateMaxTickWidth(ticks: AxisTicks, spec: ScaleSpec) -> float {
+    span = ticks.maxVal - ticks.minVal
+    maxLen = 3
+    for i in range(len(ticks.ticks)) {
+        lbl = formatTickWithSpec(ticks.ticks[i], span, spec)
+        if len(lbl) > maxLen { maxLen = len(lbl) }
+    }
+    return float(maxLen) * 6.6 + 18.0
+}
+
+## Compute the complete PlotFrame (automatic margins, ticks, rotation/staggering, and legend wrapping) for a Cartesian Figure.
+##
+## @param fig Figure instance.
+## @return Configured PlotFrame ready for axis and series rendering.
+func computePlotFrame(fig: Figure) -> PlotFrame {
+    w = float(fig.width)
+    h = float(fig.height)
+    firstKind = KIND_BAR
+    if len(fig.series) > 0 { firstKind = fig.series[0].kind }
+    isCat = firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_BOX || firstKind == KIND_CANDLE || firstKind == KIND_VIOLIN || firstKind == KIND_STRIP
+    hasRight = fig.twinX
+    for si in range(len(fig.series)) {
+        if fig.series[si].useRightAxis { hasRight = true }
+    }
+    dom = computeRawDomains(fig)
+    xt = computeScaleTicks(dom[0], dom[1], 6, fig.xScale)
+    yt = computeScaleTicks(dom[2], dom[3], 5, fig.yScale)
+    rt = computeScaleTicks(dom[4], dom[5], 5, fig.rightYScale)
+    if fig.hasXDomain { xt.minVal = fig.xDomainMin; xt.maxVal = fig.xDomainMax }
+    if fig.hasYDomain { yt.minVal = fig.yDomainMin; yt.maxVal = fig.yDomainMax }
+    if fig.hasRightYDomain { rt.minVal = fig.rightYDomainMin; rt.maxVal = fig.rightYDomainMax }
+
+    ml = max(56.0, estimateMaxTickWidth(yt, fig.yScale) + 12.0)
+    if len(fig.yLabel) > 0 { ml = max(ml, estimateMaxTickWidth(yt, fig.yScale) + 28.0) }
+    mr = 26.0
+    if hasRight {
+        mr = max(58.0, estimateMaxTickWidth(rt, fig.rightYScale) + 22.0)
+    }
+    if fig.showLegend && len(fig.series) > 1 && fig.legendPos == LEGEND_RIGHT {
+        mr = max(mr, 132.0)
+    }
+    if firstKind == KIND_CONTOURF || firstKind == KIND_HEXBIN || firstKind == KIND_KDE2D {
+        mr = max(mr, 72.0)
+    }
+    mt = 58.0
+    if len(fig.subtitle) > 0 { mt = 76.0 }
+    legendWrapped = false
+    if fig.showLegend && len(fig.series) > 1 && (fig.legendPos == LEGEND_AUTO || fig.legendPos == LEGEND_TOP) {
+        legTotalW = 0.0
+        for i in range(len(fig.series)) {
+            if len(fig.series[i].label) > 0 { legTotalW += float(len(fig.series[i].label)) * 6.5 + 32.0 }
+        }
+        hdrMax = max(float(len(fig.title)) * 10.2, float(len(fig.subtitle)) * 6.8) + 40.0
+        if fig.legendPos == LEGEND_TOP || hdrMax + legTotalW > w - 24.0 {
+            legendWrapped = true
+            mt += 24.0
+        }
+    }
+    mb = 48.0
+    if len(fig.xLabel) > 0 { mb = 60.0 }
+    if fig.showLegend && len(fig.series) > 1 && fig.legendPos == LEGEND_BOTTOM { mb += 24.0 }
+
+    rotateX = false
+    staggerX = false
+    xStep = 1
+    xMaxChars = 16
+    pwPre = max(120.0, w - ml - mr)
+    if isCat {
+        nc = len(fig.categories)
+        if firstKind == KIND_BOX { nc = len(fig.boxes) }
+        if nc > 0 {
+            slotW = pwPre / float(nc)
+            maxCatLen = 0
+            for ci in range(nc) {
+                cl = ""
+                if firstKind == KIND_BOX && ci < len(fig.boxes) { cl = fig.boxes[ci].label }
+                else if ci < len(fig.categories) { cl = fig.categories[ci] }
+                if len(cl) > maxCatLen { maxCatLen = len(cl) }
+            }
+            if float(maxCatLen) * 6.4 > slotW - 4.0 && nc > 2 {
+                rotateX = true
+                xMaxChars = max(8, min(18, int((h * 0.22) / 4.2)))
+                mb += min(38.0, float(min(maxCatLen, xMaxChars)) * 2.8 + 10.0)
+            }
+            if slotW < 22.0 { xStep = max(2, int(math.ceil(24.0 / max(1.0, slotW)))) }
+        }
+    } else if len(xt.ticks) > 2 {
+        xSpan = xt.maxVal - xt.minVal
+        maxTLen = 0
+        for ti in range(len(xt.ticks)) {
+            tl = len(formatTickWithSpec(xt.ticks[ti], xSpan, fig.xScale))
+            if tl > maxTLen { maxTLen = tl }
+        }
+        estSlot = pwPre / float(len(xt.ticks))
+        if float(maxTLen) * 6.5 > estSlot - 6.0 {
+            staggerX = true
+            mb += 14.0
+        }
+    }
+
+    pw = max(100.0, w - ml - mr)
+    ph = max(80.0, h - mt - mb)
+    fr = PlotFrame(ml, mr, mt, mb, pw, ph, xt, yt, rt)
+    fr.hasRightAxis = hasRight
+    fr.isCategorical = isCat
+    fr.legendWrapped = legendWrapped
+    fr.rotateX = rotateX
+    fr.staggerX = staggerX
+    fr.xTickStep = xStep
+    fr.xLabelMaxChars = xMaxChars
+    return fr
+}
+
+## Render shaded axvspan / axhspan highlight bands inside the plot box.
+##
+## @param fig Figure instance.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgSpans(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    for i in range(len(fig.spans)) {
+        sp = fig.spans[i]
+        col = sp.color
+        if len(col) == 0 { col = th.seriesColor(2) }
+        if sp.isVertical {
+            x0 = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, sp.startVal)))
+            x1 = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, sp.endVal)))
+            lx = min(x0, x1)
+            sw = max(1.0, abs(x1 - x0))
+            sb.append("  <rect class=\"up-span\" x=\"" + svgNum(lx) + "\" y=\"" + svgNum(frame.mt) + "\" width=\"" + svgNum(sw) + "\" height=\"" + svgNum(frame.ph) + "\" fill=\"" + col + "\" opacity=\"" + formatFloat(sp.opacity, 2) + "\"/>\n")
+            if len(sp.label) > 0 {
+                sb.append("  <text x=\"" + svgNum(lx + sw * 0.5) + "\" y=\"" + svgNum(frame.mt + 13.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + col + "\">" + svgEscape(sp.label) + "</text>\n")
+            }
+        } else {
+            y0 = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, sp.startVal)))
+            y1 = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, sp.endVal)))
+            ty = min(y0, y1)
+            sh = max(1.0, abs(y1 - y0))
+            sb.append("  <rect class=\"up-span\" x=\"" + svgNum(frame.ml) + "\" y=\"" + svgNum(ty) + "\" width=\"" + svgNum(frame.pw) + "\" height=\"" + svgNum(sh) + "\" fill=\"" + col + "\" opacity=\"" + formatFloat(sp.opacity, 2) + "\"/>\n")
+            if len(sp.label) > 0 {
+                sb.append("  <text x=\"" + svgNum(frame.ml + frame.pw - 6.0) + "\" y=\"" + svgNum(ty + 12.0) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + col + "\">" + svgEscape(sp.label) + "</text>\n")
+            }
+        }
+    }
+}
+
+## Render horizontal (axhline) and vertical (axvline) reference threshold lines.
+##
+## @param fig Figure instance.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgRefLines(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    for i in range(len(fig.refLines)) {
+        rl = fig.refLines[i]
+        rc = rl.color
+        if len(rc) == 0 { rc = th.muted }
+        if rl.isVertical {
+            rx = frameMapX(frame, fig, rl.y)
+            if rx >= frame.ml - 1.0 && rx <= frame.ml + frame.pw + 1.0 {
+                sb.append("  <line class=\"up-refline\" x1=\"" + svgNum(rx) + "\" y1=\"" + svgNum(frame.mt) + "\" x2=\"" + svgNum(rx) + "\" y2=\"" + svgNum(frame.mt + frame.ph) + "\" stroke=\"" + rc + "\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/>\n")
+                if len(rl.label) > 0 {
+                    lx = min(frame.ml + frame.pw - 4.0, rx + 5.0)
+                    sb.append("  <text x=\"" + svgNum(lx) + "\" y=\"" + svgNum(frame.mt + 13.0) + "\" text-anchor=\"start\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" font-weight=\"600\" fill=\"" + rc + "\">" + svgEscape(rl.label) + "</text>\n")
+                }
+            }
+        } else {
+            ry = frameMapY(frame, fig, rl.y)
+            if ry >= frame.mt - 1.0 && ry <= frame.mt + frame.ph + 1.0 {
+                sb.append("  <line class=\"up-refline\" x1=\"" + svgNum(frame.ml) + "\" y1=\"" + svgNum(ry) + "\" x2=\"" + svgNum(frame.ml + frame.pw) + "\" y2=\"" + svgNum(ry) + "\" stroke=\"" + rc + "\" stroke-width=\"1.2\" stroke-dasharray=\"4 4\"/>\n")
+                if len(rl.label) > 0 {
+                    ly = max(frame.mt + 12.0, ry - 5.0)
+                    sb.append("  <text x=\"" + svgNum(frame.ml + 8.0) + "\" y=\"" + svgNum(ly) + "\" text-anchor=\"start\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" font-weight=\"600\" fill=\"" + rc + "\">" + svgEscape(rl.label) + "</text>\n")
+                }
+            }
+        }
+    }
+}
+
+## Render the Cartesian plot surface, gridlines, spines, X/Y/Right-Y ticks, spans, reference lines, and axis captions.
+##
+## @param fig Figure instance.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgAxes(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    ml = frame.ml; mt = frame.mt; pw = frame.pw; ph = frame.ph
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    renderSvgSpans(fig, frame, sb)
+
+    ySpan = frame.yMax - frame.yMin
+    for i in range(len(frame.yTicks.ticks)) {
+        tv = frame.yTicks.ticks[i]
+        py = frameMapY(frame, fig, tv)
+        if py < mt - 1.5 || py > mt + ph + 1.5 { continue }
+        if fig.showGrid && py > mt + 1.0 && py < mt + ph - 1.0 {
+            sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        }
+        sb.append("  <line x1=\"" + svgNum(ml - 4.0) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\"/>\n")
+        lbl = formatTickWithSpec(tv, ySpan, fig.yScale)
+        sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(py + 3.5) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" fill=\"" + th.muted + "\">" + svgEscape(lbl) + "</text>\n")
+    }
+    sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\"/>\n")
+
+    if frame.hasRightAxis {
+        rSpan = frame.rMax - frame.rMin
+        sb.append("  <line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\"/>\n")
+        for i in range(len(frame.rTicks.ticks)) {
+            rv = frame.rTicks.ticks[i]
+            py = frameMapRightY(frame, fig, rv)
+            if py < mt - 1.5 || py > mt + ph + 1.5 { continue }
+            sb.append("  <line x1=\"" + svgNum(ml + pw) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw + 4.0) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\"/>\n")
+            rlbl = formatTickWithSpec(rv, rSpan, fig.rightYScale)
+            sb.append("  <text x=\"" + svgNum(ml + pw + 8.0) + "\" y=\"" + svgNum(py + 3.5) + "\" text-anchor=\"start\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" fill=\"" + th.muted + "\">" + svgEscape(rlbl) + "</text>\n")
+        }
+    }
+
+    sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\"/>\n")
+    renderSvgXTicks(fig, frame, sb)
+    renderSvgRefLines(fig, frame, sb)
+    renderSvgAxisCaptions(fig, frame, sb)
+}
+
+## Render categorical or numeric X-axis ticks with automatic rotation, staggering, and collision thinning.
+##
+## @param fig Figure instance.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgXTicks(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    ml = frame.ml; mt = frame.mt; pw = frame.pw; ph = frame.ph
+    firstKind = KIND_BAR
+    if len(fig.series) > 0 { firstKind = fig.series[0].kind }
+    if frame.isCategorical {
+        nc = len(fig.categories)
+        if firstKind == KIND_BOX { nc = len(fig.boxes) }
+        for ci in range(nc) {
+            if ci % frame.xTickStep != 0 { continue }
+            lbl = ""
+            if firstKind == KIND_BOX && ci < len(fig.boxes) { lbl = fig.boxes[ci].label }
+            else if ci < len(fig.categories) { lbl = fig.categories[ci] }
+            cx = ml + (float(ci) + 0.5) * (pw / float(max(1, nc)))
+            sb.append("  <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(mt + ph + 4.0) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\"/>\n")
+            if frame.rotateX {
+                shortLbl = svgTruncateLabel(lbl, frame.xLabelMaxChars)
+                sb.append("  <text class=\"up-x-tick-rotated\" x=\"" + svgNum(cx) + "\" y=\"" + svgNum(mt + ph + 14.0) + "\" text-anchor=\"end\" transform=\"rotate(-35 " + svgNum(cx) + " " + svgNum(mt + ph + 14.0) + ")\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\"><title>" + svgEscape(lbl) + "</title>" + svgEscape(shortLbl) + "</text>\n")
+            } else {
+                sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" fill=\"" + th.muted + "\">" + svgEscape(lbl) + "</text>\n")
+            }
+        }
+        return
+    }
+    xSpan = frame.xMax - frame.xMin
+    lastRight = -9999.0
+    for i in range(len(frame.xTicks.ticks)) {
+        tv = frame.xTicks.ticks[i]
+        px = frameMapX(frame, fig, tv)
+        if px < ml - 1.5 || px > ml + pw + 1.5 { continue }
+        lbl = formatTickWithSpec(tv, xSpan, fig.xScale)
+        estW = float(len(lbl)) * 6.4
+        yOff = 18.0
+        if frame.staggerX && (i % 2 == 1) { yOff = 31.0 }
+        else if px - estW * 0.5 < lastRight + 4.0 { continue }
+        if fig.showGrid && px > ml + 1.0 && px < ml + pw - 1.0 {
+            sb.append("  <line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        }
+        sb.append("  <line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(mt + ph) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(mt + ph + 4.0) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(px) + "\" y=\"" + svgNum(mt + ph + yOff) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" fill=\"" + th.muted + "\">" + svgEscape(lbl) + "</text>\n")
+        if !frame.staggerX || (i % 2 == 0) { lastRight = px + estW * 0.5 }
+    }
+}
+
+## Render X, left Y, and optional right Y axis title captions clamped safely inside the SVG viewBox.
+##
+## @param fig Figure instance.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgAxisCaptions(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    if len(fig.xLabel) > 0 {
+        xy = min(float(fig.height) - 8.0, frame.mt + frame.ph + frame.mb - 10.0)
+        sb.append("  <text x=\"" + svgNum(frame.ml + frame.pw * 0.5) + "\" y=\"" + svgNum(xy) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"11.5\" font-weight=\"600\" fill=\"" + th.muted + "\">" + svgEscape(fig.xLabel) + "</text>\n")
+    }
+    if len(fig.yLabel) > 0 {
+        ymid = frame.mt + frame.ph * 0.5
+        sb.append("  <text x=\"16\" y=\"" + svgNum(ymid) + "\" text-anchor=\"middle\" transform=\"rotate(-90 16 " + svgNum(ymid) + ")\" font-family=\"" + th.fontFamily + "\" font-size=\"11.5\" font-weight=\"600\" fill=\"" + th.muted + "\">" + svgEscape(fig.yLabel) + "</text>\n")
+    }
+    if frame.hasRightAxis && len(fig.rightYLabel) > 0 {
+        ymid = frame.mt + frame.ph * 0.5
+        rx = float(fig.width) - 14.0
+        sb.append("  <text x=\"" + svgNum(rx) + "\" y=\"" + svgNum(ymid) + "\" text-anchor=\"middle\" transform=\"rotate(90 " + svgNum(rx) + " " + svgNum(ymid) + ")\" font-family=\"" + th.fontFamily + "\" font-size=\"11.5\" font-weight=\"600\" fill=\"" + th.muted + "\">" + svgEscape(fig.rightYLabel) + "</text>\n")
+    }
+}

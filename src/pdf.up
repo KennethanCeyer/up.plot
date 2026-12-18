@@ -1,0 +1,183 @@
+# up.plot: Pure-up publication-grade Vector PDF 1.4 renderer (zero external dependencies)
+
+import file
+import bytes
+import { hexToRgba } from theme
+import { isFiniteFloat, plotFormatTick } from scale
+import { Figure } from chart.builders
+import { KIND_BAR, KIND_DIFF, KIND_HBAR, KIND_HIST, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, ORIENT_HORIZONTAL, ORIENT_VERTICAL } from chart.types
+import { PlotFrame, computePlotFrame, frameMapX, frameMapY } from svg.axes
+
+## Convert a "#RRGGBB" hex string into normalized PDF RGB channel triplets ("r g b").
+##
+## @param hex Hex color string.
+## @return Space-separated RGB channels in [0, 1].
+func pdfRgbStr(hex: str) -> str {
+    c = hexToRgba(hex)
+    return formatFloat(float(c.r) / 255.0, 3) + " " + formatFloat(float(c.g) / 255.0, 3) + " " + formatFloat(float(c.b) / 255.0, 3)
+}
+
+## Escape parentheses and backslashes for PDF literal text strings.
+##
+## @param s Raw text string.
+## @return Escaped PDF string content.
+func pdfEscapeText(s: str) -> str {
+    return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+}
+
+## Format a non-negative integer as a 10-digit zero-padded PDF xref offset string.
+##
+## @param n Byte offset.
+## @return 10-character zero-padded decimal string.
+func pdfPad10(n: int) -> str {
+    s = str(max(0, n))
+    sb = StrBuf()
+    for i in range(max(0, 10 - len(s))) { sb.appendByte(48) }
+    sb.append(s)
+    return sb.str()
+}
+
+## Emit a vector PDF text command at top-left canvas coordinates (x, y) flipped to PDF bottom-left space.
+##
+## @param sb Destination PDF stream StrBuf.
+## @param h Canvas height in points.
+## @param x Left X coordinate.
+## @param y Top-down Y coordinate.
+## @param size Font size in points.
+## @param hex Fill hex color.
+## @param text Display text.
+func pdfDrawText(sb: StrBuf, h: float, x: float, y: float, size: float, hex: str, text: str) {
+    if len(text) == 0 { return }
+    sb.append(pdfRgbStr(hex) + " rg BT /F1 " + formatFloat(size, 1) + " Tf " + formatFloat(x, 1) + " " + formatFloat(h - y, 1) + " Td (" + pdfEscapeText(text) + ") Tj ET\n")
+}
+
+## Build the vector PDF drawing content stream for a Figure.
+##
+## @param fig Configured Figure instance.
+## @return PDF drawing operator stream string.
+func buildPdfContentStream(fig: Figure) -> str {
+    th = fig.theme
+    w = float(fig.width)
+    h = float(fig.height)
+    sb = StrBuf()
+    # Canvas background
+    sb.append(pdfRgbStr(th.bg) + " rg 0 0 " + formatFloat(w, 1) + " " + formatFloat(h, 1) + " re f\n")
+    if len(fig.title) > 0 { pdfDrawText(sb, h, 24.0, 30.0, 15.0, th.fg, fig.title) }
+    if len(fig.subtitle) > 0 { pdfDrawText(sb, h, 24.0, 46.0, 10.5, th.muted, fig.subtitle) }
+    if len(fig.series) == 0 { return sb.str() }
+
+    frame = computePlotFrame(fig)
+    ml = frame.ml; mt = frame.mt; pw = frame.pw; ph = frame.ph
+    # Plot panel fill & hairline grid
+    sb.append(pdfRgbStr(th.panelBg) + " rg " + formatFloat(ml, 1) + " " + formatFloat(h - mt - ph, 1) + " " + formatFloat(pw, 1) + " " + formatFloat(ph, 1) + " re f\n")
+    sb.append(pdfRgbStr(th.grid) + " RG 0.7 w\n")
+    for i in range(len(frame.yTicks.ticks)) {
+        tv = frame.yTicks.ticks[i]
+        py = frameMapY(frame, fig, tv)
+        if py >= mt && py <= mt + ph {
+            if fig.showGrid {
+                sb.append(formatFloat(ml, 1) + " " + formatFloat(h - py, 1) + " m " + formatFloat(ml + pw, 1) + " " + formatFloat(h - py, 1) + " l S\n")
+            }
+            pdfDrawText(sb, h, max(4.0, ml - 38.0), py + 3.0, 9.0, th.muted, plotFormatTick(tv))
+        }
+    }
+    # Axis spines
+    sb.append(pdfRgbStr(th.axis) + " RG 1.1 w " + formatFloat(ml, 1) + " " + formatFloat(h - mt, 1) + " m " + formatFloat(ml, 1) + " " + formatFloat(h - mt - ph, 1) + " l " + formatFloat(ml + pw, 1) + " " + formatFloat(h - mt - ph, 1) + " l S\n")
+
+    for si in range(len(fig.series)) {
+        s = fig.series[si]
+        n = len(s.ys)
+        if s.kind == KIND_BAR || s.kind == KIND_STACKED_BAR || s.kind == KIND_HIST {
+            sb.append(pdfRgbStr(s.color) + " rg\n")
+            slotW = pw / float(max(1, n))
+            bw = max(3.0, slotW * 0.56)
+            baseY = frameMapY(frame, fig, max(frame.yMin, min(frame.yMax, 0.0)))
+            for i in range(n) {
+                if !isFiniteFloat(s.ys[i]) { continue }
+                bx = ml + (float(i) + 0.5) * slotW - bw * 0.5
+                py = frameMapY(frame, fig, s.ys[i])
+                bh = max(1.0, abs(baseY - py))
+                sb.append(formatFloat(bx, 1) + " " + formatFloat(h - max(py, baseY), 1) + " " + formatFloat(bw, 1) + " " + formatFloat(bh, 1) + " re f\n")
+            }
+        } else if s.kind == KIND_SCATTER {
+            sb.append(pdfRgbStr(s.color) + " rg\n")
+            for i in range(n) {
+                xv = float(i)
+                if i < len(s.xs) { xv = s.xs[i] }
+                if !isFiniteFloat(xv) || !isFiniteFloat(s.ys[i]) { continue }
+                px = frameMapX(frame, fig, xv)
+                py = frameMapY(frame, fig, s.ys[i])
+                sb.append(formatFloat(px - 2.5, 1) + " " + formatFloat(h - py - 2.5, 1) + " 5.0 5.0 re f\n")
+            }
+        } else if s.kind == KIND_DIFF && len(s.extraA) > 0 {
+            nd = len(s.extraA)
+            slotW = pw / float(max(1, nd))
+            bw = max(4.0, slotW * 0.52)
+            zy = frameMapY(frame, fig, 0.0)
+            for i in range(nd) {
+                d = s.extraA[i]
+                col = th.negative
+                if d >= 0.0 { col = th.positive }
+                px = ml + (float(i) + 0.5) * slotW - bw * 0.5
+                py = frameMapY(frame, fig, d)
+                sb.append(pdfRgbStr(col) + " rg " + formatFloat(px, 1) + " " + formatFloat(h - max(zy, py), 1) + " " + formatFloat(bw, 1) + " " + formatFloat(max(1.0, abs(zy - py)), 1) + " re f\n")
+            }
+        } else if n > 0 {
+            sb.append(pdfRgbStr(s.color) + " RG 1.8 w\n")
+            started = false
+            for i in range(n) {
+                xv = float(i)
+                if i < len(s.xs) { xv = s.xs[i] }
+                if !isFiniteFloat(xv) || !isFiniteFloat(s.ys[i]) { started = false; continue }
+                px = frameMapX(frame, fig, xv)
+                py = frameMapY(frame, fig, s.ys[i])
+                if !started {
+                    sb.append(formatFloat(px, 1) + " " + formatFloat(h - py, 1) + " m\n")
+                    started = true
+                } else {
+                    sb.append(formatFloat(px, 1) + " " + formatFloat(h - py, 1) + " l\n")
+                }
+            }
+            if started { sb.append("S\n") }
+        }
+    }
+    return sb.str()
+}
+
+## Render a Figure as a self-contained publication-grade Vector PDF 1.4 binary document.
+##
+## @param fig Configured Figure instance.
+## @return Valid PDF 1.4 document bytes.
+func renderPdf(fig: Figure) -> Bytes {
+    stream = buildPdfContentStream(fig)
+    doc = StrBuf()
+    doc.append("%PDF-1.4\n")
+    offs = listFill(6, 0)
+    offs[1] = doc.len()
+    doc.append("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n")
+    offs[2] = doc.len()
+    doc.append("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n")
+    offs[3] = doc.len()
+    doc.append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + str(fig.width) + " " + str(fig.height) + "] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n")
+    offs[4] = doc.len()
+    doc.append("4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n")
+    offs[5] = doc.len()
+    doc.append("5 0 obj\n<< /Length " + str(len(stream)) + " >>\nstream\n")
+    doc.append(stream)
+    doc.append("endstream\nendobj\n")
+    xrefPos = doc.len()
+    doc.append("xref\n0 6\n0000000000 65535 f \n")
+    for i in range(1, 6) {
+        doc.append(pdfPad10(offs[i]) + " 00000 n \n")
+    }
+    doc.append("trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + str(xrefPos) + "\n%%EOF\n")
+    return bytes.fromStr(doc.str())
+}
+
+## Save a Figure to disk as a publication-grade Vector PDF 1.4 file.
+##
+## @param outPath Output .pdf file path.
+## @param fig Figure instance to export.
+func savePdf(outPath: str, fig: Figure) {
+    _ = file.writeBytes(outPath, renderPdf(fig))
+}

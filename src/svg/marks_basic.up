@@ -1,0 +1,414 @@
+# up.plot: Basic Cartesian SVG mark renderers (line, spline, area, fillBetween, scatter, bubble, strip, bar, stacked bar, histogram, box, errorbar)
+
+import math
+import { SCALE_LINEAR, isFiniteFloat, plotFormatTick } from scale
+import { downsampleLttb } from stats
+import { Figure } from chart.builders
+import { KIND_AREA, KIND_BAR, KIND_BOX, KIND_BUBBLE, KIND_ERRORBAR, KIND_FILL_BETWEEN, KIND_HBAR, KIND_HIST, KIND_LINE, KIND_SCATTER, KIND_STACKED_BAR, KIND_STRIP, PlotSeries } from chart.types
+import { svgAppendInt, svgAppendNum, svgAppendTick, svgBuildCurvePath, svgEscape, svgNum } from svg.canvas
+import { PlotFrame, frameMapX, frameMapY, frameMapRightY } from svg.axes
+
+## Fast zero-allocation integer-pixel LUT polyline streamer for dense straight linear series (> 4000 finite points).
+##
+## @param fig Parent Figure.
+## @param s PlotSeries to stream.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgLineDenseFast(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    n = min(len(s.xs), len(s.ys))
+    xSpan = frame.xMax - frame.xMin
+    if abs(xSpan) < 1e-12 { xSpan = 1.0 }
+    ySpan = frame.yMax - frame.yMin
+    if abs(ySpan) < 1e-12 { ySpan = 1.0 }
+    invX = frame.pw / xSpan
+    invY = frame.ph / ySpan
+    xOff = frame.ml - frame.xMin * invX
+    yOff = frame.mt + frame.ph + frame.yMin * invY
+    wMax = fig.width + 8
+    hMax = fig.height + 8
+    xLut = listFill(wMax, "")
+    for ix in range(wMax) { xLut[ix] = " L " + str(ix) }
+    yLut = listFill(hMax, "")
+    for iy in range(hMax) { yLut[iy] = "," + str(iy) }
+    sb.append("  <path class=\"up-line-path\" fill=\"none\" stroke=\"")
+    sb.append(s.color)
+    sb.append("\" stroke-width=\"")
+    svgAppendNum(sb, s.strokeWidth)
+    if s.dashed { sb.append("\" stroke-dasharray=\"5 4") }
+    sb.append("\" stroke-linejoin=\"round\" stroke-linecap=\"round\" d=\"M ")
+    for i in range(n) {
+        ix = int(xOff + s.xs[i] * invX + 0.5)
+        iy = int(yOff - s.ys[i] * invY + 0.5)
+        if i == 0 {
+            svgAppendInt(sb, ix); sb.appendByte(44); svgAppendInt(sb, iy)
+        } else if ix >= 0 && ix < wMax && iy >= 0 && iy < hMax {
+            sb.append(xLut[ix])
+            sb.append(yLut[iy])
+        } else {
+            sb.append(" L "); svgAppendInt(sb, ix); sb.appendByte(44); svgAppendInt(sb, iy)
+        }
+    }
+    sb.append("\"/>\n")
+}
+
+## Render a shaded fillBetween envelope polygon between lower (s.extraA) and upper (s.ys) curves.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_FILL_BETWEEN.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgFillBetween(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    n = min(len(s.xs), min(len(s.ys), len(s.extraA)))
+    if n < 2 { return }
+    sb.append("  <polygon class=\"up-fill-between\" points=\"")
+    first = true
+    for i in range(n) {
+        if !isFiniteFloat(s.xs[i]) || !isFiniteFloat(s.ys[i]) { continue }
+        if !first { sb.append(" ") }
+        first = false
+        sb.append(svgNum(frameMapX(frame, fig, s.xs[i])) + "," + svgNum(frameMapY(frame, fig, s.ys[i])))
+    }
+    k = n - 1
+    while k >= 0 {
+        if isFiniteFloat(s.xs[k]) && isFiniteFloat(s.extraA[k]) {
+            sb.append(" " + svgNum(frameMapX(frame, fig, s.xs[k])) + "," + svgNum(frameMapY(frame, fig, s.extraA[k])))
+        }
+        k -= 1
+    }
+    sb.append("\" fill=\"" + s.color + "\" opacity=\"" + formatFloat(s.opacity, 2) + "\"/>\n")
+}
+
+## Render a line, spline, or area series with NaN/Inf gap breaking, optional LTTB downsampling, and vertex dots.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_LINE or KIND_AREA.
+## @param si Series index.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgLineOrArea(fig: Figure, s: PlotSeries, si: int, frame: PlotFrame, sb: StrBuf) {
+    rawXs = s.xs
+    rawYs = s.ys
+    n = min(len(rawXs), len(rawYs))
+    if n == 0 { return }
+    hasNonFinite = false
+    for i in range(n) {
+        if !isFiniteFloat(rawXs[i]) || !isFiniteFloat(rawYs[i]) { hasNonFinite = true; break }
+    }
+    if fig.downsampleMax >= 3 && n > fig.downsampleMax && !hasNonFinite {
+        ds = downsampleLttb(rawXs, rawYs, fig.downsampleMax)
+        rawXs = ds[0]
+        rawYs = ds[1]
+        n = len(rawXs)
+    }
+    isLinearBoth = fig.xScale.kind == SCALE_LINEAR && fig.yScale.kind == SCALE_LINEAR && !fig.xScale.inverted && !fig.yScale.inverted && !s.useRightAxis
+    if s.kind == KIND_LINE && !fig.smooth && !fig.showPoints && isLinearBoth && !hasNonFinite && n > 4000 {
+        renderSvgLineDenseFast(fig, s, frame, sb)
+        return
+    }
+    pxs = listFill(n, 0.0)
+    pys = listFill(n, 0.0)
+    nanVal = 0.0 / 0.0
+    for i in range(n) {
+        if !isFiniteFloat(rawXs[i]) || !isFiniteFloat(rawYs[i]) {
+            pxs[i] = nanVal
+            pys[i] = nanVal
+        } else {
+            pxs[i] = frameMapX(frame, fig, rawXs[i])
+            if s.useRightAxis { pys[i] = frameMapRightY(frame, fig, rawYs[i]) }
+            else { pys[i] = frameMapY(frame, fig, rawYs[i]) }
+        }
+    }
+    pathD = svgBuildCurvePath(pxs, pys, fig.smooth)
+    if len(pathD) == 0 { return }
+    if s.kind == KIND_AREA && !hasNonFinite {
+        baseY = frame.mt + frame.ph
+        areaOp = "0.05"
+        if fig.theme.isDark() { areaOp = "0.07" }
+        areaD = pathD + " L " + svgNum(pxs[n - 1]) + "," + svgNum(baseY) + " L " + svgNum(pxs[0]) + "," + svgNum(baseY) + " Z"
+        sb.append("  <path class=\"up-area-fill\" d=\"" + areaD + "\" fill=\"" + s.color + "\" fill-opacity=\"" + areaOp + "\"/>\n")
+    }
+    cls = "up-line-path"
+    if fig.animated { cls = "up-line-path up-anim-draw" }
+    dashAttr = ""
+    if s.dashed { dashAttr = " stroke-dasharray=\"5 4\"" }
+    sb.append("  <path class=\"" + cls + "\" data-series=\"" + svgEscape(s.label) + "\" d=\"" + pathD + "\" fill=\"none\" stroke=\"" + s.color + "\" stroke-width=\"" + svgNum(s.strokeWidth) + "\"" + dashAttr + " stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n")
+    if (fig.showPoints || n <= 16) && n <= 160 {
+        th = fig.theme
+        escLbl = svgEscape(s.label)
+        vis = fig.showPoints || n == 1
+        rad = "5.0"
+        opAttr = " fill-opacity=\"0.0\" stroke-opacity=\"0.0\""
+        if vis { rad = "3.2"; opAttr = "" }
+        for i in range(n) {
+            if !isFiniteFloat(pxs[i]) || !isFiniteFloat(pys[i]) { continue }
+            sb.append("  <circle class=\"up-mark\" data-series=\"" + escLbl + "\" data-label=\"" + plotFormatTick(rawXs[i]) + "\" data-value=\"" + plotFormatTick(rawYs[i]) + "\" cx=\"" + svgNum(pxs[i]) + "\" cy=\"" + svgNum(pys[i]) + "\" r=\"" + rad + "\" fill=\"" + th.bg + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"" + opAttr + "/>\n")
+        }
+    }
+}
+
+## Fast precomputed integer-pixel LUT scatter streamer for dense linear point clouds (> 2000 finite points).
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_SCATTER.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgScatterDenseFast(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    n = min(len(s.xs), len(s.ys))
+    xSpan = frame.xMax - frame.xMin
+    if abs(xSpan) < 1e-12 { xSpan = 1.0 }
+    ySpan = frame.yMax - frame.yMin
+    if abs(ySpan) < 1e-12 { ySpan = 1.0 }
+    invX = frame.pw / xSpan
+    invY = frame.ph / ySpan
+    xOff = frame.ml - frame.xMin * invX
+    yOff = frame.mt + frame.ph + frame.yMin * invY
+    wMax = fig.width + 8
+    hMax = fig.height + 8
+    xLut = listFill(wMax, "")
+    for ix in range(wMax) { xLut[ix] = "<circle cx=\"" + str(ix) }
+    yLut = listFill(hMax, "")
+    for iy in range(hMax) { yLut[iy] = "\" cy=\"" + str(iy) + "\"/>\n" }
+    sb.append("  <g fill=\"" + s.color + "\" fill-opacity=\"0.82\" r=\"2.2\">\n")
+    for i in range(n) {
+        ix = int(xOff + s.xs[i] * invX + 0.5)
+        iy = int(yOff - s.ys[i] * invY + 0.5)
+        if ix >= 0 && ix < wMax && iy >= 0 && iy < hMax {
+            sb.append(xLut[ix]); sb.append(yLut[iy])
+        } else {
+            sb.append("<circle cx=\""); svgAppendInt(sb, ix); sb.append("\" cy=\""); svgAppendInt(sb, iy); sb.append("\"/>\n")
+        }
+    }
+    sb.append("  </g>\n")
+}
+
+## Render scatter, variable-radius bubble, or categorical jittered strip/swarm layers.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_SCATTER, KIND_BUBBLE, or KIND_STRIP.
+## @param si Series index.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgScatterOrBubble(fig: Figure, s: PlotSeries, si: int, frame: PlotFrame, sb: StrBuf) {
+    n = len(s.ys)
+    if n == 0 { return }
+    hasNonFinite = false
+    for i in range(n) {
+        if !isFiniteFloat(s.ys[i]) || (i < len(s.xs) && !isFiniteFloat(s.xs[i])) { hasNonFinite = true; break }
+    }
+    isLinearBoth = fig.xScale.kind == SCALE_LINEAR && fig.yScale.kind == SCALE_LINEAR && !fig.xScale.inverted && !fig.yScale.inverted && !s.useRightAxis
+    if s.kind == KIND_SCATTER && isLinearBoth && !hasNonFinite && n > 2000 && len(s.xs) >= n {
+        renderSvgScatterDenseFast(fig, s, frame, sb)
+        return
+    }
+    th = fig.theme
+    escLbl = svgEscape(s.label)
+    maxSz = 1.0
+    if s.kind == KIND_BUBBLE {
+        for i in range(len(s.extraA)) { if s.extraA[i] > maxSz { maxSz = s.extraA[i] } }
+    }
+    nc = max(1, len(fig.categories))
+    slotW = frame.pw / float(nc)
+    for i in range(n) {
+        if !isFiniteFloat(s.ys[i]) { continue }
+        px = frame.ml
+        if s.kind == KIND_STRIP {
+            baseX = frame.ml + (float(si) + 0.5) * slotW
+            # Deterministic beeswarm-style horizontal jitter inside category slot
+            jitter = (float(((i * 37 + si * 13) % 19) - 9) / 9.0) * min(22.0, slotW * 0.28)
+            px = baseX + jitter
+        } else {
+            xv = float(i)
+            if i < len(s.xs) { xv = s.xs[i] }
+            if !isFiniteFloat(xv) { continue }
+            px = frameMapX(frame, fig, xv)
+        }
+        py = frameMapY(frame, fig, s.ys[i])
+        if s.useRightAxis { py = frameMapRightY(frame, fig, s.ys[i]) }
+        rad = s.radius
+        fillOp = "0.86"
+        if s.kind == KIND_BUBBLE {
+            sz = 1.0
+            if i < len(s.extraA) { sz = max(0.05, s.extraA[i]) }
+            rad = 4.5 + math.sqrt(sz / maxSz) * 16.0
+            fillOp = "0.22"
+        }
+        dashAttr = ""
+        if s.kind == KIND_BUBBLE && si % 2 == 1 { dashAttr = " stroke-dasharray=\"4 3\"" }
+        sb.append("  <circle class=\"up-mark\" data-series=\"" + escLbl + "\" data-label=\"" + str(i) + "\" data-value=\"" + plotFormatTick(s.ys[i]) + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(py) + "\" r=\"" + svgNum(rad) + "\" fill=\"" + s.color + "\" fill-opacity=\"" + fillOp + "\" stroke=\"" + s.color + "\" stroke-width=\"1.4\"" + dashAttr + "/>\n")
+    }
+}
+
+## Render vertical grouped bar or stacked bar series with optional value labels.
+##
+## @param fig Parent Figure.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgVerticalBars(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    nc = max(1, len(fig.categories))
+    slotW = frame.pw / float(nc)
+    barIdxs = List<int>()
+    isStacked = false
+    for si in range(len(fig.series)) {
+        k = fig.series[si].kind
+        if k == KIND_BAR || k == KIND_STACKED_BAR || k == KIND_HBAR {
+            barIdxs.push(si)
+            if k == KIND_STACKED_BAR { isStacked = true }
+        }
+    }
+    nb = len(barIdxs)
+    if nb == 0 { return }
+    baseY = frameMapY(frame, fig, max(frame.yMin, min(frame.yMax, 0.0)))
+    if isStacked {
+        acc = listFill(nc, 0.0)
+        bw = max(6.0, slotW * 0.56)
+        for bi in range(nb) {
+            si = barIdxs[bi]
+            s = fig.series[si]
+            escLbl = svgEscape(s.label)
+            sb.append("  <g data-series-group=\"" + str(si) + "\">\n")
+            for ci in range(min(nc, len(s.ys))) {
+                v = max(0.0, s.ys[ci])
+                yBot = frameMapY(frame, fig, acc[ci])
+                acc[ci] = acc[ci] + v
+                yTop = frameMapY(frame, fig, acc[ci])
+                bx = frame.ml + (float(ci) + 0.5) * slotW - bw * 0.5
+                bh = max(1.0, yBot - yTop)
+                catLbl = ""
+                if ci < len(fig.categories) { catLbl = svgEscape(fig.categories[ci]) }
+                sb.append("    <rect class=\"up-mark\" data-series=\"" + escLbl + "\" data-label=\"" + catLbl + "\" data-value=\"" + plotFormatTick(v) + "\" x=\"" + svgNum(bx) + "\" y=\"" + svgNum(yTop) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(bh) + "\" rx=\"2\" fill=\"" + s.color + "\"/>\n")
+            }
+            sb.append("  </g>\n")
+        }
+        return
+    }
+    groupW = slotW * 0.72
+    bw = max(3.0, (groupW - float(nb - 1) * 3.0) / float(nb))
+    for bi in range(nb) {
+        si = barIdxs[bi]
+        s = fig.series[si]
+        escLbl = svgEscape(s.label)
+        sb.append("  <g data-series-group=\"" + str(si) + "\">\n")
+        for ci in range(min(nc, len(s.ys))) {
+            v = s.ys[ci]
+            if !isFiniteFloat(v) { continue }
+            bx = frame.ml + (float(ci) + 0.5) * slotW - groupW * 0.5 + float(bi) * (bw + 3.0)
+            py = frameMapY(frame, fig, v)
+            ty = min(py, baseY)
+            bh = max(1.0, abs(baseY - py))
+            catLbl = ""
+            if ci < len(fig.categories) { catLbl = svgEscape(fig.categories[ci]) }
+            fillCol = s.color
+            strokeAttr = ""
+            if bi == 2 { fillCol = th.panelBg; strokeAttr = " stroke=\"" + s.color + "\" stroke-width=\"1.2\"" }
+            sb.append("    <rect class=\"up-mark\" data-series=\"" + escLbl + "\" data-label=\"" + catLbl + "\" data-value=\"" + plotFormatTick(v) + "\" x=\"" + svgNum(bx) + "\" y=\"" + svgNum(ty) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(bh) + "\" rx=\"2\" fill=\"" + fillCol + "\"" + strokeAttr + "/>\n")
+            if fig.showValueLabels {
+                sb.append("    <text class=\"up-val-lbl\" x=\"" + svgNum(bx + bw * 0.5) + "\" y=\"" + svgNum(max(frame.mt + 10.0, ty - 4.0)) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.fg + "\">" + plotFormatTick(v) + "</text>\n")
+            }
+        }
+        sb.append("  </g>\n")
+    }
+}
+
+## Render histogram bars aligned to bin edges.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_HIST.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgHistogram(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    nb = len(s.ys)
+    baseY = frame.mt + frame.ph
+    escLbl = svgEscape(s.label)
+    for i in range(nb) {
+        if i + 1 >= len(s.extraA) { break }
+        x0 = frameMapX(frame, fig, s.extraA[i])
+        x1 = frameMapX(frame, fig, s.extraA[i + 1])
+        py = frameMapY(frame, fig, s.ys[i])
+        bw = max(2.0, abs(x1 - x0) - 2.0)
+        bx = min(x0, x1) + 1.0
+        bh = max(1.0, baseY - py)
+        sb.append("  <rect class=\"up-mark\" data-series=\"" + escLbl + "\" data-label=\"" + plotFormatTick(s.xs[i]) + "\" data-value=\"" + plotFormatTick(s.ys[i]) + "\" x=\"" + svgNum(bx) + "\" y=\"" + svgNum(py) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(bh) + "\" rx=\"1.5\" fill=\"" + s.color + "\" fill-opacity=\"0.35\" stroke=\"" + s.color + "\" stroke-width=\"1.1\"/>\n")
+    }
+}
+
+## Render Tukey box plots (IQR boxes, median bar, whiskers, caps, and outlier circles).
+##
+## @param fig Parent Figure carrying fig.boxes.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgBox(fig: Figure, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    nb = len(fig.boxes)
+    if nb == 0 { return }
+    slotW = frame.pw / float(nb)
+    bw = min(46.0, slotW * 0.44)
+    for i in range(nb) {
+        bx = fig.boxes[i]
+        cx = frame.ml + (float(i) + 0.5) * slotW
+        col = th.seriesColor(i)
+        yWlo = frameMapY(frame, fig, bx.whiskerLo)
+        yQ1 = frameMapY(frame, fig, bx.q1)
+        yMed = frameMapY(frame, fig, bx.median)
+        yQ3 = frameMapY(frame, fig, bx.q3)
+        yWhi = frameMapY(frame, fig, bx.whiskerHi)
+        sb.append(
+            "  <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yWhi) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yWlo) + "\" stroke=\"" + col + "\" stroke-width=\"1.4\"/>\n" +
+            "  <line x1=\"" + svgNum(cx - bw * 0.3) + "\" y1=\"" + svgNum(yWhi) + "\" x2=\"" + svgNum(cx + bw * 0.3) + "\" y2=\"" + svgNum(yWhi) + "\" stroke=\"" + col + "\" stroke-width=\"1.4\"/>\n" +
+            "  <line x1=\"" + svgNum(cx - bw * 0.3) + "\" y1=\"" + svgNum(yWlo) + "\" x2=\"" + svgNum(cx + bw * 0.3) + "\" y2=\"" + svgNum(yWlo) + "\" stroke=\"" + col + "\" stroke-width=\"1.4\"/>\n" +
+            "  <rect class=\"up-mark\" data-series=\"Box\" data-label=\"" + svgEscape(bx.label) + "\" data-value=\"med " + plotFormatTick(bx.median) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(min(yQ1, yQ3)) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(2.0, abs(yQ1 - yQ3))) + "\" rx=\"3\" fill=\"" + col + "\" fill-opacity=\"0.20\" stroke=\"" + col + "\" stroke-width=\"1.6\"/>\n" +
+            "  <line x1=\"" + svgNum(cx - bw * 0.5) + "\" y1=\"" + svgNum(yMed) + "\" x2=\"" + svgNum(cx + bw * 0.5) + "\" y2=\"" + svgNum(yMed) + "\" stroke=\"" + th.fg + "\" stroke-width=\"2.2\"/>\n"
+        )
+        for oi in range(len(bx.outliers)) {
+            yo = frameMapY(frame, fig, bx.outliers[oi])
+            sb.append("  <circle class=\"up-mark\" data-series=\"Outlier\" data-label=\"" + svgEscape(bx.label) + "\" data-value=\"" + plotFormatTick(bx.outliers[oi]) + "\" cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(yo) + "\" r=\"3\" fill=\"none\" stroke=\"" + col + "\" stroke-width=\"1.3\"/>\n")
+        }
+    }
+}
+
+## Render symmetric or asymmetric vertical error bars with horizontal end caps and connecting line.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_ERRORBAR.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgErrorBar(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    n = min(len(s.xs), len(s.ys))
+    if n == 0 { return }
+    th = fig.theme
+    escLbl = svgEscape(s.label)
+    pxs = listFill(n, 0.0)
+    pys = listFill(n, 0.0)
+    for i in range(n) {
+        pxs[i] = frameMapX(frame, fig, s.xs[i])
+        pys[i] = frameMapY(frame, fig, s.ys[i])
+    }
+    if fig.smooth {
+        pathD = svgBuildCurvePath(pxs, pys, true)
+        sb.append("  <path class=\"up-line-path\" d=\"" + pathD + "\" fill=\"none\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"/>\n")
+    } else {
+        pts = StrBuf()
+        for i in range(n) {
+            if i > 0 { pts.append(" ") }
+            pts.append(svgNum(pxs[i]) + "," + svgNum(pys[i]))
+        }
+        sb.append("  <polyline class=\"up-line-path\" points=\"" + pts.str() + "\" fill=\"none\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"/>\n")
+    }
+    for i in range(n) {
+        if !isFiniteFloat(s.ys[i]) { continue }
+        eLo = 0.0; eHi = 0.0
+        if i < len(s.extraA) { eLo = abs(s.extraA[i]) }
+        if i < len(s.extraB) { eHi = abs(s.extraB[i]) } else { eHi = eLo }
+        yTop = frameMapY(frame, fig, s.ys[i] + eHi)
+        yBot = frameMapY(frame, fig, s.ys[i] - eLo)
+        px = pxs[i]
+        valTag = plotFormatTick(s.ys[i]) + " +/- " + plotFormatTick(eLo)
+        if s.asymErr { valTag = plotFormatTick(s.ys[i]) + " (-" + plotFormatTick(eLo) + "/+" + plotFormatTick(eHi) + ")" }
+        sb.append(
+            "  <line class=\"up-errorbar\" x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(yTop) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(yBot) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\"/>\n" +
+            "  <line x1=\"" + svgNum(px - 5.0) + "\" y1=\"" + svgNum(yTop) + "\" x2=\"" + svgNum(px + 5.0) + "\" y2=\"" + svgNum(yTop) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\"/>\n" +
+            "  <line x1=\"" + svgNum(px - 5.0) + "\" y1=\"" + svgNum(yBot) + "\" x2=\"" + svgNum(px + 5.0) + "\" y2=\"" + svgNum(yBot) + "\" stroke=\"" + s.color + "\" stroke-width=\"1.5\"/>\n" +
+            "  <circle class=\"up-mark\" data-series=\"" + escLbl + "\" data-label=\"" + plotFormatTick(s.xs[i]) + "\" data-value=\"" + valTag + "\" cx=\"" + svgNum(px) + "\" cy=\"" + svgNum(pys[i]) + "\" r=\"3.6\" fill=\"" + th.bg + "\" stroke=\"" + s.color + "\" stroke-width=\"1.8\"/>\n"
+        )
+    }
+}

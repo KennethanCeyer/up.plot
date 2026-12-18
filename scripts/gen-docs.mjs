@@ -24,31 +24,67 @@ const MODULE_META = [
     "id": "mod",
     "file": "mod.up",
     "title": "Package Entry Point",
-    "summary": "Unified re-export of all up.plot themes, scales, rasterizer, charts, SVG, and exporters."
+    "summary": "Unified re-export of all up.plot themes, scales, stats, rasterizer, PDF, charts, modular SVG renderers, and exporters."
   },
   {
     "id": "theme",
     "file": "theme.up",
-    "title": "Themes & Palettes",
-    "summary": "Design-system aligned Light/Dark/Monochrome/Editorial themes, WCAG contrast helpers, and calibrated multi-stop colormaps."
+    "title": "Themes & Colorblind-Safe Palettes",
+    "summary": "Design-system aligned Light/Dark/Monochrome/Editorial/Okabe-Ito themes, WCAG contrast helpers, and calibrated/perceptual colormaps (Viridis, Cividis, Plasma)."
   },
   {
     "id": "scale",
     "file": "scale.up",
-    "title": "Scales & Statistics",
-    "summary": "Heckbert nice ticks, histograms, Silverman Gaussian KDE, and Tukey box-plot summaries."
+    "title": "Axis Scales & Formatters",
+    "summary": "Linear, Log10/Log2/LogE, Symlog, Sqrt/Power, and Datetime scales, nice tick generators, UTC calendar conversion, and SI/Percent/Currency/Sci formatters."
+  },
+  {
+    "id": "stats",
+    "file": "stats.up",
+    "title": "Statistics, Contours, Hexbin & LTTB",
+    "summary": "Histograms, 1D/2D Gaussian KDE, Tukey box stats, OLS regression with 95% confidence bands, LTTB downsampling, Marching Squares contours, Hexbinning, and label collision repulsion."
   },
   {
     "id": "raster",
     "file": "raster.up",
-    "title": "Raster Canvas, PNG, Kitty & Braille",
-    "summary": "Pure-up RGBA framebuffer, native zlib PNG encoder, upterm Kitty Graphics Protocol, and Unicode Braille plots."
+    "title": "Raster Canvas, PNG, Kitty, OSC 1337 & Braille",
+    "summary": "Pure-up RGBA/Indexed framebuffers, native zlib PNG encoder, Kitty Graphics, iTerm2 OSC 1337, and Unicode Braille plots."
+  },
+  {
+    "id": "pdf",
+    "file": "pdf.up",
+    "title": "Vector PDF 1.4 Renderer",
+    "summary": "Zero-dependency pure-up publication-grade Vector PDF 1.4 exporter."
   },
   {
     "id": "chart",
     "file": "chart.up",
-    "title": "Figure, Subplots & Chart Layers",
-    "summary": "Chainable Figure builder supporting 25 chart & table geometries, smooth splines, reference lines, dual axes, custom marks, animations, and multi-panel Subplots."
+    "title": "Chart Facade",
+    "summary": "Re-export facade for chart.types, chart.builders, chart.layers, and chart.facets."
+  },
+  {
+    "id": "chart-types",
+    "file": "chart/types.up",
+    "title": "Chart Types & Constants",
+    "summary": "35 chart geometry kind tags, orientation/legend constants, PlotAnnotation, ReferenceLine, SpanRegion, CustomMark, and PlotSeries."
+  },
+  {
+    "id": "chart-builders",
+    "file": "chart/builders.up",
+    "title": "Figure State & Declarative Options",
+    "summary": "Figure builder API for scales, formatters, dual axes, inverted axes, spans, reference lines, callouts, statistical overlays, and LTTB downsampling."
+  },
+  {
+    "id": "chart-layers",
+    "file": "chart/layers.up",
+    "title": "Figure Layer Methods",
+    "summary": "Fluent Figure.add* composition methods covering all 35 basic, statistical, scientific, hierarchical, geographic, and financial chart layers."
+  },
+  {
+    "id": "chart-facets",
+    "file": "chart/facets.up",
+    "title": "Subplots & FacetGrid",
+    "summary": "Multi-panel Subplots and ggplot2-style FacetGrid (facetWrap / facetGrid) containers with shared X/Y domain synchronization."
   },
   {
     "id": "world_data",
@@ -57,22 +93,70 @@ const MODULE_META = [
     "summary": "Public-domain Natural Earth 50m Robinson-projected vector polygons, ISO-A2 codes, continent mappings, and graticules for 174 countries."
   },
   {
-    "id": "advanced",
-    "file": "advanced.up",
-    "title": "Advanced & Custom Renderers",
-    "summary": "Specialized vector SVG renderers for funnel, range, radar, treemap, hierarchical tree, network graph, waterfall, worldmap, stock+volume, radial gauge, and CustomMark primitives."
-  },
-  {
     "id": "svg",
     "file": "svg.up",
-    "title": "Vector SVG Renderer",
-    "summary": "Publication-grade self-contained vector SVG renderer with smooth Beziers, vertical gradients, hover metadata, legends, and pill annotations."
+    "title": "SVG Renderer & Facet Orchestrator",
+    "summary": "Top-level vector SVG dispatcher for single figures, synchronized Subplots, and FacetGrid small multiples."
+  },
+  {
+    "id": "svg-canvas",
+    "file": "svg/canvas.up",
+    "title": "SVG Canvas & Fast Formatters",
+    "summary": "XML escaping, zero-alloc StrBuf number formatters, accessible SVG headers, Empty Chart state, and NaN-safe curve builders."
+  },
+  {
+    "id": "svg-axes",
+    "file": "svg/axes.up",
+    "title": "Cartesian PlotFrame & Axes",
+    "summary": "Automatic margin layout, multi-scale projection, tick collision thinning/staggering/rotation, spines, spans, and reference lines."
+  },
+  {
+    "id": "svg-legend-annot",
+    "file": "svg/legend_annot.up",
+    "title": "Legends, Annotations & Statistical Overlays",
+    "summary": "Auto quadrant legend picker, docked legends, collision-repelled annotations and arrow callouts, statistical guides, OLS CI bands, and CustomMarks."
+  },
+  {
+    "id": "svg-marks-basic",
+    "file": "svg/marks_basic.up",
+    "title": "Basic Cartesian SVG Marks",
+    "summary": "High-throughput vector renderers for line/spline/area/fillBetween, scatter/bubble/strip, bar/stacked bar, histogram, box, and symmetric/asymmetric error bars."
+  },
+  {
+    "id": "svg-marks-matrix",
+    "file": "svg/marks_matrix.up",
+    "title": "Matrix, Pie & Horizontal Bar Marks",
+    "summary": "Fast 256-entry LUT heatmaps, discrete colorbars, pie/donut charts, and horizontal / stacked-horizontal bar charts."
+  },
+  {
+    "id": "svg-marks-sci",
+    "file": "svg/marks_sci.up",
+    "title": "Scientific & Statistical SVG Marks",
+    "summary": "Vector renderers for Violin+Swarm, Marching Squares Contour/Contourf, 2D Hexbin, 2D KDE, Polar/Wind Rose, Range, and Diff charts."
+  },
+  {
+    "id": "svg-marks-hierarchy",
+    "file": "svg/marks_hierarchy.up",
+    "title": "Hierarchical, Flow & Executive Marks",
+    "summary": "Vector renderers for Treemap, Tree, Graph, Sankey/Alluvial flow diagrams, Styled Table, Funnel, Gauge, and Radar charts."
+  },
+  {
+    "id": "svg-marks-geo-fin",
+    "file": "svg/marks_geo_fin.up",
+    "title": "Geographic & Financial Marks",
+    "summary": "Vector renderers for Natural Earth 50m Robinson WorldMap, OHLC Candlestick, Stock+Volume, and Waterfall charts."
+  },
+  {
+    "id": "advanced",
+    "file": "advanced.up",
+    "title": "Advanced Renderer Facade",
+    "summary": "Backward-compatible facade re-exporting scientific, hierarchical, geographic, financial, and annotation SVG renderers."
   },
   {
     "id": "export",
     "file": "export.up",
     "title": "Exporters & Interactive Embeds",
-    "summary": "Disk SVG/PNG/HTML/Embed exporters, vector pan/zoom interactive embeds, show(), upterm OSC 7770, and upnote application/vnd.up.plot+json serialization."
+    "summary": "Disk SVG/PNG/High-DPI PNG/PDF/HTML/Embed exporters, interactive zoom/pan/crosshair/keyboard-nav embeds, show(), upterm OSC 7770, and upnote JSON."
   }
 ];
 
@@ -431,12 +515,22 @@ function generateUpxData(modules, stats) {
   ].join("\n");
 }
 
+function walkUpFiles(dir, prefix = "") {
+  const out = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${ent.name}` : ent.name;
+    if (ent.isDirectory()) {
+      out.push(...walkUpFiles(path.join(dir, ent.name), rel));
+    } else if (ent.name.endsWith(".up")) {
+      out.push(rel);
+    }
+  }
+  return out;
+}
+
 function main() {
-  // Verify every .up file in src/ is accounted for
-  const actualFiles = fs
-    .readdirSync(srcDir)
-    .filter((f) => f.endsWith(".up"))
-    .sort();
+  // Verify every .up file in src/ (including subdirectories) is accounted for
+  const actualFiles = walkUpFiles(srcDir).sort();
   const knownFiles = MODULE_META.map((m) => m.file).sort();
   for (const f of actualFiles) {
     if (!knownFiles.includes(f)) {

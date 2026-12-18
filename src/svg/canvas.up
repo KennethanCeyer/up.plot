@@ -1,0 +1,380 @@
+# up.plot: SVG canvas primitives, XML escaping, fast zero-alloc StrBuf formatters, accessibility metadata, empty state, and NaN-safe curve builders
+
+import math
+import { isFiniteFloat, plotFormatTick } from scale
+import { Figure } from chart.builders
+import { KIND_BOX, KIND_CONTOUR, KIND_CONTOURF, KIND_DIFF, KIND_GAUGE, KIND_GRAPH, KIND_HEATMAP, KIND_SANKEY, KIND_TABLE, KIND_TREE, PlotSeries } from chart.types
+
+## Escape XML/HTML special characters for safe SVG text and attribute embedding.
+##
+## @param s Raw text string.
+## @return XML-escaped string.
+func svgEscape(s: str) -> str {
+    n = len(s)
+    clean = true
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 38 || b == 60 || b == 62 || b == 34 || b == 39 {
+            clean = false
+            break
+        }
+    }
+    if clean { return s }
+    sb = StrBuf()
+    for i in range(n) {
+        b = s.byteAt(i)
+        if b == 38 { sb.append("&amp;") }
+        else if b == 60 { sb.append("&lt;") }
+        else if b == 62 { sb.append("&gt;") }
+        else if b == 34 { sb.append("&quot;") }
+        else if b == 39 { sb.append("&#39;") }
+        else { sb.appendByte(b) }
+    }
+    return sb.str()
+}
+
+## Truncate a long axis or category label cleanly with an ASCII ellipsis so SVG text stays within bounds.
+##
+## @param s Raw label string.
+## @param maxChars Maximum ASCII character budget.
+## @return Original string when short enough, or truncated string ending in "...".
+func svgTruncateLabel(s: str, maxChars: int) -> str {
+    n = len(s)
+    if n <= maxChars { return s }
+    cut = maxChars - 3
+    if cut < 1 { cut = 1 }
+    while cut > 1 && (s.byteAt(cut) & 192) == 128 { cut -= 1 }
+    return s.slice(0, cut) + "..."
+}
+
+## Format a screen-space float to 1 decimal place for compact SVG attributes, guarding non-finite values.
+##
+## @param v Numeric coordinate.
+## @return Formatted string with 1 decimal place (or "0.0" for non-finite input).
+func svgNum(v: float) -> str {
+    if !isFiniteFloat(v) { return "0.0" }
+    return formatFloat(v, 1)
+}
+
+## Format a large metric compactly using k/M suffixes (for example 12400 -> "12.4k").
+##
+## @param v Numeric value.
+## @return Compact metric string.
+func svgCompactMetric(v: float) -> str {
+    if !isFiniteFloat(v) { return "0" }
+    av = abs(v)
+    if av >= 1000000.0 { return formatFloat(v / 1000000.0, 1) + "M" }
+    if av >= 1000.0 { return formatFloat(v / 1000.0, 1) + "k" }
+    return plotFormatTick(v)
+}
+
+## Heuristic check determining whether a table cell string represents a numeric or percentage value for right alignment.
+##
+## @param cell Table cell text.
+## @return True if the cell begins with a sign, digit, or currency symbol.
+func svgIsNumericCell(cell: str) -> bool {
+    t = cell.trim()
+    if len(t) == 0 { return false }
+    b0 = t.byteAt(0)
+    if b0 >= 48 && b0 <= 57 { return true }
+    if b0 == 36 || b0 == 43 || b0 == 45 {
+        if len(t) > 1 {
+            b1 = t.byteAt(1)
+            if (b1 >= 48 && b1 <= 57) || b1 == 36 { return true }
+        }
+    }
+    return false
+}
+
+## Append a signed integer directly to a StrBuf without intermediate string allocations.
+##
+## @param sb Destination StrBuf.
+## @param v Signed integer value.
+func svgAppendInt(sb: StrBuf, v: int) {
+    if v == 0 { sb.appendByte(48); return }
+    u = v
+    if u < 0 { sb.appendByte(45); u = -u }
+    if u < 10 { sb.appendByte(48 + u); return }
+    if u < 100 {
+        sb.appendByte(48 + u / 10)
+        sb.appendByte(48 + (u % 10))
+        return
+    }
+    if u < 1000 {
+        sb.appendByte(48 + u / 100)
+        sb.appendByte(48 + ((u / 10) % 10))
+        sb.appendByte(48 + (u % 10))
+        return
+    }
+    if u < 10000 {
+        sb.appendByte(48 + u / 1000)
+        sb.appendByte(48 + ((u / 100) % 10))
+        sb.appendByte(48 + ((u / 10) % 10))
+        sb.appendByte(48 + (u % 10))
+        return
+    }
+    sb.append(str(u))
+}
+
+## Append a float formatted to 1 decimal place directly to a StrBuf without intermediate allocations.
+##
+## @param sb Destination StrBuf.
+## @param v Finite float coordinate.
+func svgAppendNum(sb: StrBuf, v: float) {
+    if !isFiniteFloat(v) { sb.append("0.0"); return }
+    if v < 0.0 {
+        scaled = int((-v) * 10.0 + 0.5)
+        if scaled == 0 { sb.append("0.0"); return }
+        sb.appendByte(45)
+        svgAppendInt(sb, scaled / 10)
+        sb.appendByte(46)
+        sb.appendByte(48 + (scaled % 10))
+        return
+    }
+    scaled = int(v * 10.0 + 0.5)
+    svgAppendInt(sb, scaled / 10)
+    sb.appendByte(46)
+    sb.appendByte(48 + (scaled % 10))
+}
+
+## Append a float formatted to 2 decimal places directly to a StrBuf without intermediate allocations.
+##
+## @param sb Destination StrBuf.
+## @param v Finite float coordinate.
+func svgAppendNum2(sb: StrBuf, v: float) {
+    if !isFiniteFloat(v) { sb.append("0.00"); return }
+    if v < 0.0 {
+        scaled = int((-v) * 100.0 + 0.5)
+        if scaled == 0 { sb.append("0.00"); return }
+        sb.appendByte(45)
+        svgAppendInt(sb, scaled / 100)
+        sb.appendByte(46)
+        rem = scaled % 100
+        sb.appendByte(48 + rem / 10)
+        sb.appendByte(48 + (rem % 10))
+        return
+    }
+    scaled = int(v * 100.0 + 0.5)
+    svgAppendInt(sb, scaled / 100)
+    sb.appendByte(46)
+    rem = scaled % 100
+    sb.appendByte(48 + rem / 10)
+    sb.appendByte(48 + (rem % 10))
+}
+
+## Append a compact formatted tick value directly to a StrBuf without intermediate allocations.
+##
+## @param sb Destination StrBuf.
+## @param v Numeric value.
+func svgAppendTick(sb: StrBuf, v: float) {
+    if !isFiniteFloat(v) { sb.appendByte(48); return }
+    av = abs(v)
+    if av < 1e-12 { sb.appendByte(48); return }
+    if av >= 1000000.0 {
+        svgAppendNum(sb, v / 1000000.0)
+        sb.appendByte(77)
+        return
+    }
+    if av >= 10000.0 {
+        svgAppendNum(sb, v / 1000.0)
+        sb.appendByte(107)
+        return
+    }
+    if v < 0.0 { sb.appendByte(45) }
+    scaled = int(av * 1000.0 + 0.5)
+    whole = scaled / 1000
+    frac = scaled % 1000
+    svgAppendInt(sb, whole)
+    if frac == 0 { return }
+    sb.appendByte(46)
+    d1 = frac / 100
+    d2 = (frac / 10) % 10
+    d3 = frac % 10
+    sb.appendByte(48 + d1)
+    if d2 != 0 || d3 != 0 {
+        sb.appendByte(48 + d2)
+        if d3 != 0 { sb.appendByte(48 + d3) }
+    }
+}
+
+## Determine whether a Figure contains any plottable data points, boxes, tables, or custom marks.
+##
+## @param fig Figure instance to inspect.
+## @return True when at least one series, box, or custom mark carries data.
+func figureHasData(fig: Figure) -> bool {
+    if len(fig.customMarks) > 0 || len(fig.boxes) > 0 { return true }
+    if len(fig.series) == 0 { return false }
+    for si in range(len(fig.series)) {
+        if len(fig.series[si].ys) > 0 || len(fig.series[si].xs) > 0 || len(fig.series[si].extraA) > 0 || len(fig.series[si].tableCells) > 0 {
+            return true
+        }
+        k = fig.series[si].kind
+        if k == KIND_TABLE && fig.series[si].cols > 0 { return true }
+        if (k == KIND_GAUGE || k == KIND_TREE || k == KIND_GRAPH || k == KIND_SANKEY) && len(fig.series[si].categories) > 0 {
+            return true
+        }
+        if (k == KIND_CONTOUR || k == KIND_CONTOURF) && fig.series[si].rows > 1 && fig.series[si].cols > 1 { return true }
+    }
+    return false
+}
+
+## Build an accessible natural-language summary string for SVG <desc> and screen-reader announcements.
+##
+## @param fig Figure instance.
+## @return Plain-text description string (escaped by caller).
+func svgBuildAccessibleDesc(fig: Figure) -> str {
+    if !figureHasData(fig) {
+        return "Empty chart with no data points."
+    }
+    sb = StrBuf()
+    if len(fig.subtitle) > 0 {
+        sb.append(fig.subtitle + ". ")
+    }
+    ns = len(fig.series)
+    sb.append("Vector chart with " + str(ns) + " series")
+    if ns > 0 {
+        sb.append(": ")
+        limit = min(4, ns)
+        for i in range(limit) {
+            if i > 0 { sb.append(", ") }
+            lbl = fig.series[i].label
+            if len(lbl) == 0 { lbl = "Series " + str(i + 1) }
+            sb.append(lbl)
+        }
+        if ns > limit { sb.append(", ...") }
+    }
+    sb.append(".")
+    return sb.str()
+}
+
+## Render a clean, flat Empty Chart state when a Figure contains zero data series or zero data points.
+##
+## @param fig Empty Figure instance.
+## @param sb Output StrBuf.
+func renderSvgEmptyState(fig: Figure, sb: StrBuf) {
+    th = fig.theme
+    w = float(fig.width)
+    h = float(fig.height)
+    ml = 32.0
+    mt = 58.0
+    if len(fig.subtitle) > 0 { mt = 76.0 }
+    pw = max(120.0, w - ml * 2.0)
+    ph = max(90.0, h - mt - 32.0)
+    cx = ml + pw * 0.5
+    cy = mt + ph * 0.5
+    sb.append(
+        "<g class=\"up-empty-state\" role=\"note\" aria-label=\"No data available\">\n" +
+        "  <rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" rx=\"8\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-dasharray=\"5 4\" stroke-width=\"1\"/>\n" +
+        "  <circle cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(cy - 18.0) + "\" r=\"14\" fill=\"none\" stroke=\"" + th.muted + "\" stroke-width=\"1.4\" opacity=\"0.65\"/>\n" +
+        "  <line x1=\"" + svgNum(cx - 5.0) + "\" y1=\"" + svgNum(cy - 18.0) + "\" x2=\"" + svgNum(cx + 5.0) + "\" y2=\"" + svgNum(cy - 18.0) + "\" stroke=\"" + th.muted + "\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>\n" +
+        "  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(cy + 14.0) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"13\" font-weight=\"600\" fill=\"" + th.fg + "\">No data available</text>\n" +
+        "  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(cy + 32.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"11\" fill=\"" + th.muted + "\">Add a series with at least one finite observation to render this chart.</text>\n" +
+        "</g>\n"
+    )
+}
+
+## Build an SVG path string with optional Catmull-Rom smooth cubic Beziers, breaking cleanly across NaN/Inf gaps.
+##
+## @param pxs Screen-space X coordinates (non-finite values mark gaps).
+## @param pys Screen-space Y coordinates (non-finite values mark gaps).
+## @param smooth Use smooth cubic Bezier splines when true, straight lines when false.
+## @return SVG path "d" command string.
+func svgBuildCurvePath(pxs: List<float>, pys: List<float>, smooth: bool) -> str {
+    n = min(len(pxs), len(pys))
+    if n == 0 { return "" }
+    sb = StrBuf()
+    segStart = -1
+    for i in range(n + 1) {
+        valid = i < n && isFiniteFloat(pxs[i]) && isFiniteFloat(pys[i])
+        if valid {
+            if segStart < 0 { segStart = i }
+        } else if segStart >= 0 {
+            segEnd = i - 1
+            if sb.len() > 0 { sb.append(" ") }
+            sb.append("M ")
+            svgAppendNum(sb, pxs[segStart])
+            sb.append(",")
+            svgAppendNum(sb, pys[segStart])
+            segLen = segEnd - segStart + 1
+            if segLen == 1 {
+                sb.append(" L ")
+                svgAppendNum(sb, pxs[segStart] + 0.1)
+                sb.append(",")
+                svgAppendNum(sb, pys[segStart])
+            } else if !smooth || segLen == 2 {
+                for k in range(segStart + 1, segEnd + 1) {
+                    sb.append(" L ")
+                    svgAppendNum(sb, pxs[k])
+                    sb.append(",")
+                    svgAppendNum(sb, pys[k])
+                }
+            } else {
+                for k in range(segStart, segEnd) {
+                    i0 = max(segStart, k - 1)
+                    i1 = k
+                    i2 = k + 1
+                    i3 = min(segEnd, k + 2)
+                    c1x = pxs[i1] + (pxs[i2] - pxs[i0]) / 6.0
+                    c1y = pys[i1] + (pys[i2] - pys[i0]) / 6.0
+                    c2x = pxs[i2] - (pxs[i3] - pxs[i1]) / 6.0
+                    c2y = pys[i2] - (pys[i3] - pys[i1]) / 6.0
+                    sb.append(" C")
+                    svgAppendNum(sb, c1x)
+                    sb.append(",")
+                    svgAppendNum(sb, c1y)
+                    sb.append(" ")
+                    svgAppendNum(sb, c2x)
+                    sb.append(",")
+                    svgAppendNum(sb, c2y)
+                    sb.append(" ")
+                    svgAppendNum(sb, pxs[i2])
+                    sb.append(",")
+                    svgAppendNum(sb, pys[i2])
+                }
+            }
+            segStart = -1
+        }
+    }
+    return sb.str()
+}
+
+## Emit the opening <svg> element, accessibility <title>/<desc>, stylesheet, canvas background, and title/subtitle header.
+##
+## @param fig Figure instance.
+## @param sb Output StrBuf.
+func svgWriteHeader(fig: Figure, sb: StrBuf) {
+    th = fig.theme
+    w = float(fig.width)
+    h = float(fig.height)
+    ariaTitle = fig.title
+    if len(ariaTitle) == 0 { ariaTitle = "up.plot chart" }
+    escTitle = svgEscape(ariaTitle)
+    escDesc = svgEscape(svgBuildAccessibleDesc(fig))
+    animCss = ""
+    if fig.animated {
+        animCss = "    @keyframes upFade { from { opacity: 0; } to { opacity: 1; } }\n" +
+            "    @keyframes upRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }\n" +
+            "    @keyframes upDraw { from { stroke-dashoffset: 1800; } to { stroke-dashoffset: 0; } }\n" +
+            "    .up-anim-fade { animation: upFade 520ms cubic-bezier(.22,1,.36,1) both; }\n" +
+            "    .up-anim-rise { animation: upRise 520ms cubic-bezier(.22,1,.36,1) both; }\n" +
+            "    .up-anim-draw { stroke-dasharray: 1800; animation: upDraw 900ms cubic-bezier(.22,1,.36,1) both; }\n"
+    }
+    sb.append(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + str(fig.width) + "\" height=\"" + str(fig.height) + "\" viewBox=\"0 0 " + str(fig.width) + " " + str(fig.height) + "\" role=\"img\" aria-label=\"" + escTitle + "\">\n" +
+        "  <title>" + escTitle + "</title>\n" +
+        "  <desc>" + escDesc + "</desc>\n" +
+        "  <style>\n" +
+        "    .up-mark { transition: opacity 140ms ease; cursor: pointer; }\n" +
+        "    .up-mark:hover { opacity: 0.86; }\n" +
+        "    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }\n" +
+        animCss +
+        "  </style>\n" +
+        "  <rect x=\"0\" y=\"0\" width=\"" + svgNum(w) + "\" height=\"" + svgNum(h) + "\" fill=\"" + th.bg + "\"/>\n"
+    )
+    if len(fig.title) > 0 {
+        sb.append("  <text x=\"24\" y=\"30\" font-family=\"" + th.fontFamily + "\" font-size=\"17\" font-weight=\"700\" letter-spacing=\"-0.015em\" fill=\"" + th.fg + "\">" + svgEscape(fig.title) + "</text>\n")
+    }
+    if len(fig.subtitle) > 0 {
+        sb.append("  <text x=\"24\" y=\"48\" font-family=\"" + th.fontFamily + "\" font-size=\"12\" fill=\"" + th.muted + "\">" + svgEscape(fig.subtitle) + "</text>\n")
+    }
+}

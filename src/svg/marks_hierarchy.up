@@ -1,0 +1,489 @@
+# up.plot: Hierarchical, flow, relational, and executive SVG renderers (Treemap, Tree, Graph, Sankey/Alluvial, Table, Funnel, Gauge, Radar)
+
+import math
+import { contrastTextColor } from theme
+import { isFiniteFloat, plotFormatTick } from scale
+import { Figure } from chart.builders
+import { PlotSeries } from chart.types
+import { svgCompactMetric, svgEscape, svgIsNumericCell, svgNum, svgTruncateLabel } from svg.canvas
+
+## Recursively partition and render proportional treemap tiles inside rectangle (rx, ry, rw, rh).
+##
+## @param fig Parent Figure.
+## @param indices Sorted index order.
+## @param start Start slice index (inclusive).
+## @param end End slice index (exclusive).
+## @param rx Left X coordinate.
+## @param ry Top Y coordinate.
+## @param rw Width in pixels.
+## @param rh Height in pixels.
+## @param sb Output StrBuf.
+func advRenderTreemapRange(fig: Figure, indices: List<int>, start: int, end: int, rx: float, ry: float, rw: float, rh: float, sb: StrBuf) {
+    count = end - start
+    if count <= 0 || rw < 2.0 || rh < 2.0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    if count == 1 {
+        idx = indices[start]
+        col = th.seriesColor(idx)
+        fgCol = contrastTextColor(col)
+        lbl = "Tile " + str(idx + 1)
+        if idx < len(s.categories) { lbl = s.categories[idx] }
+        v = 0.0
+        if idx < len(s.ys) { v = s.ys[idx] }
+        sb.append("  <rect class=\"up-mark\" data-series=\"Treemap\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + plotFormatTick(v) + "\" x=\"" + svgNum(rx + 1.5) + "\" y=\"" + svgNum(ry + 1.5) + "\" width=\"" + svgNum(max(1.0, rw - 3.0)) + "\" height=\"" + svgNum(max(1.0, rh - 3.0)) + "\" rx=\"4\" fill=\"" + col + "\" stroke=\"" + th.bg + "\" stroke-width=\"1.2\"/>\n")
+        if rw > 54.0 && rh > 28.0 {
+            maxCh = max(4, int((rw - 14.0) / 6.8))
+            sb.append("  <text x=\"" + svgNum(rx + 8.0) + "\" y=\"" + svgNum(ry + 19.0) + "\" font-family=\"" + th.fontFamily + "\" font-size=\"11\" font-weight=\"600\" fill=\"" + fgCol + "\">" + svgEscape(svgTruncateLabel(lbl, maxCh)) + "</text>\n")
+            if rh > 42.0 {
+                sb.append("  <text x=\"" + svgNum(rx + 8.0) + "\" y=\"" + svgNum(ry + 34.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + fgCol + "\" opacity=\"0.86\">" + svgCompactMetric(v) + "</text>\n")
+            }
+        }
+        return
+    }
+    tot = 0.0
+    for i in range(start, end) {
+        idx = indices[i]
+        if idx < len(s.ys) { tot += max(0.0, s.ys[idx]) }
+    }
+    if tot <= 1e-12 { tot = 1.0 }
+    acc = 0.0
+    mid = start + 1
+    for i in range(start, end - 1) {
+        idx = indices[i]
+        if idx < len(s.ys) { acc += max(0.0, s.ys[idx]) }
+        mid = i + 1
+        if acc >= tot * 0.48 { break }
+    }
+    frac = max(0.05, min(0.95, acc / tot))
+    if rw >= rh {
+        w1 = rw * frac
+        advRenderTreemapRange(fig, indices, start, mid, rx, ry, w1, rh, sb)
+        advRenderTreemapRange(fig, indices, mid, end, rx + w1, ry, rw - w1, rh, sb)
+    } else {
+        h1 = rh * frac
+        advRenderTreemapRange(fig, indices, start, mid, rx, ry, rw, h1, sb)
+        advRenderTreemapRange(fig, indices, mid, end, rx, ry + h1, rw, rh - h1, sb)
+    }
+}
+
+## Render a hierarchical proportional treemap chart.
+##
+## @param fig Figure instance containing a KIND_TREEMAP series.
+## @param sb Output StrBuf.
+func renderSvgTreemap(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    n = len(s.ys)
+    if n == 0 { return }
+    idxs = listFill(n, 0)
+    for i in range(n) { idxs[i] = i }
+    for i in range(1, n) {
+        key = idxs[i]
+        j = i - 1
+        while j >= 0 && s.ys[idxs[j]] < s.ys[key] {
+            idxs[j + 1] = idxs[j]
+            j -= 1
+        }
+        idxs[j + 1] = key
+    }
+    ml = 24.0; mt = 64.0
+    if len(fig.subtitle) > 0 { mt = 80.0 }
+    advRenderTreemapRange(fig, idxs, 0, n, ml, mt, max(120.0, float(fig.width) - 48.0), max(90.0, float(fig.height) - mt - 24.0), sb)
+}
+
+## Render a hierarchical node-link tree diagram with smooth Bezier branches and pill cards.
+##
+## @param fig Figure instance containing a KIND_TREE series.
+## @param sb Output StrBuf.
+func renderSvgTree(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = len(s.categories)
+    if n == 0 { return }
+    depths = listFill(n, 0)
+    maxDepth = 0
+    for step in range(n) {
+        for i in range(n) {
+            p = -1
+            if i < len(s.xs) { p = int(s.xs[i]) }
+            if p >= 0 && p < n && p != i {
+                if depths[p] + 1 > depths[i] { depths[i] = depths[p] + 1 }
+                if depths[i] > maxDepth { maxDepth = depths[i] }
+            }
+        }
+    }
+    levelCounts = listFill(maxDepth + 1, 0)
+    levelPos = listFill(n, 0)
+    for i in range(n) {
+        d = depths[i]
+        levelPos[i] = levelCounts[d]
+        levelCounts[d] = levelCounts[d] + 1
+    }
+    ml = 60.0; mr = 60.0; mt = 70.0; mb = 32.0
+    if len(fig.subtitle) > 0 { mt = 84.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    nx = listFill(n, 0.0)
+    ny = listFill(n, 0.0)
+    for i in range(n) {
+        d = depths[i]
+        if maxDepth == 0 { nx[i] = ml + pw * 0.5 }
+        else { nx[i] = ml + (float(d) / float(maxDepth)) * pw }
+        cnt = max(1, levelCounts[d])
+        ny[i] = mt + (float(levelPos[i]) + 0.5) * (ph / float(cnt))
+    }
+    for i in range(n) {
+        p = -1
+        if i < len(s.xs) { p = int(s.xs[i]) }
+        if p >= 0 && p < n {
+            mx = (nx[p] + nx[i]) * 0.5
+            sb.append("  <path d=\"M " + svgNum(nx[p]) + "," + svgNum(ny[p]) + " C " + svgNum(mx) + "," + svgNum(ny[p]) + " " + svgNum(mx) + "," + svgNum(ny[i]) + " " + svgNum(nx[i]) + "," + svgNum(ny[i]) + "\" fill=\"none\" stroke=\"" + th.border + "\" stroke-width=\"1.6\"/>\n")
+        }
+    }
+    for i in range(n) {
+        lbl = svgTruncateLabel(s.categories[i], 14)
+        bw = max(56.0, float(len(lbl)) * 6.5 + 18.0)
+        bx = max(6.0, min(float(fig.width) - bw - 6.0, nx[i] - bw * 0.5))
+        by = max(mt - 12.0, min(float(fig.height) - 28.0, ny[i] - 12.0))
+        fillC = th.panelBg
+        txtC = th.fg
+        if depths[i] == 0 { fillC = th.fg; txtC = th.bg }
+        valStr = ""
+        if i < len(s.ys) { valStr = plotFormatTick(s.ys[i]) }
+        sb.append("  <rect class=\"up-mark\" data-series=\"Tree\" data-label=\"" + svgEscape(s.categories[i]) + "\" data-value=\"" + valStr + "\" x=\"" + svgNum(bx) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(bw) + "\" height=\"24\" rx=\"12\" fill=\"" + fillC + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(bx + bw * 0.5) + "\" y=\"" + svgNum(by + 15.5) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"10.5\" font-weight=\"600\" fill=\"" + txtC + "\">" + svgEscape(lbl) + "</text>\n")
+    }
+}
+
+## Render a node-link network graph diagram with curved edges and labeled pill nodes.
+##
+## @param fig Figure instance containing a KIND_GRAPH series.
+## @param sb Output StrBuf.
+func renderSvgGraph(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = min(len(s.categories), min(len(s.xs), len(s.ys)))
+    if n == 0 { return }
+    ml = 54.0; mr = 54.0; mt = 72.0; mb = 34.0
+    if len(fig.subtitle) > 0 { mt = 86.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    px = listFill(n, 0.0); py = listFill(n, 0.0)
+    for i in range(n) {
+        px[i] = ml + max(0.0, min(1.0, s.xs[i])) * pw
+        py[i] = mt + max(0.0, min(1.0, s.ys[i])) * ph
+    }
+    sb.append("  <defs><marker id=\"upArrow\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M 0,1 L 7,4 L 0,7 Z\" fill=\"" + th.muted + "\"/></marker></defs>\n")
+    ne = min(len(s.extraA), len(s.extraB))
+    for i in range(ne) {
+        u = int(s.extraA[i]); v = int(s.extraB[i])
+        if u < 0 || u >= n || v < 0 || v >= n { continue }
+        mx = (px[u] + px[v]) * 0.5
+        my = (py[u] + py[v]) * 0.5 - 16.0
+        sb.append("  <path d=\"M " + svgNum(px[u]) + "," + svgNum(py[u]) + " Q " + svgNum(mx) + "," + svgNum(my) + " " + svgNum(px[v]) + "," + svgNum(py[v]) + "\" fill=\"none\" stroke=\"" + th.muted + "\" stroke-width=\"1.4\" opacity=\"0.65\" marker-end=\"url(#upArrow)\"/>\n")
+    }
+    for i in range(n) {
+        lbl = svgTruncateLabel(s.categories[i], 14)
+        bw = max(56.0, float(len(lbl)) * 6.6 + 18.0)
+        bx = max(6.0, min(float(fig.width) - bw - 6.0, px[i] - bw * 0.5))
+        by = max(mt - 12.0, min(float(fig.height) - 28.0, py[i] - 12.0))
+        fillC = th.panelBg; txtC = th.fg
+        if i == 0 || i == n - 1 { fillC = th.fg; txtC = th.bg }
+        sb.append("  <rect class=\"up-mark\" data-series=\"Graph\" data-label=\"" + svgEscape(s.categories[i]) + "\" data-value=\"node " + str(i) + "\" x=\"" + svgNum(bx) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(bw) + "\" height=\"24\" rx=\"12\" fill=\"" + fillC + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\"/>\n")
+        sb.append("  <text x=\"" + svgNum(bx + bw * 0.5) + "\" y=\"" + svgNum(by + 15.5) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"10.5\" font-weight=\"600\" fill=\"" + txtC + "\">" + svgEscape(lbl) + "</text>\n")
+    }
+}
+
+## Render a multi-column Sankey / Alluvial flow diagram with proportional vertical nodes and cubic Bezier flow ribbons.
+##
+## @param fig Figure instance containing a KIND_SANKEY series.
+## @param sb Output StrBuf.
+func renderSvgSankey(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = len(s.categories)
+    m = min(len(s.xs), min(len(s.ys), len(s.extraA)))
+    if n == 0 || m == 0 { return }
+    col = listFill(n, 0)
+    inFlow = listFill(n, 0.0)
+    outFlow = listFill(n, 0.0)
+    for k in range(m) {
+        u = int(s.xs[k]); v = int(s.ys[k]); fv = max(0.0, s.extraA[k])
+        if u >= 0 && u < n && v >= 0 && v < n && u != v {
+            outFlow[u] = outFlow[u] + fv
+            inFlow[v] = inFlow[v] + fv
+        }
+    }
+    maxCol = 0
+    for step in range(n) {
+        for k in range(m) {
+            u = int(s.xs[k]); v = int(s.ys[k])
+            if u >= 0 && u < n && v >= 0 && v < n && u != v {
+                if col[u] + 1 > col[v] { col[v] = min(n - 1, col[u] + 1) }
+                if col[v] > maxCol { maxCol = col[v] }
+            }
+        }
+    }
+    nodeVol = listFill(n, 1.0)
+    colVol = listFill(maxCol + 1, 0.0)
+    colCnt = listFill(maxCol + 1, 0)
+    for i in range(n) {
+        nodeVol[i] = max(1.0, max(inFlow[i], outFlow[i]))
+        colVol[col[i]] = colVol[col[i]] + nodeVol[i]
+        colCnt[col[i]] = colCnt[col[i]] + 1
+    }
+    ml = 28.0; mr = 28.0; mt = 68.0; mb = 28.0
+    if len(fig.subtitle) > 0 { mt = 82.0 }
+    pw = max(140.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    nodeW = 14.0
+    gapY = 10.0
+    maxColScale = 1e9
+    for c in range(maxCol + 1) {
+        avail = max(24.0, ph - float(max(0, colCnt[c] - 1)) * gapY)
+        if colVol[c] > 0.0 {
+            sc = avail / colVol[c]
+            if sc < maxColScale { maxColScale = sc }
+        }
+    }
+    if maxColScale > 1e8 { maxColScale = 1.0 }
+    nx = listFill(n, 0.0); ny = listFill(n, 0.0); nh = listFill(n, 0.0)
+    colCurY = listFill(maxCol + 1, mt)
+    for i in range(n) {
+        c = col[i]
+        if maxCol == 0 { nx[i] = ml }
+        else { nx[i] = ml + (float(c) / float(maxCol)) * (pw - nodeW) }
+        hNode = max(6.0, nodeVol[i] * maxColScale)
+        ny[i] = colCurY[c]
+        nh[i] = hNode
+        colCurY[c] = colCurY[c] + hNode + gapY
+    }
+    outCur = listFill(n, 0.0); inCur = listFill(n, 0.0)
+    for k in range(m) {
+        u = int(s.xs[k]); v = int(s.ys[k]); fv = max(0.0, s.extraA[k])
+        if u < 0 || u >= n || v < 0 || v >= n || u == v || fv <= 0.0 { continue }
+        lh = max(1.5, fv * maxColScale)
+        x0 = nx[u] + nodeW; y0 = ny[u] + outCur[u]
+        x1 = nx[v]; y1 = ny[v] + inCur[v]
+        outCur[u] = outCur[u] + lh
+        inCur[v] = inCur[v] + lh
+        mx = (x0 + x1) * 0.5
+        d = "M" + svgNum(x0) + "," + svgNum(y0) + " C" + svgNum(mx) + "," + svgNum(y0) + " " + svgNum(mx) + "," + svgNum(y1) + " " + svgNum(x1) + "," + svgNum(y1) + " L" + svgNum(x1) + "," + svgNum(y1 + lh) + " C" + svgNum(mx) + "," + svgNum(y1 + lh) + " " + svgNum(mx) + "," + svgNum(y0 + lh) + " " + svgNum(x0) + "," + svgNum(y0 + lh) + " Z"
+        lCol = th.seriesColor(u)
+        sb.append("  <path class=\"up-mark up-sankey-link\" data-series=\"Sankey\" data-label=\"" + svgEscape(s.categories[u] + " -> " + s.categories[v]) + "\" data-value=\"" + plotFormatTick(fv) + "\" d=\"" + d + "\" fill=\"" + lCol + "\" fill-opacity=\"0.28\"/>\n")
+    }
+    for i in range(n) {
+        colN = th.seriesColor(i)
+        sb.append("  <rect class=\"up-mark up-sankey-node\" data-series=\"Sankey\" data-label=\"" + svgEscape(s.categories[i]) + "\" data-value=\"" + plotFormatTick(nodeVol[i]) + "\" x=\"" + svgNum(nx[i]) + "\" y=\"" + svgNum(ny[i]) + "\" width=\"" + svgNum(nodeW) + "\" height=\"" + svgNum(nh[i]) + "\" rx=\"2\" fill=\"" + colN + "\"/>\n")
+        tx = nx[i] + nodeW + 6.0
+        anch = "start"
+        if col[i] == maxCol && maxCol > 0 { tx = nx[i] - 6.0; anch = "end" }
+        sb.append("  <text x=\"" + svgNum(tx) + "\" y=\"" + svgNum(ny[i] + nh[i] * 0.5 + 3.5) + "\" text-anchor=\"" + anch + "\" font-family=\"" + th.fontFamily + "\" font-size=\"10.5\" font-weight=\"600\" fill=\"" + th.fg + "\">" + svgEscape(svgTruncateLabel(s.categories[i], 14)) + " (" + svgCompactMetric(nodeVol[i]) + ")</text>\n")
+    }
+}
+
+## Render a publication-grade styled data table with smart numeric right-alignment and semantic delta coloring.
+##
+## @param fig Figure instance containing a KIND_TABLE series.
+## @param sb Output StrBuf.
+func renderSvgTable(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    cols = max(1, s.cols)
+    rows = s.rows
+    ml = 24.0; mr = 24.0; mt = 64.0; mb = 22.0
+    if len(fig.subtitle) > 0 { mt = 80.0 }
+    tw = max(160.0, float(fig.width) - ml - mr)
+    thArea = max(80.0, float(fig.height) - mt - mb)
+    colW = tw / float(cols)
+    hdrH = 30.0
+    rowH = min(34.0, (thArea - hdrH) / float(max(1, rows)))
+    sb.append("  <rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(tw) + "\" height=\"" + svgNum(hdrH) + "\" rx=\"4\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1\"/>\n")
+    for c in range(cols) {
+        hdr = ""
+        if c < len(s.categories) { hdr = s.categories[c] }
+        isNumCol = false
+        if rows > 0 && c < len(s.tableCells) { isNumCol = svgIsNumericCell(s.tableCells[c]) }
+        tx = ml + float(c) * colW + 10.0
+        anch = "start"
+        if isNumCol { tx = ml + float(c + 1) * colW - 10.0; anch = "end" }
+        sb.append("  <text x=\"" + svgNum(tx) + "\" y=\"" + svgNum(mt + 19.0) + "\" text-anchor=\"" + anch + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" font-weight=\"700\" fill=\"" + th.fg + "\">" + svgEscape(svgTruncateLabel(hdr, 16)) + "</text>\n")
+    }
+    for r in range(rows) {
+        ry = mt + hdrH + float(r) * rowH
+        sb.append("  <g class=\"up-table-row\">\n")
+        if r % 2 == 1 {
+            sb.append("    <rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(ry) + "\" width=\"" + svgNum(tw) + "\" height=\"" + svgNum(rowH) + "\" fill=\"" + th.panelBg + "\" opacity=\"0.55\"/>\n")
+        }
+        sb.append("    <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(ry + rowH) + "\" x2=\"" + svgNum(ml + tw) + "\" y2=\"" + svgNum(ry + rowH) + "\" stroke=\"" + th.grid + "\" stroke-width=\"0.9\"/>\n")
+        for c in range(cols) {
+            idx = r * cols + c
+            cell = ""
+            if idx < len(s.tableCells) { cell = s.tableCells[idx] }
+            isNum = svgIsNumericCell(cell)
+            tx = ml + float(c) * colW + 10.0
+            anch = "start"
+            ff = th.fontFamily
+            if isNum { tx = ml + float(c + 1) * colW - 10.0; anch = "end"; ff = th.monoFamily }
+            col = th.fg
+            tr = cell.trim()
+            if len(tr) > 1 && tr.byteAt(0) == 43 { col = th.positive }
+            else if len(tr) > 1 && tr.byteAt(0) == 45 && isNum { col = th.negative }
+            sb.append("    <text class=\"up-mark\" data-series=\"Table\" data-label=\"r" + str(r) + "c" + str(c) + "\" data-value=\"" + svgEscape(cell) + "\" x=\"" + svgNum(tx) + "\" y=\"" + svgNum(ry + rowH * 0.62) + "\" text-anchor=\"" + anch + "\" font-family=\"" + ff + "\" font-size=\"10.5\" fill=\"" + col + "\">" + svgEscape(svgTruncateLabel(cell, 18)) + "</text>\n")
+        }
+        sb.append("  </g>\n")
+    }
+}
+
+## Render an executive conversion funnel (flow columns for <= 6 stages, compact horizontal bars for 7+ stages).
+##
+## @param fig Figure instance containing a KIND_FUNNEL series.
+## @param sb Output StrBuf.
+func renderSvgFunnel(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = len(s.ys)
+    if n == 0 { return }
+    vMax = max(1e-9, s.ys[0])
+    for i in range(n) { if s.ys[i] > vMax { vMax = s.ys[i] } }
+    ml = 28.0; mr = 28.0; mt = 68.0; mb = 32.0
+    if len(fig.subtitle) > 0 { mt = 82.0 }
+    pw = max(140.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    if n >= 7 {
+        rowH = ph / float(n)
+        for i in range(n) {
+            cy = mt + (float(i) + 0.5) * rowH
+            v = max(0.0, s.ys[i])
+            bw = max(6.0, (v / vMax) * (pw - 180.0))
+            lbl = "Stage " + str(i + 1)
+            if i < len(s.categories) { lbl = s.categories[i] }
+            pct = formatFloat((v / vMax) * 100.0, 1) + "%"
+            sb.append("  <text x=\"" + svgNum(ml + 112.0) + "\" y=\"" + svgNum(cy + 4.0) + "\" text-anchor=\"end\" font-family=\"" + th.fontFamily + "\" font-size=\"10.5\" fill=\"" + th.fg + "\">" + svgEscape(svgTruncateLabel(lbl, 15)) + "</text>\n")
+            sb.append("  <rect class=\"up-mark up-funnel-bar\" data-series=\"Funnel\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgCompactMetric(v) + " (" + pct + ")\" x=\"" + svgNum(ml + 120.0) + "\" y=\"" + svgNum(cy - rowH * 0.34) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(6.0, rowH * 0.68)) + "\" rx=\"3\" fill=\"" + th.seriesColor(i) + "\"/>\n")
+            sb.append("  <text x=\"" + svgNum(ml + 126.0 + bw) + "\" y=\"" + svgNum(cy + 4.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + svgCompactMetric(v) + " (" + pct + ")</text>\n")
+        }
+        return
+    }
+    gap = 18.0
+    colW = max(36.0, (pw - float(n - 1) * gap) / float(n))
+    barTop = mt + 48.0
+    barAreaH = max(56.0, ph - 70.0)
+    baseY = barTop + barAreaH
+    for i in range(n) {
+        x = ml + float(i) * (colW + gap)
+        v = max(0.0, s.ys[i])
+        bh = max(6.0, (v / vMax) * barAreaH)
+        by = baseY - bh
+        lbl = "Stage " + str(i + 1)
+        if i < len(s.categories) { lbl = s.categories[i] }
+        pct = formatFloat((v / vMax) * 100.0, 1) + "%"
+        col = th.seriesColor(i)
+        sb.append(
+            "  <text x=\"" + svgNum(x) + "\" y=\"" + svgNum(mt + 14.0) + "\" font-family=\"" + th.fontFamily + "\" font-size=\"11\" font-weight=\"600\" fill=\"" + th.fg + "\">" + svgEscape(svgTruncateLabel(lbl, 14)) + "</text>\n" +
+            "  <text x=\"" + svgNum(x) + "\" y=\"" + svgNum(mt + 32.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"13\" font-weight=\"700\" fill=\"" + th.fg + "\">" + svgCompactMetric(v) + "</text>\n" +
+            "  <text x=\"" + svgNum(x + colW) + "\" y=\"" + svgNum(mt + 32.0) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + pct + "</text>\n" +
+            "  <rect class=\"up-mark up-funnel-bar\" data-series=\"Funnel\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + svgCompactMetric(v) + " (" + pct + ")\" x=\"" + svgNum(x) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(colW) + "\" height=\"" + svgNum(bh) + "\" rx=\"3\" fill=\"" + col + "\"/>\n"
+        )
+        if i + 1 < n {
+            nv = max(0.0, s.ys[i + 1])
+            nbh = max(6.0, (nv / vMax) * barAreaH)
+            nby = baseY - nbh
+            x0 = x + colW; x1 = x0 + gap; mx = (x0 + x1) * 0.5
+            rd = "M" + svgNum(x0) + "," + svgNum(by) + " C" + svgNum(mx) + "," + svgNum(by) + " " + svgNum(mx) + "," + svgNum(nby) + " " + svgNum(x1) + "," + svgNum(nby) + " L" + svgNum(x1) + "," + svgNum(baseY) + " L" + svgNum(x0) + "," + svgNum(baseY) + " Z"
+            sb.append("  <path d=\"" + rd + "\" fill=\"" + col + "\" opacity=\"0.12\"/>\n")
+        }
+    }
+}
+
+## Render a radial semi-circular KPI gauge with progress arc and target marker.
+##
+## @param fig Figure instance containing a KIND_GAUGE series.
+## @param sb Output StrBuf.
+func renderSvgGauge(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    minV = 0.0; maxV = 100.0; target = 80.0; val = 50.0
+    if len(s.xs) >= 3 { minV = s.xs[0]; maxV = s.xs[1]; target = s.xs[2] }
+    if len(s.ys) >= 1 { val = s.ys[0] }
+    span = max(1e-9, maxV - minV)
+    frac = max(0.0, min(1.0, (val - minV) / span))
+    tFrac = max(0.0, min(1.0, (target - minV) / span))
+    cx = float(fig.width) * 0.5
+    cy = float(fig.height) * 0.72
+    rad = min(float(fig.width) * 0.34, float(fig.height) * 0.50)
+    pi = 3.141592653589793
+    sb.append("  <path d=\"M" + svgNum(cx - rad) + "," + svgNum(cy) + " A" + svgNum(rad) + "," + svgNum(rad) + " 0 0 1 " + svgNum(cx + rad) + "," + svgNum(cy) + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n")
+    aEnd = pi * (1.0 - frac)
+    ex = cx + rad * math.cos(aEnd); ey = cy - rad * math.sin(aEnd)
+    sb.append("  <path class=\"up-mark\" data-series=\"Gauge\" data-label=\"" + svgEscape(s.label) + "\" data-value=\"" + plotFormatTick(val) + "\" d=\"M" + svgNum(cx - rad) + "," + svgNum(cy) + " A" + svgNum(rad) + "," + svgNum(rad) + " 0 0 1 " + svgNum(ex) + "," + svgNum(ey) + "\" fill=\"none\" stroke=\"" + th.fg + "\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n")
+    ta = pi * (1.0 - tFrac)
+    tx0 = cx + (rad - 13.0) * math.cos(ta); ty0 = cy - (rad - 13.0) * math.sin(ta)
+    tx1 = cx + (rad + 13.0) * math.cos(ta); ty1 = cy - (rad + 13.0) * math.sin(ta)
+    sb.append("  <line x1=\"" + svgNum(tx0) + "\" y1=\"" + svgNum(ty0) + "\" x2=\"" + svgNum(tx1) + "\" y2=\"" + svgNum(ty1) + "\" stroke=\"" + th.positive + "\" stroke-width=\"2.4\"/>\n")
+    sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(cy - 18.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"28\" font-weight=\"700\" fill=\"" + th.fg + "\">" + plotFormatTick(val) + "</text>\n")
+    sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(cy + 8.0) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"12\" fill=\"" + th.muted + "\">" + svgEscape(s.label) + "</text>\n")
+}
+
+## Render a polar radar / spider polygon chart over shared radial axes.
+##
+## @param fig Figure instance containing KIND_RADAR series.
+## @param sb Output StrBuf.
+func renderSvgRadar(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    th = fig.theme
+    nAxes = len(fig.categories)
+    if nAxes < 3 { return }
+    maxV = 1.0
+    for si in range(len(fig.series)) {
+        for i in range(len(fig.series[si].ys)) {
+            if fig.series[si].ys[i] > maxV { maxV = fig.series[si].ys[i] }
+        }
+    }
+    mt = 64.0
+    if len(fig.subtitle) > 0 { mt = 78.0 }
+    availH = max(120.0, float(fig.height) - mt - 24.0)
+    rad = min(availH * 0.40, float(fig.width) * 0.28)
+    cx = float(fig.width) * 0.5
+    cy = mt + availH * 0.5
+    pi2 = 6.283185307179586
+    for ring in range(1, 5) {
+        rr = rad * (float(ring) / 4.0)
+        pts = StrBuf()
+        for a in range(nAxes) {
+            ang = -1.5707963267948966 + pi2 * float(a) / float(nAxes)
+            if a > 0 { pts.append(" ") }
+            pts.append(svgNum(cx + rr * math.cos(ang)) + "," + svgNum(cy + rr * math.sin(ang)))
+        }
+        sb.append("  <polygon points=\"" + pts.str() + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+    }
+    for a in range(nAxes) {
+        ang = -1.5707963267948966 + pi2 * float(a) / float(nAxes)
+        ex = cx + rad * math.cos(ang); ey = cy + rad * math.sin(ang)
+        lx = cx + (rad + 18.0) * math.cos(ang); ly = cy + (rad + 18.0) * math.sin(ang) + 4.0
+        sb.append("  <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(cy) + "\" x2=\"" + svgNum(ex) + "\" y2=\"" + svgNum(ey) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"10.5\" font-weight=\"600\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(fig.categories[a], 14)) + "</text>\n")
+    }
+    for si in range(len(fig.series)) {
+        s = fig.series[si]
+        pts = StrBuf()
+        for a in range(nAxes) {
+            v = 0.0
+            if a < len(s.ys) { v = max(0.0, s.ys[a]) }
+            rr = (v / maxV) * rad
+            ang = -1.5707963267948966 + pi2 * float(a) / float(nAxes)
+            if a > 0 { pts.append(" ") }
+            pts.append(svgNum(cx + rr * math.cos(ang)) + "," + svgNum(cy + rr * math.sin(ang)))
+        }
+        dash = ""
+        if si > 0 { dash = " stroke-dasharray=\"5 3\"" }
+        sb.append("  <polygon class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"Radar\" data-value=\"" + str(nAxes) + " axes\" points=\"" + pts.str() + "\" fill=\"" + s.color + "\" fill-opacity=\"0.14\" stroke=\"" + s.color + "\" stroke-width=\"2\"" + dash + "/>\n")
+    }
+}

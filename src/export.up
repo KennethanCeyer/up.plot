@@ -1,4 +1,4 @@
-# up.plot: PNG raster export, interactive embeddable HTML viewer, show(), upterm OSC 7770 rich protocol, and upnote MIME JSON
+# up.plot: Fast pure-up PNG / High-DPI (@2x/@3x) PNG, interactive HTML embed (zoom/pan/crosshair-snap/legend-toggle/keyboard-nav), show(), upterm OSC 7770, and upnote MIME JSON
 
 import math
 import file
@@ -6,235 +6,277 @@ import os
 import path
 import bytes
 import { hexToRgba } from theme
+import { isFiniteFloat } from scale
 import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, encodeOsc1337Image, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot } from raster
-import { Figure, KIND_AREA, KIND_BAR, KIND_BUBBLE, KIND_DIFF, KIND_HBAR, KIND_HIST, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, ORIENT_HORIZONTAL, ORIENT_VERTICAL, Subplots } from chart
-import { renderSubplotsSvg, renderSvg, svgEscape } from svg
+import { Figure } from chart.builders
+import { FacetGrid, Subplots } from chart.facets
+import { KIND_AREA, KIND_BAR, KIND_BUBBLE, KIND_DIFF, KIND_HBAR, KIND_HIST, KIND_RANGE, KIND_SCATTER, KIND_STACKED_BAR, ORIENT_HORIZONTAL, ORIENT_VERTICAL } from chart.types
+import { svgEscape } from svg.canvas
+import { renderFacetSvg, renderSubplotsSvg, renderSvg } from svg
+import { renderPdf, savePdf } from pdf
 
-## Rasterize a Figure onto a lossless palette-indexed framebuffer (with crisp axes, ticks, gridlines, and pre-stamped circle sprites) and encode it as a pure-up RFC 2083 PNG.
+## Compute raster domain bounds [xMin, xMax, yMin, yMax] for fast PNG rendering.
+##
+## @param fig Figure instance.
+## @return 4-element float list [xMin, xMax, yMin, yMax].
+func pngComputeBounds(fig: Figure) -> List<float> {
+    xMin = 0.0; xMax = 1.0; yMin = 0.0; yMax = 1.0
+    hasX = false; hasY = false
+    firstKind = fig.series[0].kind
+    for si in range(len(fig.series)) {
+        s = fig.series[si]
+        for i in range(len(s.xs)) {
+            xv = s.xs[i]
+            if !isFiniteFloat(xv) { continue }
+            if !hasX { xMin = xv; xMax = xv; hasX = true }
+            if xv < xMin { xMin = xv }
+            if xv > xMax { xMax = xv }
+        }
+        if s.kind == KIND_DIFF {
+            for i in range(len(s.extraA)) {
+                dv = s.extraA[i]
+                if !isFiniteFloat(dv) { continue }
+                if !hasY { yMin = dv; yMax = dv; hasY = true }
+                if dv < yMin { yMin = dv }
+                if dv > yMax { yMax = dv }
+            }
+        } else {
+            for i in range(len(s.ys)) {
+                yv = s.ys[i]
+                if !isFiniteFloat(yv) { continue }
+                if !hasY { yMin = yv; yMax = yv; hasY = true }
+                if yv < yMin { yMin = yv }
+                if yv > yMax { yMax = yv }
+            }
+        }
+    }
+    if firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_HIST || firstKind == KIND_HBAR || firstKind == KIND_AREA {
+        if yMin > 0.0 { yMin = 0.0 }
+    }
+    if firstKind == KIND_DIFF {
+        if yMin > 0.0 { yMin = 0.0 }
+        if yMax < 0.0 { yMax = 0.0 }
+    }
+    if fig.hasXDomain { xMin = fig.xDomainMin; xMax = fig.xDomainMax }
+    if fig.hasYDomain { yMin = fig.yDomainMin; yMax = fig.yDomainMax }
+    if xMax - xMin < 1e-12 { xMax = xMin + 1.0 }
+    if yMax - yMin < 1e-12 { yMax = yMin + 1.0 }
+    return [xMin, xMax, yMin, yMax]
+}
+
+## Rasterize a Figure at an integer pixel scale factor (1 = @1x, 2 = @2x, 3 = @3x) into a lossless RFC 2083 PNG.
 ##
 ## @param fig Configured Figure instance.
-## @return Valid PNG image bytes.
-func renderPng(fig: Figure) -> Bytes {
+## @param scale Integer DPI scale multiplier clamped to [1, 4].
+## @return Valid PNG image bytes with scaled dimensions (width*scale x height*scale).
+func renderPngDpi(fig: Figure, scale: int) -> Bytes {
+    sc = max(1, min(4, scale))
     th = fig.theme
-    canvas = IndexedCanvas(fig.width, fig.height, hexToRgba(th.bg))
+    w = fig.width * sc
+    h = fig.height * sc
+    canvas = IndexedCanvas(w, h, hexToRgba(th.bg))
     cPanel = canvas.addColor(hexToRgba(th.panelBg))
     cBorder = canvas.addColor(hexToRgba(th.border))
     cGrid = canvas.addColor(hexToRgba(th.grid))
     cAxis = canvas.addColor(hexToRgba(th.axis))
 
-    ml = 56
-    mr = 24
-    mt = 40
-    mb = 40
-    pw = fig.width - ml - mr
-    ph = fig.height - mt - mb
-    if pw < 16 { pw = 16 }
-    if ph < 16 { ph = 16 }
-
+    ml = 56 * sc; mr = 24 * sc; mt = 40 * sc; mb = 40 * sc
+    pw = max(16, w - ml - mr)
+    ph = max(16, h - mt - mb)
     canvas.fillRectIdx(ml, mt, pw, ph, cPanel)
     canvas.strokeRectIdx(ml, mt, pw, ph, cBorder)
+    if len(fig.series) == 0 { return pngEncodeIndexed(canvas) }
 
-    if len(fig.series) > 0 {
-        firstKind = fig.series[0].kind
-        isHBar = (firstKind == KIND_HBAR && fig.orientation != ORIENT_VERTICAL) || ((firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR) && fig.orientation == ORIENT_HORIZONTAL)
-        xMin = 0.0
-        xMax = 1.0
-        yMin = 0.0
-        yMax = 1.0
-        hasX = false
-        hasY = false
-        for si in range(len(fig.series)) {
-            s = fig.series[si]
-            nxs = len(s.xs)
-            if nxs > 0 {
-                if !hasX { xMin = s.xs[0]; xMax = s.xs[0]; hasX = true }
-                for i in range(nxs) {
-                    xv = s.xs[i]
-                    if xv < xMin { xMin = xv }
-                    if xv > xMax { xMax = xv }
-                }
-            }
-            if s.kind == KIND_DIFF {
-                for i in range(len(s.extraA)) {
-                    dv = s.extraA[i]
-                    if !hasY { yMin = dv; yMax = dv; hasY = true }
-                    if dv < yMin { yMin = dv }
-                    if dv > yMax { yMax = dv }
-                }
-            } else {
-                nys = len(s.ys)
-                if nys > 0 {
-                    if !hasY { yMin = s.ys[0]; yMax = s.ys[0]; hasY = true }
-                    for i in range(nys) {
-                        yv = s.ys[i]
-                        if yv < yMin { yMin = yv }
-                        if yv > yMax { yMax = yv }
-                    }
-                }
-            }
+    firstKind = fig.series[0].kind
+    isHBar = (firstKind == KIND_HBAR && fig.orientation != ORIENT_VERTICAL) || ((firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR) && fig.orientation == ORIENT_HORIZONTAL)
+    b = pngComputeBounds(fig)
+    xMin = b[0]; xMax = b[1]; yMin = b[2]; yMax = b[3]
+    if fig.showGrid {
+        for g in range(1, 4) {
+            gy = mt + (ph * g) / 4
+            canvas.fillRectIdx(ml + sc, gy, pw - 2 * sc, sc, cGrid)
+            canvas.fillRectIdx(ml - 4 * sc, gy, 4 * sc, sc, cAxis)
+            gx = ml + (pw * g) / 4
+            canvas.fillRectIdx(gx, mt + sc, sc, ph - 2 * sc, cGrid)
+            canvas.fillRectIdx(gx, mt + ph, sc, 4 * sc, cAxis)
         }
-        if firstKind == KIND_BAR || firstKind == KIND_STACKED_BAR || firstKind == KIND_HIST || firstKind == KIND_HBAR || firstKind == KIND_AREA {
-            if yMin > 0.0 { yMin = 0.0 }
-        }
-        if firstKind == KIND_DIFF {
-            if yMin > 0.0 { yMin = 0.0 }
-            if yMax < 0.0 { yMax = 0.0 }
-        }
-        if fig.hasXDomain {
-            xMin = fig.xDomainMin
-            xMax = fig.xDomainMax
-        }
-        if fig.hasYDomain {
-            yMin = fig.yDomainMin
-            yMax = fig.yDomainMax
-        }
-        if xMax - xMin < 1e-12 { xMax = xMin + 1.0 }
-        if yMax - yMin < 1e-12 { yMax = yMin + 1.0 }
+    }
+    canvas.fillRectIdx(ml, mt, sc, ph + sc, cAxis)
+    canvas.fillRectIdx(ml, mt + ph, pw + sc, sc, cAxis)
 
-        # Hairline horizontal & vertical gridlines + outward ticks
-        if fig.showGrid {
-            for g in range(1, 4) {
-                gy = mt + (ph * g) / 4
-                canvas.fillRectIdx(ml + 1, gy, pw - 2, 1, cGrid)
-                canvas.fillRectIdx(ml - 4, gy, 4, 1, cAxis)
-                gx = ml + (pw * g) / 4
-                canvas.fillRectIdx(gx, mt + 1, 1, ph - 2, cGrid)
-                canvas.fillRectIdx(gx, mt + ph, 1, 4, cAxis)
-            }
-        }
-        # Crisp left Y and bottom X axis spines
-        canvas.fillRectIdx(ml, mt, 1, ph + 1, cAxis)
-        canvas.fillRectIdx(ml, mt + ph, pw + 1, 1, cAxis)
-
-        invX = float(pw) / (xMax - xMin)
-        invY = float(ph) / (yMax - yMin)
-        xOffBase = float(ml) - xMin * invX
-        yOffBase = float(mt + ph) + yMin * invY
-
-        for si in range(len(fig.series)) {
-            s = fig.series[si]
-            cIdx = canvas.addColor(hexToRgba(s.color))
-            n = len(s.ys)
-            if isHBar {
-                bh = max(3, (ph / max(1, n)) - 4)
-                for i in range(n) {
-                    by = mt + (i * ph) / max(1, n) + 2
-                    bw = int(((s.ys[i] - yMin) / (yMax - yMin)) * float(pw))
-                    if bw < 1 { bw = 1 }
-                    canvas.fillRectIdx(ml + 1, by, bw, bh, cIdx)
-                }
-            } else if s.kind == KIND_BAR || s.kind == KIND_STACKED_BAR || s.kind == KIND_HIST {
-                bw = max(2, (pw / max(1, n)) - 4)
-                for i in range(n) {
-                    bx = ml + (i * pw) / max(1, n) + 2
-                    by = int(yOffBase - s.ys[i] * invY)
-                    canvas.fillRectIdx(bx, by, bw, mt + ph - by, cIdx)
-                }
-            } else if s.kind == KIND_DIFF {
-                cPos = canvas.addColor(hexToRgba(th.positive))
-                cNeg = canvas.addColor(hexToRgba(th.negative))
-                nd = len(s.extraA)
-                zeroY = int(yOffBase)
-                canvas.fillRectIdx(ml, zeroY, pw, 1, cAxis)
-                bw = max(4, (pw / max(1, nd)) - 10)
-                for i in range(nd) {
-                    dv = s.extraA[i]
-                    bx = ml + (i * pw) / max(1, nd) + 5
-                    py = int(yOffBase - dv * invY)
-                    if dv >= 0.0 {
-                        canvas.fillRectIdx(bx, py, bw, max(1, zeroY - py), cPos)
-                    } else {
-                        canvas.fillRectIdx(bx, zeroY, bw, max(1, py - zeroY), cNeg)
-                    }
-                }
-            } else if s.kind == KIND_RANGE {
-                rMin = xMin
-                rMax = yMax
-                if yMin < rMin { rMin = yMin }
-                if xMax > rMax { rMax = xMax }
-                if rMax - rMin < 1e-12 { rMax = rMin + 1.0 }
-                rInv = float(pw) / (rMax - rMin)
-                sp7 = bytes.alloc(7)
-                for k in range(7) { sp7.set(k, cIdx) }
-                nr = min(len(s.xs), len(s.ys))
-                for i in range(nr) {
-                    ry = mt + ((i * 2 + 1) * ph) / max(1, nr * 2)
-                    x0 = ml + int((s.xs[i] - rMin) * rInv)
-                    x1 = ml + int((s.ys[i] - rMin) * rInv)
-                    loX = min(x0, x1)
-                    hiX = max(x0, x1)
-                    canvas.fillRectIdx(loX, ry - 1, max(1, hiX - loX), 3, cIdx)
-                    canvas.stampCircle3Idx(loX, ry, cIdx, sp7)
-                    canvas.stampCircle3Idx(hiX, ry, cIdx, sp7)
-                }
-            } else if s.kind == KIND_SCATTER {
-                sp7 = bytes.alloc(7)
-                for k in range(7) { sp7.set(k, cIdx) }
-                hasXs = len(s.xs) >= n
-                if hasXs {
-                    for i in range(n) {
-                        px = int(xOffBase + s.xs[i] * invX)
-                        py = int(yOffBase - s.ys[i] * invY)
-                        canvas.stampCircle3Idx(px, py, cIdx, sp7)
-                    }
-                } else {
-                    for i in range(n) {
-                        px = int(xOffBase + float(i) * invX)
-                        py = int(yOffBase - s.ys[i] * invY)
-                        canvas.stampCircle3Idx(px, py, cIdx, sp7)
-                    }
-                }
-            } else if s.kind == KIND_BUBBLE {
-                sMax = 1.0
-                for i in range(len(s.extraA)) { if s.extraA[i] > sMax { sMax = s.extraA[i] } }
-                for i in range(n) {
-                    xv = float(i)
-                    if i < len(s.xs) { xv = s.xs[i] }
-                    sv = 1.0
-                    if i < len(s.extraA) { sv = max(0.05, s.extraA[i]) }
-                    rad = 3 + int(math.sqrt(sv / sMax) * 12.0)
-                    px = int(xOffBase + xv * invX)
-                    py = int(yOffBase - s.ys[i] * invY)
-                    canvas.fillCircleIdx(px, py, rad, cIdx)
-                }
-            } else {
-                prevX = 0
-                prevY = 0
-                hasXs = len(s.xs) >= n
-                for i in range(n) {
-                    xv = float(i)
-                    if hasXs { xv = s.xs[i] }
-                    else if i < len(s.xs) { xv = s.xs[i] }
-                    px = int(xOffBase + xv * invX)
-                    py = int(yOffBase - s.ys[i] * invY)
-                    if i == 0 {
-                        canvas.drawLineIdx(px, py, px, py, 2, cIdx)
-                    } else if px != prevX || py != prevY {
-                        canvas.drawLineIdx(prevX, prevY, px, py, 2, cIdx)
-                    }
-                    prevX = px
-                    prevY = py
-                }
-            }
-        }
+    invX = float(pw) / (xMax - xMin)
+    invY = float(ph) / (yMax - yMin)
+    xOffBase = float(ml) - xMin * invX
+    yOffBase = float(mt + ph) + yMin * invY
+    for si in range(len(fig.series)) {
+        pngDrawSeries(fig, si, canvas, isHBar, sc, ml, mt, pw, ph, xMin, xMax, yMin, yMax, invX, invY, xOffBase, yOffBase, cAxis)
     }
     return pngEncodeIndexed(canvas)
 }
 
-## Save a Figure as a vector SVG file.
+## Draw a single PlotSeries onto an IndexedCanvas at integer DPI scale sc.
 ##
-## @param path Output .svg path.
-## @param fig Figure to export.
-func saveSvg(path: str, fig: Figure) {
-    _ = file.writeAll(path, renderSvg(fig))
+## @param fig Parent Figure.
+## @param si Series index.
+## @param canvas Target IndexedCanvas.
+## @param isHBar True for horizontal bars.
+## @param sc DPI scale multiplier.
+## @param ml Left margin pixels.
+## @param mt Top margin pixels.
+## @param pw Plot width pixels.
+## @param ph Plot height pixels.
+## @param xMin Lower X domain bound.
+## @param xMax Upper X domain bound.
+## @param yMin Lower Y domain bound.
+## @param yMax Upper Y domain bound.
+## @param invX X scale factor.
+## @param invY Y scale factor.
+## @param xOffBase Precomputed X offset.
+## @param yOffBase Precomputed Y offset.
+## @param cAxis Axis color palette index.
+func pngDrawSeries(fig: Figure, si: int, canvas: IndexedCanvas, isHBar: bool, sc: int, ml: int, mt: int, pw: int, ph: int, xMin: float, xMax: float, yMin: float, yMax: float, invX: float, invY: float, xOffBase: float, yOffBase: float, cAxis: int) {
+    s = fig.series[si]
+    th = fig.theme
+    cIdx = canvas.addColor(hexToRgba(s.color))
+    n = len(s.ys)
+    if isHBar {
+        bh = max(3 * sc, (ph / max(1, n)) - 4 * sc)
+        for i in range(n) {
+            if !isFiniteFloat(s.ys[i]) { continue }
+            by = mt + (i * ph) / max(1, n) + 2 * sc
+            bw = max(sc, int(((s.ys[i] - yMin) / (yMax - yMin)) * float(pw)))
+            canvas.fillRectIdx(ml + sc, by, bw, bh, cIdx)
+        }
+        return
+    }
+    if s.kind == KIND_BAR || s.kind == KIND_STACKED_BAR || s.kind == KIND_HIST {
+        bw = max(2 * sc, (pw / max(1, n)) - 4 * sc)
+        for i in range(n) {
+            if !isFiniteFloat(s.ys[i]) { continue }
+            bx = ml + (i * pw) / max(1, n) + 2 * sc
+            by = int(yOffBase - s.ys[i] * invY)
+            canvas.fillRectIdx(bx, by, bw, max(sc, mt + ph - by), cIdx)
+        }
+        return
+    }
+    if s.kind == KIND_DIFF {
+        cPos = canvas.addColor(hexToRgba(th.positive))
+        cNeg = canvas.addColor(hexToRgba(th.negative))
+        nd = len(s.extraA)
+        zeroY = int(yOffBase)
+        canvas.fillRectIdx(ml, zeroY, pw, sc, cAxis)
+        bw = max(4 * sc, (pw / max(1, nd)) - 10 * sc)
+        for i in range(nd) {
+            dv = s.extraA[i]
+            bx = ml + (i * pw) / max(1, nd) + 5 * sc
+            py = int(yOffBase - dv * invY)
+            if dv >= 0.0 { canvas.fillRectIdx(bx, py, bw, max(sc, zeroY - py), cPos) }
+            else { canvas.fillRectIdx(bx, zeroY, bw, max(sc, py - zeroY), cNeg) }
+        }
+        return
+    }
+    if s.kind == KIND_RANGE {
+        rMin = min(xMin, yMin); rMax = max(xMax, yMax)
+        if rMax - rMin < 1e-12 { rMax = rMin + 1.0 }
+        rInv = float(pw) / (rMax - rMin)
+        sp7 = bytes.alloc(7)
+        for k in range(7) { sp7.set(k, cIdx) }
+        nr = min(len(s.xs), len(s.ys))
+        for i in range(nr) {
+            ry = mt + ((i * 2 + 1) * ph) / max(1, nr * 2)
+            x0 = ml + int((s.xs[i] - rMin) * rInv)
+            x1 = ml + int((s.ys[i] - rMin) * rInv)
+            canvas.fillRectIdx(min(x0, x1), ry - sc, max(sc, abs(x1 - x0)), 3 * sc, cIdx)
+            if sc == 1 {
+                canvas.stampCircle3Idx(x0, ry, cIdx, sp7)
+                canvas.stampCircle3Idx(x1, ry, cIdx, sp7)
+            } else {
+                canvas.fillCircleIdx(x0, ry, 3 * sc, cIdx)
+                canvas.fillCircleIdx(x1, ry, 3 * sc, cIdx)
+            }
+        }
+        return
+    }
+    if s.kind == KIND_SCATTER {
+        sp7 = bytes.alloc(7)
+        for k in range(7) { sp7.set(k, cIdx) }
+        hasXs = len(s.xs) >= n
+        for i in range(n) {
+            if !isFiniteFloat(s.ys[i]) { continue }
+            xv = float(i)
+            if hasXs { xv = s.xs[i] }
+            if !isFiniteFloat(xv) { continue }
+            px = int(xOffBase + xv * invX)
+            py = int(yOffBase - s.ys[i] * invY)
+            if sc == 1 { canvas.stampCircle3Idx(px, py, cIdx, sp7) }
+            else { canvas.fillCircleIdx(px, py, 3 * sc, cIdx) }
+        }
+        return
+    }
+    if s.kind == KIND_BUBBLE {
+        sMax = 1.0
+        for i in range(len(s.extraA)) { if s.extraA[i] > sMax { sMax = s.extraA[i] } }
+        for i in range(n) {
+            if !isFiniteFloat(s.ys[i]) { continue }
+            xv = float(i)
+            if i < len(s.xs) { xv = s.xs[i] }
+            sv = 1.0
+            if i < len(s.extraA) { sv = max(0.05, s.extraA[i]) }
+            rad = (3 + int(math.sqrt(sv / sMax) * 12.0)) * sc
+            canvas.fillCircleIdx(int(xOffBase + xv * invX), int(yOffBase - s.ys[i] * invY), rad, cIdx)
+        }
+        return
+    }
+    prevValid = false; prevX = 0; prevY = 0
+    hasXs = len(s.xs) >= n
+    for i in range(n) {
+        xv = float(i)
+        if hasXs { xv = s.xs[i] }
+        else if i < len(s.xs) { xv = s.xs[i] }
+        if !isFiniteFloat(xv) || !isFiniteFloat(s.ys[i]) { prevValid = false; continue }
+        px = int(xOffBase + xv * invX)
+        py = int(yOffBase - s.ys[i] * invY)
+        if !prevValid {
+            canvas.drawLineIdx(px, py, px, py, 2 * sc, cIdx)
+            prevValid = true
+        } else if px != prevX || py != prevY {
+            canvas.drawLineIdx(prevX, prevY, px, py, 2 * sc, cIdx)
+        }
+        prevX = px; prevY = py
+    }
 }
 
-## Save a Figure as a raster PNG file using the built-in pure-up PNG encoder.
+## Rasterize a Figure at 1x resolution onto a lossless palette-indexed framebuffer and encode as RFC 2083 PNG.
 ##
-## @param path Output .png path.
+## @param fig Configured Figure instance.
+## @return Valid PNG image bytes.
+func renderPng(fig: Figure) -> Bytes {
+    return renderPngDpi(fig, 1)
+}
+
+## Save a Figure as a vector SVG file.
+##
+## @param outPath Output .svg path.
 ## @param fig Figure to export.
-func savePng(path: str, fig: Figure) {
-    _ = file.writeBytes(path, renderPng(fig))
+func saveSvg(outPath: str, fig: Figure) {
+    _ = file.writeAll(outPath, renderSvg(fig))
+}
+
+## Save a Figure as a raster PNG file at @1x resolution.
+##
+## @param outPath Output .png path.
+## @param fig Figure to export.
+func savePng(outPath: str, fig: Figure) {
+    _ = file.writeBytes(outPath, renderPng(fig))
+}
+
+## Save a Figure as a high-DPI (@2x / @3x) raster PNG file.
+##
+## @param outPath Output .png path.
+## @param fig Figure to export.
+## @param scale Integer DPI scale multiplier (2 for @2x, 3 for @3x).
+func savePngDpi(outPath: str, fig: Figure, scale: int) {
+    _ = file.writeBytes(outPath, renderPngDpi(fig, scale))
 }
 
 ## Escape a string for JSON embedding.
@@ -245,7 +287,7 @@ func plotJsonEscape(s: str) -> str {
     return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
 }
 
-## Serialize Figure series metadata and coordinates as compact JSON for interactive viewers.
+## Serialize Figure series metadata and finite coordinates as compact JSON for interactive HTML viewers.
 ##
 ## @param fig Figure instance.
 ## @return JSON array string of series objects.
@@ -258,12 +300,14 @@ func plotSeriesDataJson(fig: Figure) -> str {
         sb.append("{\"label\":\"" + plotJsonEscape(s.label) + "\",\"kind\":" + str(s.kind) + ",\"color\":\"" + plotJsonEscape(s.color) + "\",\"xs\":[")
         for i in range(len(s.xs)) {
             if i > 0 { sb.append(",") }
-            sb.append(formatFloat(s.xs[i], 4))
+            if isFiniteFloat(s.xs[i]) { sb.append(formatFloat(s.xs[i], 4)) }
+            else { sb.append("null") }
         }
         sb.append("],\"ys\":[")
         for i in range(len(s.ys)) {
             if i > 0 { sb.append(",") }
-            sb.append(formatFloat(s.ys[i], 4))
+            if isFiniteFloat(s.ys[i]) { sb.append(formatFloat(s.ys[i], 4)) }
+            else { sb.append("null") }
         }
         sb.append("]}")
     }
@@ -271,9 +315,165 @@ func plotSeriesDataJson(fig: Figure) -> str {
     return sb.str()
 }
 
-## Render a self-contained, drop-in interactive HTML embed widget for web pages, docs, and upnote notebooks.
+## Build the toolbar export and zoom/pan controller JS block for interactive HTML embeds.
 ##
-## Supports vector viewBox zoom and drag pan, mark hover inspection across all 25 chart types, crosshair readout, legend series toggling, animation replay, and SVG/PNG download.
+## @param fig Figure instance.
+## @param dataJson Pre-serialized JSON series data.
+## @return JavaScript fragment string.
+func buildEmbedControlsJs(fig: Figure, dataJson: str) -> str {
+    return """<script>
+(function(){
+  var scripts = document.getElementsByTagName('script');
+  var root = scripts[scripts.length - 1].previousElementSibling;
+  if (!root) return;
+  var data = """ + dataJson + """;
+  var stage = root.querySelector('.up-stage');
+  var tip = root.querySelector('.up-tip');
+  var live = root.querySelector('.up-live');
+  var svg = stage.querySelector('svg');
+  if (!svg) return;
+  svg.style.width = '100%'; svg.style.height = 'auto'; svg.style.display = 'block';
+  var baseW = """ + str(fig.width) + """, baseH = """ + str(fig.height) + """;
+  var vb = { x: 0, y: 0, w: baseW, h: baseH };
+  var kbIdx = -1;
+  function applyVb(){ svg.setAttribute('viewBox', vb.x.toFixed(1) + ' ' + vb.y.toFixed(1) + ' ' + vb.w.toFixed(1) + ' ' + vb.h.toFixed(1)); }
+  function zoomAt(f, cxRatio, cyRatio){
+    var nw = Math.max(baseW * 0.2, Math.min(baseW * 1.5, vb.w * f));
+    var nh = Math.max(baseH * 0.2, Math.min(baseH * 1.5, vb.h * f));
+    vb.x += (vb.w - nw) * cxRatio; vb.y += (vb.h - nh) * cyRatio;
+    vb.w = nw; vb.h = nh; applyVb();
+  }
+  root.querySelector('[data-act="zin"]').onclick = function(){ zoomAt(0.82, 0.5, 0.5); };
+  root.querySelector('[data-act="zout"]').onclick = function(){ zoomAt(1.22, 0.5, 0.5); };
+  root.querySelector('[data-act="reset"]').onclick = function(){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); };
+  root.querySelector('[data-act="replay"]').onclick = function(){ var c = svg.cloneNode(true); svg.parentNode.replaceChild(c, svg); svg = c; bindSvg(); };
+  root.querySelector('[data-act="svg"]').onclick = function(){
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg.outerHTML], {type:'image/svg+xml'})); a.download = 'up_plot.svg'; a.click();
+  };
+  root.querySelector('[data-act="png"]').onclick = function(){
+    var img = new Image(), url = URL.createObjectURL(new Blob([svg.outerHTML], {type:'image/svg+xml;charset=utf-8'}));
+    img.onload = function(){
+      var c = document.createElement('canvas'); c.width = baseW * 2; c.height = baseH * 2;
+      var ctx = c.getContext('2d'); ctx.scale(2, 2); ctx.drawImage(img, 0, 0, baseW, baseH);
+      URL.revokeObjectURL(url); var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'up_plot.png'; a.click();
+    }; img.src = url;
+  };
+  root.querySelector('[data-act="csv"]').onclick = function(){
+    var rows = ['series,index,x,y'];
+    for (var si = 0; si < data.length; si++){
+      var s = data[si], lbl = (s.label || 'series_' + si).replace(/"/g, '""');
+      for (var i = 0; i < s.ys.length; i++){ rows.push('"' + lbl + '",' + i + ',' + (i < s.xs.length ? s.xs[i] : i) + ',' + s.ys[i]); }
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.join('\\n') + '\\n'], {type:'text/csv;charset=utf-8'})); a.download = 'up_plot_data.csv'; a.click();
+  };
+"""
+}
+
+## Build the crosshair snap, legend toggle, and keyboard navigation JS block for interactive HTML embeds.
+##
+## @param fig Figure instance.
+## @return JavaScript closing fragment string.
+func buildEmbedInteractJs(fig: Figure) -> str {
+    th = fig.theme
+    return """  var dragging = false, sx = 0, sy = 0, crosshair = null, snapDot = null;
+  function showSnap(idx){
+    var plotBox = svg.querySelector('.up-plot-area');
+    if (!plotBox || !data.length || !data[0].ys.length) return;
+    var s0 = data[0], n = s0.ys.length;
+    idx = Math.max(0, Math.min(n - 1, idx)); kbIdx = idx;
+    var ml = Number(plotBox.getAttribute('data-ml')), mt = Number(plotBox.getAttribute('data-mt')), pw = Number(plotBox.getAttribute('data-pw')), ph = Number(plotBox.getAttribute('data-ph'));
+    var frac = n > 1 ? idx / (n - 1) : 0.5, svgX = ml + frac * pw;
+    if (crosshair){ crosshair.setAttribute('x1', svgX.toFixed(1)); crosshair.setAttribute('x2', svgX.toFixed(1)); crosshair.style.display = ''; }
+    if (snapDot){ snapDot.setAttribute('cx', svgX.toFixed(1)); snapDot.setAttribute('cy', (mt + ph * 0.5).toFixed(1)); snapDot.style.display = ''; }
+    var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
+    var msg = 'Point ' + (idx + 1) + '/' + n + ' · x=' + xv + ' | ' + data.map(function(s){ return (s.label || 'series') + ': ' + (idx < s.ys.length ? s.ys[idx] : ''); }).join(', ');
+    tip.textContent = msg; tip.style.display = 'block'; tip.style.left = '12px'; tip.style.top = '12px';
+    if (live) live.textContent = msg;
+  }
+  stage.ondblclick = function(){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); };
+  stage.onkeydown = function(ev){
+    if (ev.key === '+' || ev.key === '='){ ev.preventDefault(); zoomAt(0.82, 0.5, 0.5); }
+    else if (ev.key === '-' || ev.key === '_'){ ev.preventDefault(); zoomAt(1.22, 0.5, 0.5); }
+    else if (ev.key === '0' || ev.key === 'Escape'){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); if (crosshair) crosshair.style.display = 'none'; tip.style.display = 'none'; }
+    else if (ev.key === 'ArrowRight'){ ev.preventDefault(); showSnap(kbIdx < 0 ? 0 : kbIdx + 1); }
+    else if (ev.key === 'ArrowLeft'){ ev.preventDefault(); showSnap(kbIdx <= 0 ? 0 : kbIdx - 1); }
+    else if (ev.key === 'Home'){ ev.preventDefault(); showSnap(0); }
+    else if (ev.key === 'End' && data.length){ ev.preventDefault(); showSnap(data[0].ys.length - 1); }
+  };
+  stage.onmousedown = function(ev){ dragging = true; sx = ev.clientX; sy = ev.clientY; stage.style.cursor = 'grabbing'; };
+  window.addEventListener('mouseup', function(){ dragging = false; stage.style.cursor = 'grab'; });
+  stage.onwheel = function(ev){
+    ev.preventDefault(); var r = stage.getBoundingClientRect();
+    zoomAt(ev.deltaY > 0 ? 1.12 : 0.88, (ev.clientX - r.left) / Math.max(1, r.width), (ev.clientY - r.top) / Math.max(1, r.height));
+  };
+  function placeTip(ev, text){
+    var r = stage.getBoundingClientRect(); tip.textContent = text; tip.style.display = 'block';
+    tip.style.left = Math.min(r.width - tip.offsetWidth - 10, Math.max(8, ev.clientX - r.left + 14)) + 'px';
+    tip.style.top = Math.max(8, ev.clientY - r.top - 34) + 'px';
+    if (live) live.textContent = text;
+  }
+  function bindSvg(){
+    var hidden = {}, legs = svg.querySelectorAll('.up-legend-item');
+    for (var i = 0; i < legs.length; i++){
+      (function(el){
+        el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
+        var toggle = function(){
+          var idx = el.getAttribute('data-series-idx'); hidden[idx] = !hidden[idx]; el.style.opacity = hidden[idx] ? '0.35' : '1';
+          var grp = svg.querySelector('[data-series-group="' + idx + '"]'); if (grp) grp.style.display = hidden[idx] ? 'none' : '';
+        };
+        el.onclick = toggle; el.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); } };
+      })(legs[i]);
+    }
+    var plotBox = svg.querySelector('.up-plot-area');
+    if (plotBox){
+      crosshair = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      crosshair.setAttribute('y1', plotBox.getAttribute('data-mt'));
+      crosshair.setAttribute('y2', String(Number(plotBox.getAttribute('data-mt')) + Number(plotBox.getAttribute('data-ph'))));
+      crosshair.setAttribute('stroke', '""" + th.axis + """'); crosshair.setAttribute('stroke-width', '1'); crosshair.setAttribute('stroke-dasharray', '3 3');
+      crosshair.style.display = 'none'; crosshair.style.pointerEvents = 'none'; svg.appendChild(crosshair);
+      snapDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      snapDot.setAttribute('r', '4'); snapDot.setAttribute('fill', '""" + th.fg + """'); snapDot.setAttribute('stroke', '""" + th.bg + """'); snapDot.setAttribute('stroke-width', '1.5');
+      snapDot.style.display = 'none'; snapDot.style.pointerEvents = 'none'; svg.appendChild(snapDot);
+    }
+  }
+  bindSvg();
+  stage.onmousemove = function(ev){
+    var r = stage.getBoundingClientRect();
+    if (dragging){ vb.x -= (ev.clientX - sx) * (vb.w / Math.max(1, r.width)); vb.y -= (ev.clientY - sy) * (vb.h / Math.max(1, r.height)); sx = ev.clientX; sy = ev.clientY; applyVb(); return; }
+    var target = ev.target && ev.target.closest ? ev.target.closest('.up-mark') : null;
+    if (target){
+      var sName = target.getAttribute('data-series') || '', lbl = target.getAttribute('data-label') || '', val = target.getAttribute('data-value') || '';
+      placeTip(ev, (sName ? sName + ', ' : '') + (lbl ? lbl + ': ' : '') + val); return;
+    }
+    var plotBox = svg.querySelector('.up-plot-area');
+    if (plotBox && data.length && data[0].ys.length){
+      var ml = Number(plotBox.getAttribute('data-ml')), pw = Number(plotBox.getAttribute('data-pw'));
+      var svgX = vb.x + ((ev.clientX - r.left) / Math.max(1, r.width)) * vb.w;
+      if (svgX >= ml && svgX <= ml + pw){
+        if (crosshair){ crosshair.setAttribute('x1', svgX.toFixed(1)); crosshair.setAttribute('x2', svgX.toFixed(1)); crosshair.style.display = ''; }
+        var s0 = data[0], idx = Math.min(s0.ys.length - 1, Math.max(0, Math.round(((svgX - ml) / Math.max(1, pw)) * (s0.ys.length - 1))));
+        var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
+        placeTip(ev, 'x=' + xv + ' | ' + data.map(function(s){ return (s.label || 'series') + ': ' + (idx < s.ys.length ? s.ys[idx] : ''); }).join(', ')); return;
+      }
+    }
+    if (crosshair) crosshair.style.display = 'none'; if (snapDot) snapDot.style.display = 'none'; tip.style.display = 'none';
+  };
+  stage.onmouseleave = function(){ if (crosshair) crosshair.style.display = 'none'; if (snapDot) snapDot.style.display = 'none'; tip.style.display = 'none'; };
+})();
+</script>
+"""
+}
+
+## Build the client-side interactive JavaScript controller (Zoom/Pan, Crosshair Snap, Legend Toggle, Keyboard Point Navigation, SVG/PNG/CSV Download).
+##
+## @param fig Figure instance.
+## @param dataJson Pre-serialized JSON series data.
+## @return Inline script tag string.
+func buildEmbedScript(fig: Figure, dataJson: str) -> str {
+    return buildEmbedControlsJs(fig, dataJson) + buildEmbedInteractJs(fig)
+}
+
+## Render a self-contained, drop-in interactive HTML embed widget with zoom/pan, crosshair snap, legend toggling, keyboard point navigation, and SVG/PNG/CSV export.
 ##
 ## @param fig Figure to embed.
 ## @return Embeddable HTML fragment string (zero external dependencies).
@@ -283,196 +483,37 @@ func renderEmbed(fig: Figure) -> str {
     dataJson = plotSeriesDataJson(fig)
     t = svgEscape(fig.title)
     if len(t) == 0 { t = "up.plot interactive view" }
-    return """<div class="up-plot-embed" style="width:min(940px,100%);display:flex;flex-direction:column;gap:10px;font-family:""" + th.fontFamily + """;color:""" + th.fg + """">
-  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-    <div style="font-family:""" + th.monoFamily + """;font-size:11px;color:""" + th.muted + """;letter-spacing:.02em">up.plot &middot; """ + t + """</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button type="button" data-act="zin" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">+</button>
-      <button type="button" data-act="zout" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">-</button>
-      <button type="button" data-act="reset" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Reset</button>
-      <button type="button" data-act="replay" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Replay</button>
-      <button type="button" data-act="svg" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">Download SVG</button>
-      <button type="button" data-act="png" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">PNG</button>
-      <button type="button" data-act="csv" style="background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:5px 10px;font-family:""" + th.monoFamily + """;font-size:11px;cursor:pointer">CSV</button>
-    </div>
-  </div>
-  <div class="up-stage" tabindex="0" style="position:relative;overflow:hidden;border-radius:12px;cursor:grab;user-select:none;outline:none">
-    """ + svgMarkup + """
-    <div class="up-tip" style="position:absolute;pointer-events:none;background:""" + th.panelBg + """;color:""" + th.fg + """;border:1px solid """ + th.border + """;border-radius:8px;padding:7px 10px;font-family:""" + th.monoFamily + """;font-size:11px;line-height:1.45;display:none;white-space:nowrap;z-index:10"></div>
-  </div>
-</div>
-<script>
-(function(){
-  var scripts = document.getElementsByTagName('script');
-  var root = scripts[scripts.length - 1].previousElementSibling;
-  if (!root) return;
-  var data = """ + dataJson + """;
-  var stage = root.querySelector('.up-stage');
-  var tip = root.querySelector('.up-tip');
-  var svg = stage.querySelector('svg');
-  if (!svg) return;
-  svg.style.width = '100%';
-  svg.style.height = 'auto';
-  svg.style.display = 'block';
-  var baseW = """ + str(fig.width) + """;
-  var baseH = """ + str(fig.height) + """;
-  var vb = { x: 0, y: 0, w: baseW, h: baseH };
-  function applyVb(){ svg.setAttribute('viewBox', vb.x.toFixed(1) + ' ' + vb.y.toFixed(1) + ' ' + vb.w.toFixed(1) + ' ' + vb.h.toFixed(1)); }
-  function zoomBy(f){
-    var nw = Math.max(baseW * 0.25, Math.min(baseW * 1.4, vb.w * f));
-    var nh = Math.max(baseH * 0.25, Math.min(baseH * 1.4, vb.h * f));
-    vb.x += (vb.w - nw) * 0.5;
-    vb.y += (vb.h - nh) * 0.5;
-    vb.w = nw; vb.h = nh;
-    applyVb();
-  }
-  root.querySelector('[data-act="zin"]').onclick = function(){ zoomBy(0.82); };
-  root.querySelector('[data-act="zout"]').onclick = function(){ zoomBy(1.22); };
-  root.querySelector('[data-act="reset"]').onclick = function(){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); };
-  root.querySelector('[data-act="replay"]').onclick = function(){
-    var clone = svg.cloneNode(true);
-    svg.parentNode.replaceChild(clone, svg);
-    svg = clone;
-    bindSvg();
-  };
-  root.querySelector('[data-act="svg"]').onclick = function(){
-    var blob = new Blob([svg.outerHTML], {type:'image/svg+xml'});
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'up_plot.svg';
-    a.click();
-  };
-  root.querySelector('[data-act="png"]').onclick = function(){
-    var img = new Image();
-    var blob = new Blob([svg.outerHTML], {type:'image/svg+xml;charset=utf-8'});
-    var url = URL.createObjectURL(blob);
-    img.onload = function(){
-      var c = document.createElement('canvas');
-      c.width = baseW * 2; c.height = baseH * 2;
-      var ctx = c.getContext('2d');
-      ctx.scale(2, 2);
-      ctx.drawImage(img, 0, 0, baseW, baseH);
-      URL.revokeObjectURL(url);
-      var a = document.createElement('a');
-      a.href = c.toDataURL('image/png');
-      a.download = 'up_plot.png';
-      a.click();
-    };
-    img.src = url;
-  };
-  root.querySelector('[data-act="csv"]').onclick = function(){
-    var rows = ['series,index,x,y'];
-    for (var si = 0; si < data.length; si++){
-      var s = data[si];
-      var lbl = (s.label || 'series_' + si).replace(/"/g, '""');
-      for (var i = 0; i < s.ys.length; i++){
-        var xv = i < s.xs.length ? s.xs[i] : i;
-        rows.push('"' + lbl + '",' + i + ',' + xv + ',' + s.ys[i]);
-      }
-    }
-    var blob = new Blob([rows.join('\n') + '\n'], {type:'text/csv;charset=utf-8'});
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'up_plot_data.csv';
-    a.click();
-  };
-  var dragging = false, sx = 0, sy = 0;
-  stage.ondblclick = function(){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); };
-  stage.onkeydown = function(ev){
-    if (ev.key === '+' || ev.key === '='){ ev.preventDefault(); zoomBy(0.82); }
-    else if (ev.key === '-' || ev.key === '_'){ ev.preventDefault(); zoomBy(1.22); }
-    else if (ev.key === '0' || ev.key === 'Escape'){ vb = { x: 0, y: 0, w: baseW, h: baseH }; applyVb(); }
-  };
-  stage.onmousedown = function(ev){ dragging = true; sx = ev.clientX; sy = ev.clientY; stage.style.cursor = 'grabbing'; };
-  window.addEventListener('mouseup', function(){ dragging = false; stage.style.cursor = 'grab'; });
-  stage.onwheel = function(ev){ ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.1 : 0.9); };
-  var crosshair = null;
-  function placeTip(ev, text){
-    var r = stage.getBoundingClientRect();
-    tip.textContent = text;
-    tip.style.display = 'block';
-    tip.style.left = Math.min(r.width - tip.offsetWidth - 10, Math.max(8, ev.clientX - r.left + 14)) + 'px';
-    tip.style.top = Math.max(8, ev.clientY - r.top - 34) + 'px';
-  }
-  function bindSvg(){
-    var hidden = {};
-    var legs = svg.querySelectorAll('.up-legend-item');
-    for (var i = 0; i < legs.length; i++){
-      (function(el){
-        el.onclick = function(){
-          var idx = el.getAttribute('data-series-idx');
-          hidden[idx] = !hidden[idx];
-          el.style.opacity = hidden[idx] ? '0.35' : '1';
-          var grp = svg.querySelector('[data-series-group="' + idx + '"]');
-          if (grp) grp.style.display = hidden[idx] ? 'none' : '';
-        };
-      })(legs[i]);
-    }
-    var plotBox = svg.querySelector('.up-plot-area');
-    if (plotBox) {
-      crosshair = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      crosshair.setAttribute('y1', plotBox.getAttribute('data-mt'));
-      crosshair.setAttribute('y2', String(Number(plotBox.getAttribute('data-mt')) + Number(plotBox.getAttribute('data-ph'))));
-      crosshair.setAttribute('stroke', '""" + th.axis + """');
-      crosshair.setAttribute('stroke-width', '1');
-      crosshair.setAttribute('stroke-dasharray', '3 3');
-      crosshair.style.display = 'none';
-      crosshair.style.pointerEvents = 'none';
-      svg.appendChild(crosshair);
-    }
-  }
-  bindSvg();
-  stage.onmousemove = function(ev){
-    var r = stage.getBoundingClientRect();
-    if (dragging){
-      var dx = (ev.clientX - sx) * (vb.w / Math.max(1, r.width));
-      var dy = (ev.clientY - sy) * (vb.h / Math.max(1, r.height));
-      vb.x -= dx; vb.y -= dy; sx = ev.clientX; sy = ev.clientY;
-      applyVb();
-      return;
-    }
-    var target = ev.target && ev.target.closest ? ev.target.closest('.up-mark') : null;
-    if (target){
-      var sName = target.getAttribute('data-series') || '';
-      var lbl = target.getAttribute('data-label') || '';
-      var val = target.getAttribute('data-value') || '';
-      placeTip(ev, (sName ? sName + ', ' : '') + (lbl ? lbl + ': ' : '') + val);
-      return;
-    }
-    var plotBox = svg.querySelector('.up-plot-area');
-    if (plotBox && data.length && data[0].ys.length){
-      var ml = Number(plotBox.getAttribute('data-ml'));
-      var pw = Number(plotBox.getAttribute('data-pw'));
-      var svgX = vb.x + ((ev.clientX - r.left) / Math.max(1, r.width)) * vb.w;
-      if (svgX >= ml && svgX <= ml + pw){
-        if (crosshair){ crosshair.setAttribute('x1', svgX.toFixed(1)); crosshair.setAttribute('x2', svgX.toFixed(1)); crosshair.style.display = ''; }
-        var frac = (svgX - ml) / Math.max(1, pw);
-        var s0 = data[0];
-        var idx = Math.min(s0.ys.length - 1, Math.max(0, Math.round(frac * (s0.ys.length - 1))));
-        var xv = idx < s0.xs.length ? s0.xs[idx] : idx;
-        var parts = data.map(function(s){ return (s.label || 'series') + ': ' + (idx < s.ys.length ? s.ys[idx] : ''); });
-        placeTip(ev, 'x=' + xv + '  |  ' + parts.join(', '));
-        return;
-      }
-    }
-    if (crosshair) crosshair.style.display = 'none';
-    tip.style.display = 'none';
-  };
-  stage.onmouseleave = function(){ if (crosshair) crosshair.style.display = 'none'; tip.style.display = 'none'; };
-})();
-</script>
-"""
+    btnStyle = "background:" + th.panelBg + ";color:" + th.fg + ";border:1px solid " + th.border + ";border-radius:8px;padding:5px 10px;font-family:" + th.monoFamily + ";font-size:11px;cursor:pointer"
+    return "<div class=\"up-plot-embed\" style=\"width:min(940px,100%);display:flex;flex-direction:column;gap:10px;font-family:" + th.fontFamily + ";color:" + th.fg + "\">\n" +
+        "  <div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap\">\n" +
+        "    <div style=\"font-family:" + th.monoFamily + ";font-size:11px;color:" + th.muted + ";letter-spacing:.02em\">up.plot &middot; " + t + "</div>\n" +
+        "    <div style=\"display:flex;gap:6px;flex-wrap:wrap\">\n" +
+        "      <button type=\"button\" data-act=\"zin\" style=\"" + btnStyle + "\">+</button>\n" +
+        "      <button type=\"button\" data-act=\"zout\" style=\"" + btnStyle + "\">-</button>\n" +
+        "      <button type=\"button\" data-act=\"reset\" style=\"" + btnStyle + "\">Reset</button>\n" +
+        "      <button type=\"button\" data-act=\"replay\" style=\"" + btnStyle + "\">Replay</button>\n" +
+        "      <button type=\"button\" data-act=\"svg\" style=\"" + btnStyle + "\">Download SVG</button>\n" +
+        "      <button type=\"button\" data-act=\"png\" style=\"" + btnStyle + "\">PNG</button>\n" +
+        "      <button type=\"button\" data-act=\"csv\" style=\"" + btnStyle + "\">CSV</button>\n" +
+        "    </div>\n" +
+        "  </div>\n" +
+        "  <div class=\"up-stage\" tabindex=\"0\" aria-label=\"Interactive chart stage. Use arrow keys to inspect data points and +/- to zoom.\" style=\"position:relative;overflow:hidden;border-radius:12px;cursor:grab;user-select:none;outline:none\">\n" +
+        "    " + svgMarkup + "\n" +
+        "    <div class=\"up-tip\" style=\"position:absolute;pointer-events:none;background:" + th.panelBg + ";color:" + th.fg + ";border:1px solid " + th.border + ";border-radius:8px;padding:7px 10px;font-family:" + th.monoFamily + ";font-size:11px;line-height:1.45;display:none;white-space:nowrap;z-index:10\"></div>\n" +
+        "    <div class=\"up-live\" role=\"status\" aria-live=\"polite\" style=\"position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)\"></div>\n" +
+        "  </div>\n" +
+        "</div>\n" + buildEmbedScript(fig, dataJson)
 }
 
 ## Save a self-contained interactive HTML embed snippet for web pages or docs.
 ##
-## @param path Output .html path.
+## @param outPath Output .html path.
 ## @param fig Figure to export.
-func saveEmbed(path: str, fig: Figure) {
-    _ = file.writeAll(path, renderEmbed(fig))
+func saveEmbed(outPath: str, fig: Figure) {
+    _ = file.writeAll(outPath, renderEmbed(fig))
 }
 
-## Render a Figure as a standalone interactive HTML document with hover tooltips, crosshair, zoom/pan, legend toggle, animation replay, and SVG/PNG export.
+## Render a Figure as a standalone interactive HTML document.
 ##
 ## @param fig Figure to export.
 ## @return Standalone interactive HTML document string.
@@ -480,30 +521,15 @@ func renderHtml(fig: Figure) -> str {
     th = fig.theme
     t = svgEscape(fig.title)
     if len(t) == 0 { t = "up.plot figure" }
-    return """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>""" + t + """</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 28px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; }
-</style>
-</head>
-<body>
-""" + renderEmbed(fig) + """
-</body>
-</html>
-"""
+    return "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />\n<title>" + t + "</title>\n<style>* { box-sizing: border-box; } body { margin: 0; padding: 28px; background: " + th.bg + "; color: " + th.fg + "; font-family: " + th.fontFamily + "; display: grid; place-items: center; min-height: 100vh; }</style>\n</head>\n<body>\n" + renderEmbed(fig) + "</body>\n</html>\n"
 }
 
 ## Save a Figure as a standalone interactive HTML file.
 ##
-## @param path Output .html path.
+## @param outPath Output .html path.
 ## @param fig Figure to export.
-func saveHtml(path: str, fig: Figure) {
-    _ = file.writeAll(path, renderHtml(fig))
+func saveHtml(outPath: str, fig: Figure) {
+    _ = file.writeAll(outPath, renderHtml(fig))
 }
 
 ## Render a multi-panel Subplots grid as a standalone interactive HTML document.
@@ -515,38 +541,41 @@ func renderSubplotsHtml(sp: Subplots) -> str {
     svgMarkup = renderSubplotsSvg(sp)
     t = svgEscape(sp.title)
     if len(t) == 0 { t = "up.plot subplots" }
-    return """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>""" + t + """</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 28px; background: """ + th.bg + """; color: """ + th.fg + """; font-family: """ + th.fontFamily + """; display: grid; place-items: center; min-height: 100vh; }
-  .up-sub-wrap { width: min(1160px, 100%); }
-  .up-sub-wrap svg { width: 100%; height: auto; display: block; }
-</style>
-</head>
-<body>
-<div class="up-sub-wrap">""" + svgMarkup + """</div>
-</body>
-</html>
-"""
+    return "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />\n<title>" + t + "</title>\n<style>* { box-sizing: border-box; } body { margin: 0; padding: 28px; background: " + th.bg + "; color: " + th.fg + "; font-family: " + th.fontFamily + "; display: grid; place-items: center; min-height: 100vh; } .up-sub-wrap { width: min(1160px, 100%); } .up-sub-wrap svg { width: 100%; height: auto; display: block; }</style>\n</head>\n<body>\n<div class=\"up-sub-wrap\">" + svgMarkup + "</div>\n</body>\n</html>\n"
 }
 
 ## Save a multi-panel Subplots grid as a standalone interactive HTML file.
 ##
-## @param path Output .html path.
+## @param outPath Output .html path.
 ## @param sp Subplots container to export.
-func saveSubplotsHtml(path: str, sp: Subplots) {
-    _ = file.writeAll(path, renderSubplotsHtml(sp))
+func saveSubplotsHtml(outPath: str, sp: Subplots) {
+    _ = file.writeAll(outPath, renderSubplotsHtml(sp))
+}
+
+## Render a FacetGrid as a standalone HTML document.
+##
+## @param fg FacetGrid container to export.
+## @return Standalone HTML document string.
+func renderFacetHtml(fg: FacetGrid) -> str {
+    th = fg.theme
+    svgMarkup = renderFacetSvg(fg)
+    t = svgEscape(fg.title)
+    if len(t) == 0 { t = "up.plot facet grid" }
+    return "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\" />\n<title>" + t + "</title>\n<style>* { box-sizing: border-box; } body { margin: 0; padding: 28px; background: " + th.bg + "; color: " + th.fg + "; font-family: " + th.fontFamily + "; display: grid; place-items: center; min-height: 100vh; } .up-sub-wrap { width: min(1160px, 100%); } .up-sub-wrap svg { width: 100%; height: auto; display: block; }</style>\n</head>\n<body>\n<div class=\"up-sub-wrap\">" + svgMarkup + "</div>\n</body>\n</html>\n"
+}
+
+## Save a FacetGrid as a standalone HTML file.
+##
+## @param outPath Output .html path.
+## @param fg FacetGrid container to export.
+func saveFacetHtml(outPath: str, fg: FacetGrid) {
+    _ = file.writeAll(outPath, renderFacetHtml(fg))
 }
 
 ## Serialize a Figure into the rich MIME envelope consumed by upnote and upterm notebooks.
 ##
 ## @param fig Figure instance.
-## @return JSON string representing an application/vnd.up.plot+json payload with SVG, embedHtml, and interactive series data.
+## @return JSON string representing an application/vnd.up.plot+json payload.
 func toUpnotePlotJson(fig: Figure) -> str {
     svgMarkup = renderSvg(fig)
     embedMarkup = renderEmbed(fig)
@@ -554,47 +583,33 @@ func toUpnotePlotJson(fig: Figure) -> str {
     return "{\"mime\":\"application/vnd.up.plot+json\",\"interactive\":true,\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"series\":" + dataJson + ",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\",\"embedHtml\":\"" + plotJsonEscape(embedMarkup) + "\"}"
 }
 
-## Encode a Figure as an upterm OSC 7770 rich-output protocol sequence for web-grade inline terminal rendering.
+## Encode a Figure as an upterm OSC 7770 rich-output protocol sequence.
 ##
 ## @param fig Figure instance.
-## @return OSC 7770 terminal escape sequence carrying the interactive plot JSON envelope.
+## @return OSC 7770 terminal escape sequence.
 func encodeUptermRichPlot(fig: Figure) -> str {
     return "\u001b]7770;" + toUpnotePlotJson(fig) + "\u0007"
 }
 
-## Render a Figure for inline terminal display: upterm OSC 7770 rich view, OSC 1337 iTerm2 inline PNG, Kitty Graphics PNG, or Unicode Braille fallback.
+## Render a Figure for inline terminal display (upterm OSC 7770, iTerm2 OSC 1337, Kitty Graphics, or Unicode Braille).
 ##
 ## @param fig Figure to render.
 ## @param mode Terminal mode: "auto", "upterm", "osc1337", "iterm2", "kitty", or "braille".
-## @return Terminal-ready string (escape sequence or Braille art).
+## @return Terminal-ready string.
 func renderTerminal(fig: Figure, mode: str) -> str {
-    if mode == "upterm" {
-        return encodeUptermRichPlot(fig)
-    }
-    if mode == "osc1337" || mode == "iterm2" {
-        return encodeOsc1337Image(renderPng(fig))
-    }
+    if mode == "upterm" { return encodeUptermRichPlot(fig) }
+    if mode == "osc1337" || mode == "iterm2" { return encodeOsc1337Image(renderPng(fig)) }
     useKitty = mode == "kitty"
     if mode == "auto" {
         termProg = os.env("TERM_PROGRAM")
         termName = os.env("TERM")
-        if termProg == "upterm" {
-            return encodeUptermRichPlot(fig)
-        }
-        if termProg == "iTerm.app" {
-            return encodeOsc1337Image(renderPng(fig))
-        }
-        if termProg == "WezTerm" || termName.contains("kitty") {
-            useKitty = true
-        }
+        if termProg == "upterm" { return encodeUptermRichPlot(fig) }
+        if termProg == "iTerm.app" { return encodeOsc1337Image(renderPng(fig)) }
+        if termProg == "WezTerm" || termName.contains("kitty") { useKitty = true }
     }
-    if useKitty {
-        return encodeKittyGraphics(renderPng(fig))
-    }
+    if useKitty { return encodeKittyGraphics(renderPng(fig)) }
     sb = StrBuf()
-    if len(fig.title) > 0 {
-        sb.append(fig.title + "\n")
-    }
+    if len(fig.title) > 0 { sb.append(fig.title + "\n") }
     if len(fig.series) > 0 {
         s = fig.series[0]
         sb.append(renderBraillePlot(s.xs, s.ys, 56, 14))
@@ -602,14 +617,13 @@ func renderTerminal(fig: Figure, mode: str) -> str {
     return sb.str()
 }
 
-## Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone interactive HTML file).
+## Display a Figure interactively in the active environment (upnote embed, upterm rich view, or standalone HTML file).
 ##
 ## @param fig Figure to display.
-## @return Descriptor of the emitted channel ("upnote", "upterm") or saved interactive HTML file path.
+## @return Descriptor of the emitted channel ("upnote", "upterm") or saved HTML file path.
 func show(fig: Figure) -> str {
     if os.env("UPNOTE_SESSION") == "1" {
-        payload = "UPNOTE_MIME:application/vnd.up.plot+json:" + toUpnotePlotJson(fig)
-        print(payload)
+        print("UPNOTE_MIME:application/vnd.up.plot+json:" + toUpnotePlotJson(fig))
         return "upnote"
     }
     if os.env("TERM_PROGRAM") == "upterm" {

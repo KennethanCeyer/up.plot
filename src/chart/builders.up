@@ -1,0 +1,660 @@
+# up.plot: Figure state container and declarative option setters (scales, formatters, layout, statistical overlays, and annotations)
+
+import { PlotTheme, themeByName, themeDark } from theme
+import { FMT_DATETIME, SCALE_DATETIME, SCALE_LINEAR, SCALE_LOG10, SCALE_POWER, SCALE_SQRT, SCALE_SYMLOG, ScaleSpec, scaleLinear } from scale
+import { BoxSummary } from stats
+import { CustomMark, LEGEND_AUTO, MARK_CIRCLE, MARK_LINE, MARK_PATH, MARK_RECT, MARK_TEXT, ORIENT_AUTO, ORIENT_HORIZONTAL, ORIENT_VERTICAL, PlotAnnotation, PlotSeries, ReferenceLine, SpanRegion, calloutAnnotation, verticalRefLine } from chart.types
+
+## Top-level visualization Figure supporting 35 chart geometries, flexible axis scales, dual axes, facets, statistical overlays, custom marks, and exporters.
+class Figure {
+    width: int
+    height: int
+    title: str
+    subtitle: str
+    xLabel: str
+    yLabel: str
+    rightYLabel: str
+    theme: PlotTheme
+    colormap: str
+    showGrid: bool
+    showLegend: bool
+    legendPos: str
+    showCellLabels: bool
+    logY: bool
+    xScale: ScaleSpec
+    yScale: ScaleSpec
+    rightYScale: ScaleSpec
+    twinX: bool
+    animated: bool
+    smooth: bool
+    showPoints: bool
+    orientation: str
+    showStatMin: bool
+    showStatMax: bool
+    showStatMean: bool
+    showStatMedian: bool
+    showStatBand: bool
+    showTrendline: bool
+    showConfidenceBand: bool
+    showValueLabels: bool
+    downsampleMax: int
+    hasXDomain: bool
+    xDomainMin: float
+    xDomainMax: float
+    hasYDomain: bool
+    yDomainMin: float
+    yDomainMax: float
+    hasRightYDomain: bool
+    rightYDomainMin: float
+    rightYDomainMax: float
+    donutRatio: float
+    categories: List<str>
+    yCategories: List<str>
+    series: List<PlotSeries>
+    boxes: List<BoxSummary>
+    annotations: List<PlotAnnotation>
+    refLines: List<ReferenceLine>
+    spans: List<SpanRegion>
+    customMarks: List<CustomMark>
+
+    ## Create a new Figure with explicit pixel dimensions and default dark theme.
+    ##
+    ## @param width Output width in pixels (for example 820).
+    ## @param height Output height in pixels (for example 460).
+    func init(width: int, height: int) {
+        this.width = width
+        this.height = height
+        this.title = ""
+        this.subtitle = ""
+        this.xLabel = ""
+        this.yLabel = ""
+        this.rightYLabel = ""
+        this.theme = themeDark()
+        this.colormap = "cobalt"
+        this.showGrid = true
+        this.showLegend = true
+        this.legendPos = LEGEND_AUTO
+        this.showCellLabels = true
+        this.logY = false
+        this.xScale = scaleLinear()
+        this.yScale = scaleLinear()
+        this.rightYScale = scaleLinear()
+        this.twinX = false
+        this.animated = false
+        this.smooth = false
+        this.showPoints = false
+        this.orientation = ORIENT_AUTO
+        this.showStatMin = false
+        this.showStatMax = false
+        this.showStatMean = false
+        this.showStatMedian = false
+        this.showStatBand = false
+        this.showTrendline = false
+        this.showConfidenceBand = false
+        this.showValueLabels = false
+        this.downsampleMax = 0
+        this.hasXDomain = false
+        this.xDomainMin = 0.0
+        this.xDomainMax = 1.0
+        this.hasYDomain = false
+        this.yDomainMin = 0.0
+        this.yDomainMax = 1.0
+        this.hasRightYDomain = false
+        this.rightYDomainMin = 0.0
+        this.rightYDomainMax = 1.0
+        this.donutRatio = 0.0
+        this.categories = List<str>()
+        this.yCategories = List<str>()
+        this.series = List<PlotSeries>()
+        this.boxes = List<BoxSummary>()
+        this.annotations = List<PlotAnnotation>()
+        this.refLines = List<ReferenceLine>()
+        this.spans = List<SpanRegion>()
+        this.customMarks = List<CustomMark>()
+    }
+
+    ## Set the primary chart title.
+    ##
+    ## @param t Title text.
+    ## @return This Figure for chaining.
+    func setTitle(t: str) -> Figure { this.title = t; return this }
+
+    ## Set the secondary subtitle line below the title.
+    ##
+    ## @param s Subtitle text.
+    ## @return This Figure for chaining.
+    func setSubtitle(s: str) -> Figure { this.subtitle = s; return this }
+
+    ## Set the X axis label.
+    ##
+    ## @param lbl X axis caption.
+    ## @return This Figure for chaining.
+    func setXLabel(lbl: str) -> Figure { this.xLabel = lbl; return this }
+
+    ## Set the primary left Y axis label.
+    ##
+    ## @param lbl Y axis caption.
+    ## @return This Figure for chaining.
+    func setYLabel(lbl: str) -> Figure { this.yLabel = lbl; return this }
+
+    ## Set the secondary right Y axis label for dual-axis combo charts.
+    ##
+    ## @param lbl Right Y axis caption.
+    ## @return This Figure for chaining.
+    func setRightYLabel(lbl: str) -> Figure { this.rightYLabel = lbl; return this }
+
+    ## Apply a PlotTheme (for example themeDark(), themeLight(), or themeOkabeItoDark()).
+    ##
+    ## @param th Theme configuration.
+    ## @return This Figure for chaining.
+    func setTheme(th: PlotTheme) -> Figure { this.theme = th; return this }
+
+    ## Apply a built-in theme by short name ("dark", "light", "mono-dark", "mono-light", "editorial-dark", "editorial-light", "okabe-ito-dark", or "okabe-ito-light").
+    ##
+    ## @param name Built-in theme identifier.
+    ## @return This Figure for chaining.
+    func setThemeByName(name: str) -> Figure { this.theme = themeByName(name); return this }
+
+    ## Resize the output canvas dimensions in pixels.
+    ##
+    ## @param width Output width in pixels (>= 120).
+    ## @param height Output height in pixels (>= 100).
+    ## @return This Figure for chaining.
+    func setSize(width: int, height: int) -> Figure {
+        this.width = max(120, width)
+        this.height = max(100, height)
+        return this
+    }
+
+    ## Lock explicit X-axis domain bounds [minVal, maxVal].
+    ##
+    ## @param minVal Lower X bound.
+    ## @param maxVal Upper X bound.
+    ## @return This Figure for chaining.
+    func setXDomain(minVal: float, maxVal: float) -> Figure {
+        this.hasXDomain = true
+        this.xDomainMin = minVal
+        this.xDomainMax = maxVal
+        return this
+    }
+
+    ## Lock explicit left Y-axis domain bounds [minVal, maxVal].
+    ##
+    ## @param minVal Lower Y bound.
+    ## @param maxVal Upper Y bound.
+    ## @return This Figure for chaining.
+    func setYDomain(minVal: float, maxVal: float) -> Figure {
+        this.hasYDomain = true
+        this.yDomainMin = minVal
+        this.yDomainMax = maxVal
+        return this
+    }
+
+    ## Lock explicit secondary right Y-axis domain bounds [minVal, maxVal] (twinx).
+    ##
+    ## @param minVal Lower right Y bound.
+    ## @param maxVal Upper right Y bound.
+    ## @return This Figure for chaining.
+    func setRightYDomain(minVal: float, maxVal: float) -> Figure {
+        this.hasRightYDomain = true
+        this.rightYDomainMin = minVal
+        this.rightYDomainMax = maxVal
+        return this
+    }
+
+    ## Toggle direct numeric value labels above bars in vertical and stacked bar charts.
+    ##
+    ## @param on Display value labels when true.
+    ## @return This Figure for chaining.
+    func setValueLabels(on: bool) -> Figure { this.showValueLabels = on; return this }
+
+    ## Select a named colormap ("cobalt", "ink", "sage", "amber", "diverging", "viridis", "cividis", "plasma", or "okabe-ito").
+    ##
+    ## @param name Colormap identifier.
+    ## @return This Figure for chaining.
+    func setColormap(name: str) -> Figure { this.colormap = name; return this }
+
+    ## Toggle background gridlines.
+    ##
+    ## @param on Show gridlines when true.
+    ## @return This Figure for chaining.
+    func setGrid(on: bool) -> Figure { this.showGrid = on; return this }
+
+    ## Toggle the legend strip.
+    ##
+    ## @param on Show legend when true.
+    ## @return This Figure for chaining.
+    func setLegend(on: bool) -> Figure { this.showLegend = on; return this }
+
+    ## Configure legend placement mode (LEGEND_AUTO, LEGEND_TOP, LEGEND_BOTTOM, LEGEND_RIGHT, or LEGEND_INSIDE_*).
+    ##
+    ## @param pos Placement mode string.
+    ## @return This Figure for chaining.
+    func setLegendPosition(pos: str) -> Figure {
+        this.legendPos = pos
+        this.showLegend = true
+        return this
+    }
+
+    ## Toggle numeric value labels inside heatmap cells.
+    ##
+    ## @param on Display cell text labels when true.
+    ## @return This Figure for chaining.
+    func setCellLabels(on: bool) -> Figure { this.showCellLabels = on; return this }
+
+    ## Enable or disable logarithmic base-10 scaling on the Y axis.
+    ##
+    ## @param on Use log10 Y scale when true.
+    ## @return This Figure for chaining.
+    func setLogY(on: bool) -> Figure {
+        this.logY = on
+        if on { this.yScale.kind = SCALE_LOG10 }
+        else if this.yScale.kind == SCALE_LOG10 { this.yScale.kind = SCALE_LINEAR }
+        return this
+    }
+
+    ## Enable or disable logarithmic base-10 scaling on the X axis.
+    ##
+    ## @param on Use log10 X scale when true.
+    ## @return This Figure for chaining.
+    func setLogX(on: bool) -> Figure {
+        if on { this.xScale.kind = SCALE_LOG10 }
+        else if this.xScale.kind == SCALE_LOG10 { this.xScale.kind = SCALE_LINEAR }
+        return this
+    }
+
+    ## Set the X-axis scale kind (SCALE_LINEAR, SCALE_LOG10, SCALE_LOG2, SCALE_LOGE, SCALE_SYMLOG, SCALE_SQRT, SCALE_POWER, or SCALE_DATETIME).
+    ##
+    ## @param kind Scale mode string.
+    ## @return This Figure for chaining.
+    func setXScale(kind: str) -> Figure {
+        this.xScale.kind = kind
+        if kind == SCALE_DATETIME { this.xScale.fmt = FMT_DATETIME }
+        return this
+    }
+
+    ## Set the left Y-axis scale kind (SCALE_LINEAR, SCALE_LOG10, SCALE_LOG2, SCALE_LOGE, SCALE_SYMLOG, SCALE_SQRT, or SCALE_POWER).
+    ##
+    ## @param kind Scale mode string.
+    ## @return This Figure for chaining.
+    func setYScale(kind: str) -> Figure {
+        this.yScale.kind = kind
+        this.logY = (kind == SCALE_LOG10)
+        return this
+    }
+
+    ## Set the secondary right Y-axis scale kind (twinx).
+    ##
+    ## @param kind Scale mode string.
+    ## @return This Figure for chaining.
+    func setRightYScale(kind: str) -> Figure { this.rightYScale.kind = kind; return this }
+
+    ## Configure symmetric logarithmic (symlog) scaling on the Y axis with linear threshold around zero.
+    ##
+    ## @param linthresh Positive linear threshold around zero.
+    ## @return This Figure for chaining.
+    func setSymlogY(linthresh: float) -> Figure {
+        this.yScale.kind = SCALE_SYMLOG
+        this.yScale.linthresh = max(1e-9, linthresh)
+        this.logY = false
+        return this
+    }
+
+    ## Configure symmetric logarithmic (symlog) scaling on the X axis.
+    ##
+    ## @param linthresh Positive linear threshold around zero.
+    ## @return This Figure for chaining.
+    func setSymlogX(linthresh: float) -> Figure {
+        this.xScale.kind = SCALE_SYMLOG
+        this.xScale.linthresh = max(1e-9, linthresh)
+        return this
+    }
+
+    ## Configure power scaling on the Y axis with a custom positive exponent.
+    ##
+    ## @param exponent Positive power exponent (for example 0.5 or 2.0).
+    ## @return This Figure for chaining.
+    func setPowerY(exponent: float) -> Figure {
+        this.yScale.kind = SCALE_POWER
+        this.yScale.exponent = max(1e-6, exponent)
+        this.logY = false
+        return this
+    }
+
+    ## Toggle signed square-root scaling on the Y axis.
+    ##
+    ## @param on Use sqrt Y scale when true.
+    ## @return This Figure for chaining.
+    func setSqrtY(on: bool) -> Figure {
+        if on {
+            this.yScale.kind = SCALE_SQRT
+            this.yScale.exponent = 0.5
+            this.logY = false
+        } else if this.yScale.kind == SCALE_SQRT {
+            this.yScale.kind = SCALE_LINEAR
+        }
+        return this
+    }
+
+    ## Enable automatic Unix-epoch datetime scaling and calendar/clock formatting on the X axis.
+    ##
+    ## @param on Use datetime X scale when true.
+    ## @return This Figure for chaining.
+    func setDatetimeX(on: bool) -> Figure {
+        if on {
+            this.xScale.kind = SCALE_DATETIME
+            this.xScale.fmt = FMT_DATETIME
+        } else if this.xScale.kind == SCALE_DATETIME {
+            this.xScale.kind = SCALE_LINEAR
+        }
+        return this
+    }
+
+    ## Invert the X axis direction (high values on left, low values on right).
+    ##
+    ## @param on Invert X axis when true.
+    ## @return This Figure for chaining.
+    func setInvertX(on: bool) -> Figure { this.xScale.inverted = on; return this }
+
+    ## Invert the Y axis direction (high values at bottom, low values at top — useful for depth or rank charts).
+    ##
+    ## @param on Invert Y axis when true.
+    ## @return This Figure for chaining.
+    func setInvertY(on: bool) -> Figure { this.yScale.inverted = on; return this }
+
+    ## Explicitly enable or disable dual secondary Y-axis rendering (twinx).
+    ##
+    ## @param on Show secondary right Y axis when true.
+    ## @return This Figure for chaining.
+    func setTwinX(on: bool) -> Figure { this.twinX = on; return this }
+
+    ## Set the X-axis tick formatter (FMT_AUTO, FMT_SI, FMT_PERCENT, FMT_CURRENCY, FMT_FIXED, FMT_DATETIME, or FMT_SCI).
+    ##
+    ## @param fmt Formatter mode constant.
+    ## @return This Figure for chaining.
+    func setXFormat(fmt: str) -> Figure { this.xScale.fmt = fmt; return this }
+
+    ## Set the left Y-axis tick formatter.
+    ##
+    ## @param fmt Formatter mode constant.
+    ## @return This Figure for chaining.
+    func setYFormat(fmt: str) -> Figure { this.yScale.fmt = fmt; return this }
+
+    ## Set the right Y-axis tick formatter (twinx).
+    ##
+    ## @param fmt Formatter mode constant.
+    ## @return This Figure for chaining.
+    func setRightYFormat(fmt: str) -> Figure { this.rightYScale.fmt = fmt; return this }
+
+    ## Configure the currency symbol used by FMT_CURRENCY on X, Y, and right Y axes.
+    ##
+    ## @param sym Currency prefix symbol (for example "$", "EUR ", "KRW ").
+    ## @return This Figure for chaining.
+    func setCurrencySymbol(sym: str) -> Figure {
+        this.xScale.currency = sym
+        this.yScale.currency = sym
+        this.rightYScale.currency = sym
+        return this
+    }
+
+    ## Enable choreographed pure-CSS entrance animations in exported SVG and interactive HTML.
+    ##
+    ## @param on Enable animations when true.
+    ## @return This Figure for chaining.
+    func setAnimated(on: bool) -> Figure { this.animated = on; return this }
+
+    ## Enable smooth cubic Bezier curve interpolation for line and area series.
+    ##
+    ## @param on Render smooth splines when true.
+    ## @return This Figure for chaining.
+    func setSmooth(on: bool) -> Figure { this.smooth = on; return this }
+
+    ## Show haloed vertex dots along line and area series.
+    ##
+    ## @param on Render vertex markers when true.
+    ## @return This Figure for chaining.
+    func setPoints(on: bool) -> Figure { this.showPoints = on; return this }
+
+    ## Set explicit chart layout orientation ("auto", "vertical", or "horizontal").
+    ##
+    ## @param orient Orientation identifier.
+    ## @return This Figure for chaining.
+    func setOrientation(orient: str) -> Figure { this.orientation = orient; return this }
+
+    ## Toggle horizontal layout orientation for bar, stacked bar, range, and diff charts.
+    ##
+    ## @param on Render horizontally when true, vertically when false.
+    ## @return This Figure for chaining.
+    func setHorizontal(on: bool) -> Figure {
+        if on { this.orientation = ORIENT_HORIZONTAL }
+        else { this.orientation = ORIENT_VERTICAL }
+        return this
+    }
+
+    ## Toggle vertical layout orientation for bar, stacked bar, range, and diff charts.
+    ##
+    ## @param on Render vertically when true, horizontally when false.
+    ## @return This Figure for chaining.
+    func setVertical(on: bool) -> Figure {
+        if on { this.orientation = ORIENT_VERTICAL }
+        else { this.orientation = ORIENT_HORIZONTAL }
+        return this
+    }
+
+    ## Enable or disable descriptive statistical guide lines (min, max, mean, median).
+    ##
+    ## @param showMin Draw a minimum threshold guide line when true.
+    ## @param showMax Draw a maximum threshold guide line when true.
+    ## @param showMean Draw an arithmetic mean guide line when true.
+    ## @param showMedian Draw a median guide line when true.
+    ## @return This Figure for chaining.
+    func setStatGuides(showMin: bool, showMax: bool, showMean: bool, showMedian: bool) -> Figure {
+        this.showStatMin = showMin
+        this.showStatMax = showMax
+        this.showStatMean = showMean
+        this.showStatMedian = showMedian
+        return this
+    }
+
+    ## Enable min, max, and mean statistical guide overlays in a single call.
+    ##
+    ## @return This Figure for chaining.
+    func addStatSummary() -> Figure {
+        this.showStatMin = true
+        this.showStatMax = true
+        this.showStatMean = true
+        return this
+    }
+
+    ## Toggle a shaded +/- 1 standard deviation band around the arithmetic mean.
+    ##
+    ## @param on Render the +/- 1 sigma band when true.
+    ## @return This Figure for chaining.
+    func setStatBand(on: bool) -> Figure { this.showStatBand = on; return this }
+
+    ## Toggle an ordinary least-squares linear regression trendline with R^2 badge.
+    ##
+    ## @param on Render linear trendline when true.
+    ## @return This Figure for chaining.
+    func setTrendline(on: bool) -> Figure { this.showTrendline = on; return this }
+
+    ## Toggle a 95% OLS regression confidence interval band alongside the linear trendline.
+    ##
+    ## @param on Render 95% confidence band and trendline when true.
+    ## @return This Figure for chaining.
+    func setConfidenceBand(on: bool) -> Figure {
+        this.showConfidenceBand = on
+        if on { this.showTrendline = true }
+        return this
+    }
+
+    ## Enable LTTB downsampling to at most maxPoints vertices for large line/area series (0 disables).
+    ##
+    ## @param maxPoints Target vertex budget (0 = full fidelity, >= 3 = LTTB downsampling).
+    ## @return This Figure for chaining.
+    func setDownsample(maxPoints: int) -> Figure {
+        this.downsampleMax = max(0, maxPoints)
+        return this
+    }
+
+    ## Set explicit category labels for categorical axes.
+    ##
+    ## @param cats Category label list.
+    ## @return This Figure for chaining.
+    func setCategories(cats: List<str>) -> Figure { this.categories = cats; return this }
+
+    ## Resolve the next automatic palette color if customColor is empty.
+    ##
+    ## @param customColor Explicit hex color or empty string.
+    ## @return Resolved hex color string.
+    func resolveColor(customColor: str) -> str {
+        if len(customColor) > 0 { return customColor }
+        return this.theme.seriesColor(len(this.series))
+    }
+
+    ## Attach a text annotation badge at data coordinates (x, y).
+    ##
+    ## @param x Data-space X coordinate.
+    ## @param y Data-space Y coordinate.
+    ## @param text Annotation string.
+    ## @return This Figure for chaining.
+    func addAnnotation(x: float, y: float, text: str) -> Figure {
+        this.annotations.push(PlotAnnotation(x, y, text))
+        return this
+    }
+
+    ## Attach an arrowed callout annotation pointing to (x, y) from pixel offset (dx, dy).
+    ##
+    ## @param x Data-space target X coordinate.
+    ## @param y Data-space target Y coordinate.
+    ## @param dx Horizontal pixel offset to label box.
+    ## @param dy Vertical pixel offset to label box.
+    ## @param text Callout text.
+    ## @return This Figure for chaining.
+    func addCallout(x: float, y: float, dx: float, dy: float, text: str) -> Figure {
+        this.annotations.push(calloutAnnotation(x, y, dx, dy, text))
+        return this
+    }
+
+    ## Add a dashed horizontal reference line at data value y with an inline label.
+    ##
+    ## @param y Data-space Y threshold value.
+    ## @param label Reference line label.
+    ## @param color Optional hex stroke color.
+    ## @return This Figure for chaining.
+    func addReferenceLine(y: float, label: str, color: str) -> Figure {
+        this.refLines.push(ReferenceLine(y, label, color))
+        return this
+    }
+
+    ## Add a dashed horizontal reference line at data value y (Matplotlib-style axhline alias).
+    ##
+    ## @param y Data-space Y value.
+    ## @param label Inline caption.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func axhline(y: float, label: str, color: str) -> Figure {
+        this.refLines.push(ReferenceLine(y, label, color))
+        return this
+    }
+
+    ## Add a dashed vertical reference line at data coordinate x (Matplotlib-style axvline).
+    ##
+    ## @param x Data-space X value.
+    ## @param label Inline caption.
+    ## @param color Optional hex color.
+    ## @return This Figure for chaining.
+    func axvline(x: float, label: str, color: str) -> Figure {
+        this.refLines.push(verticalRefLine(x, label, color))
+        return this
+    }
+
+    ## Highlight a vertical X interval [x0, x1] with a subtle shaded band (Matplotlib-style axvspan).
+    ##
+    ## @param x0 Start X data coordinate.
+    ## @param x1 End X data coordinate.
+    ## @param label Optional span caption.
+    ## @param color Optional hex fill color.
+    ## @return This Figure for chaining.
+    func axvspan(x0: float, x1: float, label: str, color: str) -> Figure {
+        this.spans.push(SpanRegion(x0, x1, true, label, color, 0.12))
+        return this
+    }
+
+    ## Highlight a horizontal Y interval [y0, y1] with a subtle shaded band (Matplotlib-style axhspan).
+    ##
+    ## @param y0 Start Y data coordinate.
+    ## @param y1 End Y data coordinate.
+    ## @param label Optional span caption.
+    ## @param color Optional hex fill color.
+    ## @return This Figure for chaining.
+    func axhspan(y0: float, y1: float, label: str, color: str) -> Figure {
+        this.spans.push(SpanRegion(y0, y1, false, label, color, 0.12))
+        return this
+    }
+
+    ## Append a custom rectangle primitive in normalized [0, 1] plot coordinates.
+    ##
+    ## @param x Left X fraction in [0, 1].
+    ## @param y Top Y fraction in [0, 1].
+    ## @param w Width fraction in [0, 1].
+    ## @param h Height fraction in [0, 1].
+    ## @param fill Fill hex color or "none".
+    ## @param stroke Stroke hex color or "none".
+    ## @return This Figure for chaining.
+    func addCustomRect(x: float, y: float, w: float, h: float, fill: str, stroke: str) -> Figure {
+        this.customMarks.push(CustomMark(MARK_RECT, x, y, w, h, 5.0, fill, stroke, 1.2, 0.92, "", "", true))
+        return this
+    }
+
+    ## Append a custom circle primitive in normalized [0, 1] plot coordinates.
+    ##
+    ## @param cx Center X fraction in [0, 1].
+    ## @param cy Center Y fraction in [0, 1].
+    ## @param r Pixel radius.
+    ## @param fill Fill hex color.
+    ## @param stroke Stroke hex color or "none".
+    ## @return This Figure for chaining.
+    func addCustomCircle(cx: float, cy: float, r: float, fill: str, stroke: str) -> Figure {
+        this.customMarks.push(CustomMark(MARK_CIRCLE, cx, cy, 0.0, 0.0, r, fill, stroke, 1.6, 0.95, "", "", true))
+        return this
+    }
+
+    ## Append a custom line segment in normalized [0, 1] plot coordinates.
+    ##
+    ## @param x1 Start X fraction in [0, 1].
+    ## @param y1 Start Y fraction in [0, 1].
+    ## @param x2 End X fraction in [0, 1].
+    ## @param y2 End Y fraction in [0, 1].
+    ## @param stroke Stroke hex color.
+    ## @param strokeWidth Line thickness in pixels.
+    ## @return This Figure for chaining.
+    func addCustomLine(x1: float, y1: float, x2: float, y2: float, stroke: str, strokeWidth: float) -> Figure {
+        this.customMarks.push(CustomMark(MARK_LINE, x1, y1, x2, y2, 0.0, "none", stroke, strokeWidth, 1.0, "", "", true))
+        return this
+    }
+
+    ## Append a custom SVG path primitive in raw canvas coordinates.
+    ##
+    ## @param pathD SVG path "d" command string.
+    ## @param fill Fill hex color or "none".
+    ## @param stroke Stroke hex color or "none".
+    ## @param strokeWidth Stroke width in pixels.
+    ## @return This Figure for chaining.
+    func addCustomPath(pathD: str, fill: str, stroke: str, strokeWidth: float) -> Figure {
+        this.customMarks.push(CustomMark(MARK_PATH, 0.0, 0.0, 0.0, 0.0, 0.0, fill, stroke, strokeWidth, 0.92, "", pathD, false))
+        return this
+    }
+
+    ## Append a custom text label in normalized [0, 1] plot coordinates.
+    ##
+    ## @param x X fraction in [0, 1].
+    ## @param y Y fraction in [0, 1].
+    ## @param text Label string.
+    ## @param color Text hex color.
+    ## @return This Figure for chaining.
+    func addCustomText(x: float, y: float, text: str, color: str) -> Figure {
+        this.customMarks.push(CustomMark(MARK_TEXT, x, y, 0.0, 0.0, 12.0, color, "none", 0.0, 1.0, text, "", true))
+        return this
+    }
+}

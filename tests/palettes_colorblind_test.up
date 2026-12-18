@@ -1,0 +1,105 @@
+# up.plot: Colorblind-safe palettes (Okabe-Ito, Viridis, Cividis, Plasma), Vector PDF 1.4, High-DPI (@2x/@3x) PNG, and interactive keyboard navigation tests
+
+import file
+import path
+import { colormapColor, colormapLut, figure, figureSize, hexLuminance, paletteOkabeIto, renderEmbed, renderPdf, renderPngDpi, renderSvg, savePdf, savePngDpi, themeByName, themeOkabeItoDark, themeOkabeItoLight } from mod
+
+test "Okabe-Ito colorblind-safe themes and Viridis/Cividis/Plasma perceptual colormaps are calibrated" {
+    pal = paletteOkabeIto()
+    assertEq(len(pal), 8)
+    assertEq(pal[0], "#0072b2")
+    assertEq(pal[1], "#e69f00")
+    assertEq(pal[2], "#009e73")
+
+    td = themeOkabeItoDark()
+    tl = themeOkabeItoLight()
+    assertEq(td.name, "okabe-ito-dark")
+    assertEq(tl.name, "okabe-ito-light")
+    assert(td.isDark())
+    assert(!tl.isDark())
+    assertEq(themeByName("okabe-ito-dark").name, "okabe-ito-dark")
+    assertEq(themeByName("okabe-ito-light").name, "okabe-ito-light")
+    assertEq(themeByName("okabe-ito").name, "okabe-ito-dark")
+
+    # Perceptually uniform monotonic luminance progression (dark purple/blue -> bright yellow)
+    cmaps = ["viridis", "cividis", "plasma"]
+    for i in range(len(cmaps)) {
+        lut = colormapLut(cmaps[i], true)
+        assertEq(len(lut), 256)
+        lum0 = hexLuminance(lut[0])
+        lumMid = hexLuminance(lut[128])
+        lumHi = hexLuminance(lut[255])
+        assert(lumHi > lumMid)
+        assert(lumMid > lum0)
+        assert(lumHi - lum0 > 0.55)
+        cMid = colormapColor(cmaps[i], 0.5, false)
+        assert(cMid.startsWith("#"))
+    }
+    lutOi = colormapLut("okabe-ito", false)
+    assertEq(len(lutOi), 256)
+
+    # Render with Okabe-Ito theme
+    f = figure().setTheme(td).setTitle("Colorblind Safe").addBar("A", ["X", "Y"], [10.0, 20.0], "").addBar("B", ["X", "Y"], [15.0, 25.0], "")
+    svg = renderSvg(f)
+    assert(svg.contains("#0072b2"))
+    assert(svg.contains("#e69f00"))
+}
+
+test "Vector PDF 1.4 renderer emits structurally valid PDF headers, streams, xref table, and EOF" {
+    figs = [
+        figureSize(640, 360).setTitle("PDF Line Chart").setSubtitle("Vector export").addLine("Signal", [1.0, 2.0, 3.0, 4.0], [10.0, 22.0, 18.0, 34.0], ""),
+        figureSize(640, 360).setTitle("PDF Bar Chart").setTheme(themeOkabeItoLight()).addBar("Q", ["A", "B", "C"], [12.0, 28.0, 19.0], ""),
+        figureSize(640, 360).setTitle("PDF Scatter").addScatter("Pts", [1.0, 2.0, 3.0], [4.0, 9.0, 7.0], ""),
+        figureSize(640, 360).setTitle("PDF Diff").addDiff("Delta", ["X", "Y"], [10.0, 20.0], [16.0, 14.0])
+    ]
+    for i in range(len(figs)) {
+        pdfBytes = renderPdf(figs[i])
+        assert(pdfBytes.len() > 256)
+        s = pdfBytes.toStr()
+        assert(s.startsWith("%PDF-1.4\n"))
+        assert(s.contains("/Type /Catalog"))
+        assert(s.contains("/MediaBox [0 0 640 360]"))
+        assert(s.contains("/BaseFont /Helvetica"))
+        assert(s.contains("xref\n0 6\n"))
+        assert(s.contains("trailer\n"))
+        assert(s.contains("startxref\n"))
+        assert(s.endsWith("%%EOF\n"))
+    }
+    tmpPdf = path.join(file.tempDir(), "up_plot_vector_test.pdf")
+    savePdf(tmpPdf, figs[0])
+    assert(file.exists(tmpPdf))
+    file.remove(tmpPdf)
+}
+
+test "High-DPI @2x and @3x PNG export scales exact IHDR pixel dimensions and interactive embed includes keyboard navigation" {
+    f = figureSize(200, 120)
+        .setTitle("Retina & Interactive")
+        .addLine("Metric", [1.0, 2.0, 3.0, 4.0], [10.0, 25.0, 18.0, 32.0], "")
+        .addLine("Target", [1.0, 2.0, 3.0, 4.0], [15.0, 20.0, 22.0, 28.0], "")
+    png2x = renderPngDpi(f, 2)
+    assertEq(png2x.get(0), 137)
+    assertEq(png2x.readU32Be(16), 400)
+    assertEq(png2x.readU32Be(20), 240)
+
+    png3x = renderPngDpi(f, 3)
+    assertEq(png3x.get(0), 137)
+    assertEq(png3x.readU32Be(16), 600)
+    assertEq(png3x.readU32Be(20), 360)
+
+    tmp2x = path.join(file.tempDir(), "up_plot_2x_test.png")
+    savePngDpi(tmp2x, f, 2)
+    assert(file.exists(tmp2x))
+    file.remove(tmp2x)
+
+    # Verify interactive HTML embeds Zoom/Pan, Crosshair Snap, Legend Toggle, Keyboard Point Nav, and CSV/SVG/PNG export
+    emb = renderEmbed(f)
+    assert(emb.contains("ArrowRight"))
+    assert(emb.contains("ArrowLeft"))
+    assert(emb.contains("showSnap"))
+    assert(emb.contains("zoomAt"))
+    assert(emb.contains("up-live"))
+    assert(emb.contains("aria-live=\"polite\""))
+    assert(emb.contains("data-act=\"png\""))
+    assert(emb.contains("data-act=\"svg\""))
+    assert(emb.contains("data-act=\"csv\""))
+}

@@ -1,0 +1,147 @@
+# up.plot: Scientific and statistical chart layer tests (Contour/Contourf, Hexbin, 2D KDE, Polar, Wind Rose, Violin+Swarm, Strip, FillBetween + 95% CI, Asymmetric ErrorBar, Sankey, Spans, Callouts)
+
+import math
+import { figure, figureSize, renderSvg, themeDark, themeLight, themeOkabeItoDark } from mod
+
+test "Contour, Filled Contour, Hexbin, and 2D KDE render valid vector layers with colormaps" {
+    nx = 12; ny = 12
+    gxs = listFill(nx, 0.0)
+    gys = listFill(ny, 0.0)
+    for i in range(nx) { gxs[i] = -3.0 + 6.0 * float(i) / float(nx - 1) }
+    for j in range(ny) { gys[j] = -3.0 + 6.0 * float(j) / float(ny - 1) }
+    zGrid = listFill(nx * ny, 0.0)
+    for r in range(ny) {
+        for c in range(nx) {
+            x = gxs[c]; y = gys[r]
+            zGrid[r * nx + c] = math.exp(-(x * x + y * y) * 0.4)
+        }
+    }
+
+    fCont = figure().setTitle("Iso-Contours").setColormap("viridis").addContour(gxs, gys, zGrid, 6, false)
+    sCont = renderSvg(fCont)
+    assert(sCont.contains("up-contour-lines"))
+    assert(sCont.contains("<line "))
+    assert(!sCont.contains("NaN"))
+
+    fContF = figure().setTitle("Filled Contours").setTheme(themeLight()).setColormap("cividis").addContour(gxs, gys, zGrid, 6, true)
+    sContF = renderSvg(fContF)
+    assert(sContF.contains("up-contourf"))
+    assert(sContF.contains("up-contour-lines"))
+    assert(sContF.contains("up-heat-legend"))
+    assert(!sContF.contains("NaN"))
+
+    # 2D Hexbin & 2D KDE point clouds
+    px = List<float>(); py = List<float>()
+    for i in range(120) {
+        t = float(i) * 0.27
+        px.push(math.cos(t) * (1.0 + float(i % 7) * 0.35))
+        py.push(math.sin(t) * (1.0 + float(i % 5) * 0.4))
+    }
+    fHex = figure().setTitle("2D Hexbin Density").setColormap("plasma").addHexbin("Cloud", px, py, 10)
+    sHex = renderSvg(fHex)
+    assert(sHex.contains("up-hexbin"))
+    assert(sHex.contains("<polygon "))
+    assert(sHex.contains("up-heat-legend"))
+    assert(!sHex.contains("NaN"))
+
+    fKde2 = figure().setTitle("2D KDE Density").setColormap("viridis").addKde2d("Density", px, py, 14)
+    sKde2 = renderSvg(fKde2)
+    assert(sKde2.contains("up-contourf"))
+    assert(sKde2.contains("up-contour-lines"))
+    assert(!sKde2.contains("NaN"))
+}
+
+test "Polar, Wind Rose, Violin+Swarm, Strip, FillBetween+CI, Asymmetric ErrorBar, and Sankey render accurately" {
+    # Polar & Wind Rose
+    dirs = [0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0]
+    mags = [12.0, 28.0, 18.0, 9.0, 14.0, 34.0, 22.0, 16.0]
+    fPol = figure().setTitle("Antenna Gain (Polar)").setTheme(themeDark()).addPolar("Gain", dirs, mags, "")
+    sPol = renderSvg(fPol)
+    assert(sPol.contains("up-polar-grid"))
+    assert(sPol.contains("up-polar-path"))
+    assert(sPol.contains(">NE</text>"))
+    assert(sPol.contains(">SW</text>"))
+
+    fWind = figure().setTitle("Seasonal Wind Rose").setTheme(themeOkabeItoDark()).addWindRose("5-10 m/s", dirs, mags, "").addWindRose("0-5 m/s", dirs, [6.0, 12.0, 8.0, 4.0, 7.0, 15.0, 10.0, 8.0], "")
+    sWind = renderSvg(fWind)
+    assert(sWind.contains("up-windrose-petal"))
+    assert(!sWind.contains("NaN"))
+
+    # Violin + Swarm composite & Strip plot
+    v1 = [10.0, 11.0, 11.4, 12.0, 12.5, 13.0, 13.8, 14.5, 15.2]
+    v2 = [14.0, 15.1, 16.2, 16.8, 17.5, 18.0, 19.2, 20.5, 21.0]
+    fVSwarm = figure().setTitle("Violin + Swarm").addViolinSwarm("Model A", v1, "").addViolinSwarm("Model B", v2, "")
+    sVSwarm = renderSvg(fVSwarm)
+    assert(sVSwarm.contains("up-violin-body"))
+    assert(sVSwarm.contains("up-swarm-dot"))
+    assert(sVSwarm.contains("up-violin-med"))
+
+    fStrip = figure().setTitle("Strip Distribution").addStrip("Alpha", v1, "").addStrip("Beta", v2, "")
+    sStrip = renderSvg(fStrip)
+    assert(sStrip.contains("Alpha"))
+    assert(sStrip.contains("Beta"))
+    assert(sStrip.contains("<circle class=\"up-mark\""))
+
+    # FillBetween + OLS 95% Confidence Band + Asymmetric ErrorBar
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    ys = [12.0, 15.5, 19.0, 23.2, 26.8, 31.5]
+    ylo = [10.0, 13.0, 16.2, 20.5, 24.0, 28.0]
+    yhi = [14.0, 18.0, 21.8, 26.0, 29.6, 35.0]
+    fBand = figure()
+        .setTitle("Forecast Envelope & 95% CI")
+        .addFillBetween("90% Band", xs, ylo, yhi, "")
+        .addScatter("Observed", xs, ys, "")
+        .setConfidenceBand(true)
+    sBand = renderSvg(fBand)
+    assert(sBand.contains("up-fill-between"))
+    assert(sBand.contains("up-ci-band"))
+    assert(sBand.contains("up-trendline"))
+
+    fAsym = figure()
+        .setTitle("Asymmetric Error Bars")
+        .addAsymErrorBar("Throughput", xs, ys, [1.0, 1.5, 1.2, 2.0, 1.4, 1.8], [2.5, 3.0, 2.8, 3.5, 2.9, 4.0], "")
+    sAsym = renderSvg(fAsym)
+    assert(sAsym.contains("up-errorbar"))
+    assert(sAsym.contains("(-1/+2.5)"))
+
+    # Sankey / Alluvial flow diagram
+    fSankey = figureSize(860, 440)
+        .setTitle("Energy & Traffic Sankey")
+        .addSankey(
+            ["Organic", "Direct", "Landing", "Docs", "Signup", "Paid"],
+            [0.0, 0.0, 1.0, 2.0, 2.0, 3.0, 4.0],
+            [2.0, 3.0, 2.0, 4.0, 5.0, 4.0, 5.0],
+            [600.0, 250.0, 400.0, 520.0, 180.0, 190.0, 340.0]
+        )
+    sSankey = renderSvg(fSankey)
+    assert(sSankey.contains("up-sankey-link"))
+    assert(sSankey.contains("up-sankey-node"))
+    assert(sSankey.contains("Organic -&gt; Landing"))
+    assert(!sSankey.contains("NaN"))
+}
+
+test "axhline, axvline, axvspan, axhspan, and arrow callouts render cleanly with collision avoidance" {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    ys = [22.0, 26.0, 31.0, 48.0, 52.0, 39.0, 34.0, 29.0]
+    fig = figureSize(820, 460)
+        .setTitle("Incident Window & Reference Overlays")
+        .setTheme(themeDark())
+        .addLine("Latency", xs, ys, "")
+        .axhline(40.0, "SLO 40ms", "")
+        .axvline(4.0, "Deploy v2.1", "")
+        .axvspan(3.5, 5.5, "Spike Window", "")
+        .axhspan(20.0, 30.0, "Target Zone", "")
+        .addCallout(5.0, 52.0, -50.0, -28.0, "Peak 52ms")
+        .addCallout(4.0, 48.0, 48.0, -24.0, "Rollout")
+    svg = renderSvg(fig)
+    assert(svg.contains("up-refline"))
+    assert(svg.contains("SLO 40ms"))
+    assert(svg.contains("Deploy v2.1"))
+    assert(svg.contains("up-span"))
+    assert(svg.contains("Spike Window"))
+    assert(svg.contains("Target Zone"))
+    assert(svg.contains("up-callout-arrow"))
+    assert(svg.contains("Peak 52ms"))
+    assert(svg.contains("Rollout"))
+    assert(!svg.contains("NaN"))
+}

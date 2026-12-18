@@ -1,0 +1,183 @@
+# up.plot: Comprehensive tests for axis scales (Log10/2/e, Symlog, Sqrt/Power, Datetime), tick formatters, TwinX dual axes, and inverted axes
+
+import math
+import { FMT_AUTO, FMT_CURRENCY, FMT_DATETIME, FMT_FIXED, FMT_PERCENT, FMT_SCI, FMT_SI, SCALE_DATETIME, SCALE_LINEAR, SCALE_LOG10, SCALE_LOG2, SCALE_LOGE, SCALE_POWER, SCALE_SQRT, SCALE_SYMLOG, computeDatetimeTicks, computeLogTicks, computeScaleTicks, computeSymlogTicks, epochToCivil, figure, figureSize, formatCurrencyTick, formatDatetimeTick, formatSciTick, formatSiTick, formatTickWithSpec, isFiniteFloat, renderSvg, scaleDatetime, scaleInverse, scaleLinear, scaleLog10, scaleLog2, scaleLogE, scalePower, scaleSqrt, scaleSymlog, scaleTransform, themeDark, themeLight } from mod
+
+test "log10, log2, loge, symlog, sqrt, and power forward/inverse transforms are mathematically accurate" {
+    # Log10 round-trip across 8 decades
+    s10 = scaleLog10()
+    vals10 = [0.001, 0.1, 1.0, 10.0, 100.0, 10000.0, 1000000.0]
+    for i in range(len(vals10)) {
+        u = scaleTransform(vals10[i], s10)
+        back = scaleInverse(u, s10)
+        assert(abs(back - vals10[i]) / vals10[i] < 1e-6)
+    }
+    assert(abs(scaleTransform(1000.0, s10) - 3.0) < 1e-9)
+    # Safe clamping for non-positive inputs on log scales (never NaN/Inf)
+    assert(isFiniteFloat(scaleTransform(0.0, s10)))
+    assert(isFiniteFloat(scaleTransform(-50.0, s10)))
+
+    # Log2 round-trip
+    s2 = scaleLog2()
+    assert(abs(scaleTransform(8.0, s2) - 3.0) < 1e-9)
+    assert(abs(scaleTransform(1024.0, s2) - 10.0) < 1e-9)
+    assert(abs(scaleInverse(6.0, s2) - 64.0) < 1e-9)
+    assert(isFiniteFloat(scaleTransform(-1.0, s2)))
+
+    # LogE round-trip
+    se = scaleLogE()
+    eVal = 2.718281828459045
+    assert(abs(scaleTransform(eVal * eVal, se) - 2.0) < 1e-9)
+    assert(abs(scaleInverse(3.0, se) - math.exp(3.0)) < 1e-9)
+    assert(isFiniteFloat(scaleTransform(0.0, se)))
+
+    # Symlog exact round-trip across negative, zero, and positive values
+    ssym = scaleSymlog(1.0)
+    symVals = [-1000.0, -50.0, -1.0, -0.25, 0.0, 0.25, 1.0, 50.0, 1000.0]
+    for i in range(len(symVals)) {
+        u = scaleTransform(symVals[i], ssym)
+        back = scaleInverse(u, ssym)
+        assert(abs(back - symVals[i]) < 1e-5)
+    }
+    # Symlog is strictly monotonic and odd-symmetric
+    assert(scaleTransform(-100.0, ssym) < scaleTransform(-1.0, ssym))
+    assert(scaleTransform(-1.0, ssym) < scaleTransform(0.0, ssym))
+    assert(scaleTransform(0.0, ssym) == 0.0)
+    assert(abs(scaleTransform(-42.0, ssym) + scaleTransform(42.0, ssym)) < 1e-9)
+
+    # Sqrt & Power signed round-trips
+    ssq = scaleSqrt()
+    assert(abs(scaleTransform(16.0, ssq) - 4.0) < 1e-9)
+    assert(abs(scaleTransform(-9.0, ssq) + 3.0) < 1e-9)
+    assert(abs(scaleInverse(-3.0, ssq) + 9.0) < 1e-9)
+
+    spw = scalePower(2.0)
+    assert(abs(scaleTransform(5.0, spw) - 25.0) < 1e-9)
+    assert(abs(scaleInverse(25.0, spw) - 5.0) < 1e-9)
+    assert(abs(scaleTransform(-4.0, spw) + 16.0) < 1e-9)
+    assert(abs(scaleInverse(-16.0, spw) + 4.0) < 1e-9)
+}
+
+test "log, symlog, and datetime tick computation handles wide ranges and exact UTC calendar dates" {
+    # Log10 / Log2 / LogE ticks + safe negative clamping
+    t10 = computeLogTicks(1.0, 10000.0, 10.0, 6)
+    assert(len(t10.ticks) >= 4)
+    assert(abs(t10.ticks[0] - 1.0) < 1e-9)
+    assert(t10.maxVal >= 10000.0 - 1e-6)
+
+    tNegLog = computeLogTicks(-100.0, 100.0, 10.0, 5)
+    assert(tNegLog.minVal > 0.0)
+    assert(tNegLog.maxVal >= 100.0)
+    for i in range(len(tNegLog.ticks)) { assert(tNegLog.ticks[i] > 0.0) }
+
+    t2 = computeLogTicks(2.0, 256.0, 2.0, 6)
+    assert(len(t2.ticks) >= 4)
+    assert(t2.minVal <= 2.0)
+    assert(t2.maxVal >= 256.0)
+
+    # Symlog ticks cover negative, zero, and positive
+    tsym = computeSymlogTicks(-1000.0, 1000.0, 1.0)
+    hasNeg = false; hasZero = false; hasPos = false
+    for i in range(len(tsym.ticks)) {
+        if tsym.ticks[i] < 0.0 { hasNeg = true }
+        if abs(tsym.ticks[i]) < 1e-9 { hasZero = true }
+        if tsym.ticks[i] > 0.0 { hasPos = true }
+    }
+    assert(hasNeg)
+    assert(hasZero)
+    assert(hasPos)
+
+    # Exact Gregorian UTC calendar conversion via epochToCivil
+    ep0 = epochToCivil(0.0)
+    assertEq(ep0[0], 1970); assertEq(ep0[1], 1); assertEq(ep0[2], 1)
+    assertEq(ep0[3], 0); assertEq(ep0[4], 0); assertEq(ep0[5], 0)
+
+    # 2000-02-29 12:30:45 UTC = 951827445 (leap year!)
+    epLeap = epochToCivil(951827445.0)
+    assertEq(epLeap[0], 2000); assertEq(epLeap[1], 2); assertEq(epLeap[2], 29)
+    assertEq(epLeap[3], 12); assertEq(epLeap[4], 30); assertEq(epLeap[5], 45)
+
+    # 2024-02-29 00:00:00 UTC = 1709164800
+    ep24 = epochToCivil(1709164800.0)
+    assertEq(ep24[0], 2024); assertEq(ep24[1], 2); assertEq(ep24[2], 29)
+
+    # Datetime ticks across minutes, hours, days, months, and years
+    dtMin = computeDatetimeTicks(1700000000.0, 1700001800.0, 6)
+    assert(len(dtMin.ticks) >= 3)
+    assert(formatDatetimeTick(1700000000.0, 1800.0).contains(":"))
+
+    dtDay = computeDatetimeTicks(1700000000.0, 1700000000.0 + 86400.0 * 5.0, 6)
+    assert(len(dtDay.ticks) >= 3)
+    assert(formatDatetimeTick(1700000000.0, 86400.0 * 5.0).contains("-"))
+
+    dtMon = computeDatetimeTicks(1700000000.0, 1700000000.0 + 86400.0 * 120.0, 6)
+    assert(len(dtMon.ticks) >= 3)
+    assert(formatDatetimeTick(1700000000.0, 86400.0 * 120.0).startsWith("2023-"))
+
+    dtYr = computeDatetimeTicks(1577836800.0, 1767225600.0, 6)
+    assert(len(dtYr.ticks) >= 3)
+    assertEq(formatDatetimeTick(1704067200.0, 86400.0 * 1000.0), "2024")
+}
+
+test "custom tick formatters (SI, percent, currency, sci, fixed) and scaled/inverted/twinx SVG rendering" {
+    assertEq(formatSiTick(1200.0), "1.2K")
+    assertEq(formatSiTick(3400000.0), "3.4M")
+    assertEq(formatSiTick(2500000000.0), "2.5G")
+    assertEq(formatSiTick(0.25), "250m")
+    assertEq(formatCurrencyTick(1234.5, "$"), "$1,234.50")
+    assertEq(formatCurrencyTick(25000.0, "$"), "$25K")
+    assertEq(formatCurrencyTick(-500.0, "$"), "-$500")
+    assert(formatSciTick(15000.0).contains("e+4"))
+
+    pctSpec = scaleLinear()
+    pctSpec.fmt = FMT_PERCENT
+    assertEq(formatTickWithSpec(42.5, 100.0, pctSpec), "42.5%")
+
+    fixSpec = scaleLinear()
+    fixSpec.fmt = FMT_FIXED
+    fixSpec.decimals = 2
+    assertEq(formatTickWithSpec(3.1, 10.0, fixSpec), "3.10")
+
+    # End-to-end Figure with Datetime X, Symlog Y, TwinX Right Axis, Currency & Percent formatters
+    t0 = 1704067200.0
+    ts = [t0, t0 + 86400.0, t0 + 172800.0, t0 + 259200.0, t0 + 345600.0]
+    pnl = [-240.0, -12.0, 0.0, 35.0, 620.0]
+    pct = [12.0, 18.5, 22.0, 31.5, 44.0]
+    fCombo = figureSize(820, 440)
+        .setTitle("Datetime + Symlog + TwinX")
+        .setTheme(themeDark())
+        .setDatetimeX(true)
+        .setSymlogY(5.0)
+        .setYFormat(FMT_CURRENCY)
+        .setCurrencySymbol("$")
+        .setTwinX(true)
+        .setRightYFormat(FMT_PERCENT)
+        .setRightYDomain(0.0, 60.0)
+        .setRightYLabel("Utilization (%)")
+        .addLine("Net PnL", ts, pnl, "")
+        .addRightScatter("Util", ts, pct, "")
+    svgC = renderSvg(fCombo)
+    assert(!svgC.contains("NaN"))
+    assert(svgC.contains("$"))
+    assert(svgC.contains("%"))
+    assert(svgC.contains("Utilization (%)"))
+
+    # Inverted Y (depth / rank) + Log2 X + Power Y
+    fInv = figure()
+        .setTitle("Inverted Rank & Log2 X")
+        .setTheme(themeLight())
+        .setXScale(SCALE_LOG2)
+        .setInvertY(true)
+        .setYFormat(FMT_SI)
+        .addLine("Rank", [2.0, 4.0, 8.0, 16.0, 32.0], [1.0, 3.0, 2.0, 5.0, 4.0], "")
+    svgInv = renderSvg(fInv)
+    assert(!svgInv.contains("NaN"))
+    assert(svgInv.contains("Inverted Rank"))
+
+    fPow = figure()
+        .setTitle("Sqrt & Power Scale")
+        .setSqrtY(true)
+        .setInvertX(true)
+        .addLine("Growth", [1.0, 2.0, 3.0, 4.0], [1.0, 4.0, 16.0, 64.0], "")
+    assert(!renderSvg(fPow).contains("NaN"))
+}

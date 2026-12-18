@@ -1,0 +1,231 @@
+# up.plot: Strict SVG XML tag-stack validator, mathematical viewBox coordinate bounds invariant checker, NaN/Inf 0-occurrence audit, and annotation non-overlap verification across all 35 chart geometries
+
+import math
+import { Figure, facetWrap, figure, figureSize, renderFacetSvg, renderSubplotsSvg, renderSvg, subplots, themeDark, themeLight } from mod
+
+## Parse a decimal number starting at byte offset start in s.
+func parseFloatAt(s: str, start: int) -> float {
+    n = len(s)
+    idx = start
+    while idx < n && s.byteAt(idx) == 32 { idx += 1 }
+    if idx >= n { return 0.0 }
+    neg = false
+    if s.byteAt(idx) == 45 { neg = true; idx += 1 }
+    else if s.byteAt(idx) == 43 { idx += 1 }
+    whole = 0.0
+    frac = 0.0
+    div = 1.0
+    inFrac = false
+    while idx < n {
+        b = s.byteAt(idx)
+        if b >= 48 && b <= 57 {
+            d = float(b - 48)
+            if !inFrac { whole = whole * 10.0 + d }
+            else { div *= 10.0; frac += d / div }
+        } else if b == 46 && !inFrac {
+            inFrac = true
+        } else {
+            break
+        }
+        idx += 1
+    }
+    res = whole + frac
+    if neg { return -res }
+    return res
+}
+
+## Extract the XML tag token between indices (i+1 .. j) using a StrBuf without slice() allocations.
+func extractTagToken(svg: str, start: int, end: int) -> str {
+    sb = StrBuf()
+    for k in range(start, end) {
+        ch = svg.byteAt(k)
+        if ch == 32 || ch == 9 || ch == 10 || ch == 47 { break }
+        sb.appendByte(ch)
+    }
+    return sb.str()
+}
+
+## Validate balanced XML opening/closing tags, well-formed attribute quotes, root <svg> wrapper, and zero NaN/Infinity tokens.
+func validateSvgXml(svg: str) -> bool {
+    if !svg.startsWith("<svg ") || !svg.endsWith("</svg>\n") { return false }
+    if svg.contains("NaN") || svg.contains("Infinity") || svg.contains("-inf") || svg.contains("undefined") {
+        return false
+    }
+    n = len(svg)
+    stack = List<str>()
+    i = 0
+    while i < n {
+        if svg.byteAt(i) == 60 {
+            inQ = false
+            j = i + 1
+            while j < n {
+                b = svg.byteAt(j)
+                if b == 34 { inQ = !inQ }
+                else if b == 62 && !inQ { break }
+                j += 1
+            }
+            if j >= n || inQ { return false }
+            t0 = i + 1
+            while t0 < j && svg.byteAt(t0) == 32 { t0 += 1 }
+            tEnd = j - 1
+            while tEnd > t0 && svg.byteAt(tEnd) == 32 { tEnd -= 1 }
+            if t0 > tEnd { return false }
+            b0 = svg.byteAt(t0)
+            if b0 == 33 || b0 == 63 { i = j + 1; continue }
+            isClose = b0 == 47
+            isSelf = svg.byteAt(tEnd) == 47
+            if isClose { t0 += 1 }
+            tag = extractTagToken(svg, t0, tEnd + 1)
+            if len(tag) == 0 { return false }
+            if isClose {
+                if len(stack) == 0 { return false }
+                top = stack[len(stack) - 1]
+                if top != tag { return false }
+                _ = stack.pop()
+            } else if !isSelf {
+                stack.push(tag)
+            }
+            i = j + 1
+        } else {
+            i += 1
+        }
+    }
+    return len(stack) == 0
+}
+
+## Scan SVG coordinate attributes (x, y, cx, cy, x1, y1, x2, y2) on top-level canvas elements and assert every coordinate lies inside the SVG viewBox bounds.
+func assertCoordsInViewBox(svg: str, w: int, h: int) {
+    fw = float(w)
+    fh = float(h)
+    lines = svg.split("\n")
+    inTransformedGroup = false
+    for li in range(len(lines)) {
+        ln = lines[li].trim()
+        if ln.startsWith("<g ") && ln.contains("transform=") { inTransformedGroup = true; continue }
+        if ln == "</g>" && inTransformedGroup { inTransformedGroup = false; continue }
+        if inTransformedGroup || ln.startsWith("<marker") || ln.startsWith("<defs") { continue }
+        xAttrs = [" x=\"", " cx=\"", " x1=\"", " x2=\""]
+        for ai in range(len(xAttrs)) {
+            key = xAttrs[ai]
+            pos = ln.indexOf(key)
+            if pos >= 0 {
+                v = parseFloatAt(ln, pos + len(key))
+                assert(v >= -10.0 && v <= fw + 10.0)
+            }
+        }
+        yAttrs = [" y=\"", " cy=\"", " y1=\"", " y2=\""]
+        for ai in range(len(yAttrs)) {
+            key = yAttrs[ai]
+            pos = ln.indexOf(key)
+            if pos >= 0 {
+                v = parseFloatAt(ln, pos + len(key))
+                assert(v >= -10.0 && v <= fh + 10.0)
+            }
+        }
+    }
+}
+
+test "all 35 chart geometries satisfy strict XML structure, zero NaN/Inf, and viewBox coordinate bounds" {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0]
+    ys = [12.0, 18.0, 15.0, 26.0, 22.0]
+    cats = ["A", "B", "C", "D", "E"]
+    dist = [10.0, 11.5, 12.2, 13.0, 13.8, 14.5, 16.0, 17.5]
+    gxs = [-2.0, -1.0, 0.0, 1.0, 2.0]
+    gys = [-2.0, -1.0, 0.0, 1.0, 2.0]
+    zg = listFill(25, 0.0)
+    for r in range(5) {
+        for c in range(5) { zg[r * 5 + c] = float((r - 2) * (r - 2) + (c - 2) * (c - 2)) }
+    }
+
+    figs = [
+        figureSize(760, 420).setTitle("Line").addLine("S", xs, ys, ""),
+        figureSize(760, 420).setTitle("Area").setSmooth(true).setPoints(true).addArea("S", xs, ys, ""),
+        figureSize(760, 420).setTitle("FillBetween").addFillBetween("CI", xs, [8.0, 14.0, 11.0, 20.0, 18.0], ys, ""),
+        figureSize(760, 420).setTitle("Scatter").setTrendline(true).setConfidenceBand(true).addScatter("S", xs, ys, ""),
+        figureSize(760, 420).setTitle("Bubble").addBubble("S", xs, ys, [10.0, 30.0, 20.0, 50.0, 40.0], ""),
+        figureSize(760, 420).setTitle("Strip").addStrip("G1", dist, "").addStrip("G2", [14.0, 15.0, 16.5, 18.0, 19.0], ""),
+        figureSize(760, 420).setTitle("Bar").setValueLabels(true).addBar("S", cats, ys, ""),
+        figureSize(760, 420).setTitle("Stacked").addStackedBar("S1", cats, ys, "").addStackedBar("S2", cats, [5.0, 6.0, 7.0, 8.0, 9.0], ""),
+        figureSize(760, 420).setTitle("HBar").addHorizontalBar("S", cats, ys, ""),
+        figureSize(760, 420).setTitle("Hist").addHistogram("H", dist, 5, true, "").addKde("KDE", dist, 24, ""),
+        figureSize(760, 420).setTitle("Box").addBox("G1", dist).addBox("G2", [14.0, 15.0, 16.0, 18.0, 29.0]),
+        figureSize(760, 420).setTitle("Violin").addViolinSwarm("G1", dist, "").addViolin("G2", [14.0, 15.5, 17.0, 18.5, 20.0], ""),
+        figureSize(760, 420).setTitle("Heatmap").addHeatmap(["R1", "R2"], ["C1", "C2"], [1.0, 0.3, 0.3, 1.0]),
+        figureSize(760, 420).setTitle("Pie").addPie(["A", "B", "C"], [45.0, 35.0, 20.0], 0.0),
+        figureSize(760, 420).setTitle("Donut").addPie(["A", "B", "C"], [45.0, 35.0, 20.0], 0.58),
+        figureSize(760, 420).setTitle("ErrorBar").addAsymErrorBar("E", xs, ys, [1.0, 1.2, 0.8, 1.5, 1.1], [2.0, 2.5, 1.8, 3.0, 2.2], ""),
+        figureSize(760, 420).setTitle("Candle").setCategories(cats).addCandlestick("T", [10.0, 12.0, 11.0, 14.0, 13.0], [13.0, 14.0, 15.0, 16.0, 15.0], [9.0, 10.5, 10.0, 12.0, 11.5], [12.0, 11.0, 14.0, 13.0, 14.5]),
+        figureSize(760, 420).setTitle("Stock").setCategories(cats).addStock("T", [10.0, 12.0, 11.0, 14.0, 13.0], [13.0, 14.0, 15.0, 16.0, 15.0], [9.0, 10.5, 10.0, 12.0, 11.5], [12.0, 11.0, 14.0, 13.0, 14.5], [100.0, 150.0, 130.0, 180.0, 160.0]),
+        figureSize(760, 420).setTitle("Funnel").addFunnel(["V", "T", "A", "P"], [1000.0, 520.0, 240.0, 95.0]),
+        figureSize(760, 420).setTitle("RangeH").addRange("R", ["API", "DB", "Cache"], [2.0, 5.0, 1.0], [14.0, 28.0, 4.0], ""),
+        figureSize(760, 420).setTitle("RangeV").setVertical(true).addRange("R", ["API", "DB", "Cache"], [2.0, 5.0, 1.0], [14.0, 28.0, 4.0], ""),
+        figureSize(760, 420).setTitle("Radar").addRadar("A", ["S", "M", "L", "D", "U"], [90.0, 80.0, 85.0, 75.0, 95.0], ""),
+        figureSize(760, 420).setTitle("Treemap").addTreemap(["Core", "SVG", "PDF", "CLI"], [45.0, 30.0, 15.0, 10.0]),
+        figureSize(760, 420).setTitle("Tree").addTree(["Root", "L", "R", "LL"], [-1, 0, 0, 1], [100.0, 40.0, 60.0, 20.0]),
+        figureSize(760, 420).setTitle("Graph").addGraph(["In", "Mid", "Out"], [0.1, 0.5, 0.9], [0.5, 0.3, 0.5], [0.0, 1.0], [1.0, 2.0]),
+        figureSize(760, 420).setTitle("Sankey").addSankey(["A", "B", "C", "D"], [0.0, 0.0, 1.0], [2.0, 3.0, 3.0], [40.0, 25.0, 35.0]),
+        figureSize(760, 420).setTitle("Waterfall").addWaterfall(["Start", "Up", "Down", "End"], [100.0, 35.0, -18.0, 117.0]),
+        figureSize(760, 420).setTitle("WorldMap").addWorldMap(["NA", "EU", "AS", "OC"], [82.0, 74.0, 91.0, 48.0]),
+        figureSize(760, 420).setTitle("Gauge").addGauge("SLA", 98.5, 90.0, 100.0, 99.0),
+        figureSize(760, 420).setTitle("Table").addTable(["Name", "Score", "Delta"], [["Alpha", "94.2", "+4.1%"], ["Beta", "88.0", "-1.2%"]]),
+        figureSize(760, 420).setTitle("DiffV").addDiff("D", cats, [10.0, 12.0, 14.0, 16.0, 18.0], [14.0, 9.0, 18.0, 13.0, 24.0]),
+        figureSize(760, 420).setTitle("DiffH").setHorizontal(true).addDiffDelta("D", cats, [4.0, -3.0, 5.0, -2.0, 6.0]),
+        figureSize(760, 420).setTitle("Contour").addContour(gxs, gys, zg, 5, false),
+        figureSize(760, 420).setTitle("ContourF").setColormap("viridis").addContour(gxs, gys, zg, 5, true),
+        figureSize(760, 420).setTitle("Hexbin").setColormap("plasma").addHexbin("H", [1.0, 1.2, 2.0, 2.5, 3.0, 3.2, 4.0], [2.0, 2.3, 3.0, 3.4, 2.1, 4.0, 3.8], 8),
+        figureSize(760, 420).setTitle("Kde2d").setColormap("cividis").addKde2d("K", [1.0, 1.5, 2.0, 2.2, 2.8, 3.1, 3.5], [1.0, 1.8, 2.1, 2.4, 2.9, 3.2, 3.8], 10),
+        figureSize(760, 420).setTitle("Polar").addPolar("P", [0.0, 90.0, 180.0, 270.0], [10.0, 20.0, 15.0, 25.0], ""),
+        figureSize(760, 420).setTitle("WindRose").addWindRose("W", [0.0, 45.0, 90.0, 180.0, 270.0], [12.0, 24.0, 18.0, 9.0, 21.0], "")
+    ]
+
+    for i in range(len(figs)) {
+        svg = renderSvg(figs[i])
+        assert(validateSvgXml(svg))
+        assertCoordsInViewBox(svg, 760, 420)
+    }
+
+    # Subplots & FacetGrid also pass strict XML validation
+    sp = subplots(1, 2, 860, 360).setTitle("Subplots XML").addPanel(figs[0]).addPanel(figs[6])
+    assert(validateSvgXml(renderSubplotsSvg(sp)))
+
+    fw = facetWrap([figs[0], figs[3]], 2, 860, 360).setTitle("Facet XML")
+    assert(validateSvgXml(renderFacetSvg(fw)))
+}
+
+test "multi-annotation callouts produce non-overlapping annotation boxes inside SVG viewBox" {
+    fig = figureSize(820, 460)
+        .setTitle("Crowded Annotations Repulsion")
+        .setTheme(themeLight())
+        .addLine("Metric", [1.0, 2.0, 3.0, 4.0, 5.0], [40.0, 42.0, 41.0, 43.0, 42.5], "")
+        .addAnnotation(2.0, 42.0, "Alpha Peak")
+        .addAnnotation(2.1, 41.8, "Beta Note")
+        .addAnnotation(2.2, 41.5, "Gamma Alert")
+        .addCallout(2.3, 41.9, 10.0, -20.0, "Delta Callout")
+    svg = renderSvg(fig)
+    assert(validateSvgXml(svg))
+    assertCoordsInViewBox(svg, 820, 460)
+
+    # Extract every .up-annotation-box rect (x, y, width, height) and verify zero overlaps
+    xs = List<float>(); ys = List<float>(); ws = List<float>(); hs = List<float>()
+    lines = svg.split("\n")
+    for i in range(len(lines)) {
+        ln = lines[i]
+        if !ln.contains("up-annotation-box") { continue }
+        pX = ln.indexOf(" x=\""); pY = ln.indexOf(" y=\""); pW = ln.indexOf(" width=\""); pH = ln.indexOf(" height=\"")
+        assert(pX >= 0 && pY >= 0 && pW >= 0 && pH >= 0)
+        xs.push(parseFloatAt(ln, pX + 4))
+        ys.push(parseFloatAt(ln, pY + 4))
+        ws.push(parseFloatAt(ln, pW + 8))
+        hs.push(parseFloatAt(ln, pH + 9))
+    }
+    assertEq(len(xs), 4)
+    for i in range(len(xs)) {
+        assert(xs[i] >= 0.0 && xs[i] + ws[i] <= 820.0)
+        assert(ys[i] >= 0.0 && ys[i] + hs[i] <= 460.0)
+        for j in range(i + 1, len(xs)) {
+            ox = min(xs[i] + ws[i], xs[j] + ws[j]) - max(xs[i], xs[j])
+            oy = min(ys[i] + hs[i], ys[j] + hs[j]) - max(ys[i], ys[j])
+            assert(!(ox > 0.5 && oy > 0.5))
+        }
+    }
+}

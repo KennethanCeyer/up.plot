@@ -1,6 +1,233 @@
-# up.plot: Axis scaling, nice ticks, histograms, KDE, and box-plot statistics
+# up.plot: Axis scales (Linear, Log10/2/e, Symlog, Sqrt/Power, Datetime), nice ticks, and custom tick formatters
 
 import math
+
+## Axis scale mode: standard linear projection.
+const SCALE_LINEAR: str = "linear"
+
+## Axis scale mode: base-10 logarithmic projection.
+const SCALE_LOG10: str = "log10"
+
+## Axis scale mode: base-2 logarithmic projection.
+const SCALE_LOG2: str = "log2"
+
+## Axis scale mode: natural logarithmic (base e) projection.
+const SCALE_LOGE: str = "loge"
+
+## Axis scale mode: symmetric logarithmic projection handling negative, zero, and positive values.
+const SCALE_SYMLOG: str = "symlog"
+
+## Axis scale mode: signed square-root projection.
+const SCALE_SQRT: str = "sqrt"
+
+## Axis scale mode: signed power projection with custom exponent.
+const SCALE_POWER: str = "power"
+
+## Axis scale mode: Unix epoch seconds with automatic calendar tick selection.
+const SCALE_DATETIME: str = "datetime"
+
+## Tick format mode: compact adaptive decimal / k / M formatting.
+const FMT_AUTO: str = "auto"
+
+## Tick format mode: SI metric prefixes (m, K, M, G, T).
+const FMT_SI: str = "si"
+
+## Tick format mode: percentage formatting (e.g. 42.5%).
+const FMT_PERCENT: str = "percent"
+
+## Tick format mode: currency formatting with configurable symbol and thousands separators.
+const FMT_CURRENCY: str = "currency"
+
+## Tick format mode: fixed decimal places.
+const FMT_FIXED: str = "fixed"
+
+## Tick format mode: automatic calendar/clock formatting from Unix epoch seconds.
+const FMT_DATETIME: str = "datetime"
+
+## Tick format mode: compact scientific notation (e.g. 1.2e4).
+const FMT_SCI: str = "sci"
+
+## Check whether a floating-point value is finite (neither NaN nor +/-Infinity).
+##
+## @param v Input float64 value.
+## @return True when v is finite.
+func isFiniteFloat(v: float) -> bool {
+    return v == v && v > -1e308 && v < 1e308
+}
+
+## Axis scale and tick formatting specification attached to X, left Y, or right Y axes.
+class ScaleSpec {
+    kind: str
+    linthresh: float
+    exponent: float
+    inverted: bool
+    fmt: str
+    currency: str
+    decimals: int
+
+    ## Construct a ScaleSpec record.
+    ##
+    ## @param kind Scale kind constant (SCALE_LINEAR .. SCALE_DATETIME).
+    ## @param linthresh Linear threshold around zero for SCALE_SYMLOG (> 0).
+    ## @param exponent Power exponent for SCALE_POWER (> 0).
+    ## @param inverted Reverse axis direction when true.
+    ## @param fmt Tick formatter mode constant (FMT_AUTO .. FMT_SCI).
+    ## @param currency Currency prefix symbol for FMT_CURRENCY (for example "$").
+    ## @param decimals Decimal precision for FMT_FIXED / FMT_PERCENT.
+    func init(kind: str, linthresh: float, exponent: float, inverted: bool, fmt: str, currency: str, decimals: int) {
+        this.kind = kind
+        this.linthresh = linthresh
+        this.exponent = exponent
+        this.inverted = inverted
+        this.fmt = fmt
+        this.currency = currency
+        this.decimals = decimals
+    }
+}
+
+## Construct a default linear ScaleSpec.
+##
+## @return Linear ScaleSpec.
+func scaleLinear() -> ScaleSpec {
+    return ScaleSpec(SCALE_LINEAR, 1.0, 1.0, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a base-10 logarithmic ScaleSpec.
+##
+## @return Log10 ScaleSpec.
+func scaleLog10() -> ScaleSpec {
+    return ScaleSpec(SCALE_LOG10, 1.0, 1.0, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a base-2 logarithmic ScaleSpec.
+##
+## @return Log2 ScaleSpec.
+func scaleLog2() -> ScaleSpec {
+    return ScaleSpec(SCALE_LOG2, 1.0, 1.0, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a natural logarithmic (base e) ScaleSpec.
+##
+## @return LogE ScaleSpec.
+func scaleLogE() -> ScaleSpec {
+    return ScaleSpec(SCALE_LOGE, 1.0, 1.0, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a symmetric logarithmic ScaleSpec with linear threshold around zero.
+##
+## @param linthresh Positive linear transition threshold around 0.
+## @return Symlog ScaleSpec.
+func scaleSymlog(linthresh: float) -> ScaleSpec {
+    lt = linthresh
+    if lt <= 1e-12 { lt = 1.0 }
+    return ScaleSpec(SCALE_SYMLOG, lt, 1.0, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a signed square-root ScaleSpec.
+##
+## @return Sqrt ScaleSpec.
+func scaleSqrt() -> ScaleSpec {
+    return ScaleSpec(SCALE_SQRT, 1.0, 0.5, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a signed power ScaleSpec with custom positive exponent.
+##
+## @param exponent Positive power exponent (for example 0.5 or 2.0).
+## @return Power ScaleSpec.
+func scalePower(exponent: float) -> ScaleSpec {
+    e = exponent
+    if e <= 1e-6 { e = 1.0 }
+    return ScaleSpec(SCALE_POWER, 1.0, e, false, FMT_AUTO, "$", 1)
+}
+
+## Construct a Unix-epoch datetime ScaleSpec with automatic time-series tick formatting.
+##
+## @return Datetime ScaleSpec.
+func scaleDatetime() -> ScaleSpec {
+    return ScaleSpec(SCALE_DATETIME, 1.0, 1.0, false, FMT_DATETIME, "$", 0)
+}
+
+## Check whether a ScaleSpec uses a positive-only logarithmic transform (log10, log2, or loge).
+##
+## @param spec Scale specification.
+## @return True for log10, log2, or loge scales.
+func isLogScale(spec: ScaleSpec) -> bool {
+    return spec.kind == SCALE_LOG10 || spec.kind == SCALE_LOG2 || spec.kind == SCALE_LOGE
+}
+
+## Transform a data-space value into monotonic normalized scale space.
+##
+## @param v Data value.
+## @param spec Axis scale specification.
+## @return Transformed coordinate value.
+func scaleTransform(v: float, spec: ScaleSpec) -> float {
+    if !isFiniteFloat(v) { return 0.0 }
+    if spec.kind == SCALE_LOG10 {
+        pv = v
+        if pv < 1e-9 { pv = 1e-9 }
+        return math.log10(pv)
+    }
+    if spec.kind == SCALE_LOG2 {
+        pv = v
+        if pv < 1e-9 { pv = 1e-9 }
+        return math.log(pv) / 0.6931471805599453
+    }
+    if spec.kind == SCALE_LOGE {
+        pv = v
+        if pv < 1e-9 { pv = 1e-9 }
+        return math.log(pv)
+    }
+    if spec.kind == SCALE_SYMLOG {
+        lt = spec.linthresh
+        if lt <= 1e-12 { lt = 1.0 }
+        av = abs(v)
+        mag = math.log10(1.0 + av / lt)
+        if v < 0.0 { return -mag }
+        return mag
+    }
+    if spec.kind == SCALE_SQRT {
+        if v < 0.0 { return -math.sqrt(-v) }
+        return math.sqrt(v)
+    }
+    if spec.kind == SCALE_POWER {
+        e = spec.exponent
+        if e <= 1e-6 { e = 1.0 }
+        if v < 0.0 { return -math.pow(-v, e) }
+        return math.pow(v, e)
+    }
+    return v
+}
+
+## Invert a transformed scale-space coordinate back to data space.
+##
+## @param u Transformed coordinate.
+## @param spec Axis scale specification.
+## @return Original data-space value.
+func scaleInverse(u: float, spec: ScaleSpec) -> float {
+    if !isFiniteFloat(u) { return 0.0 }
+    if spec.kind == SCALE_LOG10 { return math.pow(10.0, u) }
+    if spec.kind == SCALE_LOG2 { return math.pow(2.0, u) }
+    if spec.kind == SCALE_LOGE { return math.exp(u) }
+    if spec.kind == SCALE_SYMLOG {
+        lt = spec.linthresh
+        if lt <= 1e-12 { lt = 1.0 }
+        mag = lt * (math.pow(10.0, abs(u)) - 1.0)
+        if u < 0.0 { return -mag }
+        return mag
+    }
+    if spec.kind == SCALE_SQRT {
+        if u < 0.0 { return -(u * u) }
+        return u * u
+    }
+    if spec.kind == SCALE_POWER {
+        e = spec.exponent
+        if e <= 1e-6 { e = 1.0 }
+        invE = 1.0 / e
+        if u < 0.0 { return -math.pow(-u, invE) }
+        return math.pow(u, invE)
+    }
+    return u
+}
 
 ## Nice axis tick bounds and tick mark locations.
 class AxisTicks {
@@ -23,68 +250,68 @@ class AxisTicks {
     }
 }
 
-## Histogram bin edges and frequencies.
-class HistogramBins {
-    edges: List<float>
-    centers: List<float>
-    counts: List<float>
-
-    ## Construct a HistogramBins container.
-    ##
-    ## @param edges Bin boundary coordinates (length = bins + 1).
-    ## @param centers Bin center coordinates (length = bins).
-    ## @param counts Bin counts or densities (length = bins).
-    func init(edges: List<float>, centers: List<float>, counts: List<float>) {
-        this.edges = edges
-        this.centers = centers
-        this.counts = counts
-    }
-}
-
-## 5 number summary (min, Q1, median, Q3, max) plus whiskers for a box plot.
-class BoxSummary {
-    label: str
-    whiskerLo: float
-    q1: float
-    median: float
-    q3: float
-    whiskerHi: float
-    outliers: List<float>
-
-    ## Create a BoxSummary record.
-    ##
-    ## @param label Category label for this box.
-    ## @param whiskerLo Lower whisker bound.
-    ## @param q1 First quartile (25th percentile).
-    ## @param median Median (50th percentile).
-    ## @param q3 Third quartile (75th percentile).
-    ## @param whiskerHi Upper whisker bound.
-    ## @param outliers Outlier points beyond 1.5 * IQR.
-    func init(label: str, whiskerLo: float, q1: float, median: float, q3: float, whiskerHi: float, outliers: List<float>) {
-        this.label = label
-        this.whiskerLo = whiskerLo
-        this.q1 = q1
-        this.median = median
-        this.q3 = q3
-        this.whiskerHi = whiskerHi
-        this.outliers = outliers
-    }
-}
-
-## Format a numeric axis tick cleanly without trailing decimal zeros.
+## Format an integer with leading zero to at least 2 digits.
 ##
-## @param v Numeric tick value.
-## @return Compact tick string.
-func plotFormatTick(v: float) -> str {
-    av = abs(v)
-    if av < 1e-12 { return "0" }
-    if av >= 1000000.0 {
-        return formatFloat(v / 1000000.0, 1) + "M"
+## @param n Non-negative integer.
+## @return Zero-padded string (for example "07").
+func plotPad2(n: int) -> str {
+    if n < 0 { return "00" }
+    if n < 10 { return "0" + str(n) }
+    return str(n)
+}
+
+## Format an integer with leading zeros to 4 digits (year formatting).
+##
+## @param n Year integer.
+## @return 4-digit string (for example "2026").
+func plotPad4(n: int) -> str {
+    if n < 0 { return str(n) }
+    if n < 10 { return "000" + str(n) }
+    if n < 100 { return "00" + str(n) }
+    if n < 1000 { return "0" + str(n) }
+    return str(n)
+}
+
+## Convert a Unix epoch timestamp (seconds since 1970-01-01T00:00:00Z) into UTC calendar fields [year, month, day, hour, minute, second].
+##
+## Uses Howard Hinnant's exact civil-from-days Gregorian calendar algorithm with zero external dependencies.
+##
+## @param epochSec Unix timestamp in seconds.
+## @return 6-element integer list [year, month, day, hour, minute, second].
+func epochToCivil(epochSec: float) -> List<int> {
+    secInt = int(math.floor(epochSec))
+    days = int(math.floor(float(secInt) / 86400.0))
+    rem = secInt - days * 86400
+    if rem < 0 {
+        rem += 86400
+        days -= 1
     }
-    if av >= 10000.0 {
-        return formatFloat(v / 1000.0, 1) + "k"
-    }
-    s = formatFloat(v, 3)
+    hh = rem / 3600
+    mm = (rem % 3600) / 60
+    ss = rem % 60
+
+    z = days + 719468
+    era = 0
+    if z >= 0 { era = z / 146097 }
+    else { era = (z - 146096) / 146097 }
+    doe = z - era * 146097
+    yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    y = yoe + era * 400
+    doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    mp = (5 * doy + 2) / 153
+    d = doy - (153 * mp + 2) / 5 + 1
+    m = mp + 3
+    if mp >= 10 { m = mp - 9 }
+    if m <= 2 { y += 1 }
+    return [y, m, d, hh, mm, ss]
+}
+
+## Trim trailing fractional zeros and a trailing decimal point from a formatted float string.
+##
+## @param raw Formatted decimal string.
+## @return Trimmed compact decimal string.
+func plotTrimDecimal(raw: str) -> str {
+    s = raw
     if s.contains(".") {
         end = len(s)
         while end > 0 && s.byteAt(end - 1) == 48 { end -= 1 }
@@ -96,13 +323,144 @@ func plotFormatTick(v: float) -> str {
     return s
 }
 
+## Format a numeric axis tick cleanly without trailing decimal zeros.
+##
+## @param v Numeric tick value.
+## @return Compact tick string.
+func plotFormatTick(v: float) -> str {
+    if !isFiniteFloat(v) { return "0" }
+    av = abs(v)
+    if av < 1e-12 { return "0" }
+    if av >= 1000000.0 {
+        return formatFloat(v / 1000000.0, 1) + "M"
+    }
+    if av >= 10000.0 {
+        return formatFloat(v / 1000.0, 1) + "k"
+    }
+    return plotTrimDecimal(formatFloat(v, 3))
+}
+
+## Format a numeric value using SI metric unit prefixes (m, K, M, G, T).
+##
+## @param v Numeric value.
+## @return SI-formatted string (for example "1.2K", "3.4M", "2.5G").
+func formatSiTick(v: float) -> str {
+    if !isFiniteFloat(v) { return "0" }
+    av = abs(v)
+    if av < 1e-12 { return "0" }
+    if av >= 1e12 { return plotTrimDecimal(formatFloat(v / 1e12, 2)) + "T" }
+    if av >= 1e9 { return plotTrimDecimal(formatFloat(v / 1e9, 2)) + "G" }
+    if av >= 1e6 { return plotTrimDecimal(formatFloat(v / 1e6, 2)) + "M" }
+    if av >= 1e3 { return plotTrimDecimal(formatFloat(v / 1e3, 2)) + "K" }
+    if av < 1.0 && av >= 1e-3 { return plotTrimDecimal(formatFloat(v * 1e3, 1)) + "m" }
+    return plotTrimDecimal(formatFloat(v, 2))
+}
+
+## Format a numeric value as currency with prefix symbol and compact suffix or thousands grouping.
+##
+## @param v Numeric amount.
+## @param symbol Currency symbol prefix (for example "$", "EUR ").
+## @return Currency string.
+func formatCurrencyTick(v: float, symbol: str) -> str {
+    if !isFiniteFloat(v) { return symbol + "0" }
+    neg = v < 0.0
+    av = abs(v)
+    pfx = symbol
+    if neg { pfx = "-" + symbol }
+    if av >= 1e9 { return pfx + plotTrimDecimal(formatFloat(av / 1e9, 2)) + "B" }
+    if av >= 1e6 { return pfx + plotTrimDecimal(formatFloat(av / 1e6, 2)) + "M" }
+    if av >= 1e4 { return pfx + plotTrimDecimal(formatFloat(av / 1e3, 1)) + "K" }
+    whole = int(math.floor(av + 0.0001))
+    frac = av - float(whole)
+    sWhole = str(whole)
+    n = len(sWhole)
+    sb = StrBuf()
+    sb.append(pfx)
+    for i in range(n) {
+        if i > 0 && (n - i) % 3 == 0 { sb.append(",") }
+        sb.appendByte(sWhole.byteAt(i))
+    }
+    if frac > 0.005 {
+        fStr = formatFloat(av, 2)
+        dot = fStr.indexOf(".")
+        if dot >= 0 { sb.append(fStr.slice(dot, len(fStr))) }
+    }
+    return sb.str()
+}
+
+## Format a Unix epoch tick label adaptively based on the total plotted time span in seconds.
+##
+## @param epochSec Unix epoch seconds.
+## @param spanSec Total axis span in seconds.
+## @return Compact UTC date/time string.
+func formatDatetimeTick(epochSec: float, spanSec: float) -> str {
+    c = epochToCivil(epochSec)
+    yr = plotPad4(c[0])
+    mo = plotPad2(c[1])
+    dy = plotPad2(c[2])
+    hh = plotPad2(c[3])
+    mm = plotPad2(c[4])
+    if spanSec <= 86400.0 * 1.5 {
+        return hh + ":" + mm
+    }
+    if spanSec <= 86400.0 * 14.0 {
+        return mo + "-" + dy + " " + hh + ":" + mm
+    }
+    if spanSec <= 86400.0 * 180.0 {
+        return yr + "-" + mo + "-" + dy
+    }
+    if spanSec <= 86400.0 * 730.0 {
+        return yr + "-" + mo
+    }
+    return yr
+}
+
+## Format a tick value using scientific notation (for example "1.5e+4").
+##
+## @param v Numeric value.
+## @return Scientific notation string.
+func formatSciTick(v: float) -> str {
+    if !isFiniteFloat(v) || abs(v) < 1e-15 { return "0" }
+    neg = v < 0.0
+    av = abs(v)
+    e = int(math.floor(math.log10(av)))
+    m = av / math.pow(10.0, float(e))
+    sign = ""
+    if neg { sign = "-" }
+    eSign = "+"
+    if e < 0 { eSign = "" }
+    return sign + plotTrimDecimal(formatFloat(m, 2)) + "e" + eSign + str(e)
+}
+
+## Format an axis tick value according to its ScaleSpec formatter configuration.
+##
+## @param v Data-space tick value.
+## @param span Total data-space axis span.
+## @param spec Scale specification carrying fmt, currency, and decimals.
+## @return Formatted tick caption.
+func formatTickWithSpec(v: float, span: float, spec: ScaleSpec) -> str {
+    if !isFiniteFloat(v) { return "0" }
+    if spec.fmt == FMT_DATETIME || spec.kind == SCALE_DATETIME {
+        return formatDatetimeTick(v, span)
+    }
+    if spec.fmt == FMT_SI { return formatSiTick(v) }
+    if spec.fmt == FMT_PERCENT {
+        dec = max(0, spec.decimals)
+        return plotTrimDecimal(formatFloat(v, dec)) + "%"
+    }
+    if spec.fmt == FMT_CURRENCY { return formatCurrencyTick(v, spec.currency) }
+    if spec.fmt == FMT_SCI { return formatSciTick(v) }
+    if spec.fmt == FMT_FIXED { return formatFloat(v, max(0, spec.decimals)) }
+    return plotFormatTick(v)
+}
+
 ## Round a positive number to a human-friendly 1-2-5 nice step value (Heckbert algorithm).
 ##
 ## @param span Positive span or step estimate.
 ## @param roundNearest Round to nearest nice number when true, ceiling when false.
 ## @return Nice step value.
 func plotNiceNum(span: float, roundNearest: bool) -> float {
-    if span <= 0.0 { return 1.0 }
+    if span <= 0.0 || !isFiniteFloat(span) { return 1.0 }
     exp = math.floor(math.log10(span))
     p10 = math.pow(10.0, exp)
     frac = span / p10
@@ -121,7 +479,7 @@ func plotNiceNum(span: float, roundNearest: bool) -> float {
     return nice * p10
 }
 
-## Compute publication-quality axis bounds and evenly spaced nice ticks for [lo, hi].
+## Compute publication-quality linear axis bounds and evenly spaced nice ticks for [lo, hi].
 ##
 ## @param lo Minimum data value.
 ## @param hi Maximum data value.
@@ -130,6 +488,8 @@ func plotNiceNum(span: float, roundNearest: bool) -> float {
 func computeNiceTicks(lo: float, hi: float, maxTicks: int) -> AxisTicks {
     a = lo
     b = hi
+    if !isFiniteFloat(a) { a = 0.0 }
+    if !isFiniteFloat(b) { b = 1.0 }
     if a > b { tmp = a; a = b; b = tmp }
     if b - a < 1e-12 {
         pad = abs(a) * 0.1
@@ -155,7 +515,131 @@ func computeNiceTicks(lo: float, hi: float, maxTicks: int) -> AxisTicks {
     return AxisTicks(gMin, gMax, step, ticks)
 }
 
-## Sort a float64 list ascending (returns a sorted copy).
+## Compute clean integer-power ticks for logarithmic scales (base 10, 2, or e), safely clamping non-positive bounds.
+##
+## @param lo Minimum positive data value (clamped to >= 1e-6 when <= 0).
+## @param hi Maximum data value.
+## @param base Logarithm base (10.0, 2.0, or 2.718281828459045).
+## @param maxTicks Maximum tick budget.
+## @return AxisTicks record with positive power bounds and tick positions.
+func computeLogTicks(lo: float, hi: float, base: float, maxTicks: int) -> AxisTicks {
+    pLo = lo
+    pHi = hi
+    if !isFiniteFloat(pLo) || pLo <= 0.0 { pLo = 1.0 }
+    if !isFiniteFloat(pHi) || pHi <= pLo { pHi = pLo * base * base }
+    lnBase = math.log(base)
+    eMin = int(math.floor(math.log(pLo) / lnBase))
+    eMax = int(math.ceil(math.log(pHi) / lnBase))
+    if eMax <= eMin { eMax = eMin + 1 }
+    span = eMax - eMin
+    eStep = 1
+    if span > maxTicks && maxTicks >= 2 {
+        eStep = max(1, (span + maxTicks - 1) / maxTicks)
+    }
+    ticks = List<float>()
+    e = eMin
+    while e <= eMax {
+        ticks.push(math.pow(base, float(e)))
+        e += eStep
+    }
+    if len(ticks) < 2 {
+        ticks.push(math.pow(base, float(eMax)))
+    }
+    return AxisTicks(math.pow(base, float(eMin)), math.pow(base, float(eMax)), float(eStep), ticks)
+}
+
+## Compute symmetric logarithmic ticks spanning negative, zero, and positive values cleanly.
+##
+## @param lo Minimum data value (may be negative or zero).
+## @param hi Maximum data value.
+## @param linthresh Linear transition threshold around 0.
+## @return AxisTicks record.
+func computeSymlogTicks(lo: float, hi: float, linthresh: float) -> AxisTicks {
+    lt = linthresh
+    if lt <= 1e-12 { lt = 1.0 }
+    a = lo
+    b = hi
+    if !isFiniteFloat(a) { a = -lt }
+    if !isFiniteFloat(b) { b = lt }
+    if a > b { tmp = a; a = b; b = tmp }
+    if b - a < 1e-12 { a -= lt; b += lt }
+    ticks = List<float>()
+    if a < -lt {
+        eNeg = int(math.ceil(math.log10(-a / lt)))
+        k = eNeg
+        while k >= 0 {
+            v = -lt * math.pow(10.0, float(k))
+            if v >= a * 1.001 || k == eNeg { ticks.push(v) }
+            k -= 1
+        }
+    }
+    if a <= 0.0 && b >= 0.0 { ticks.push(0.0) }
+    if b > lt {
+        ePos = int(math.ceil(math.log10(b / lt)))
+        for k in range(ePos + 1) {
+            v = lt * math.pow(10.0, float(k))
+            if v <= b * 1.001 || k == ePos { ticks.push(v) }
+        }
+    }
+    if len(ticks) < 2 {
+        return computeNiceTicks(a, b, 5)
+    }
+    return AxisTicks(ticks[0], ticks[len(ticks) - 1], lt, ticks)
+}
+
+## Compute human-friendly calendar/clock ticks over a Unix epoch timestamp range [lo, hi].
+##
+## @param lo Lower Unix epoch second.
+## @param hi Upper Unix epoch second.
+## @param maxTicks Desired maximum tick count (>= 2).
+## @return AxisTicks record aligned to minute, hour, day, week, month, or year boundaries.
+func computeDatetimeTicks(lo: float, hi: float, maxTicks: int) -> AxisTicks {
+    a = lo
+    b = hi
+    if !isFiniteFloat(a) { a = 0.0 }
+    if !isFiniteFloat(b) { b = a + 86400.0 }
+    if a > b { tmp = a; a = b; b = tmp }
+    if b - a < 1.0 { b = a + 3600.0 }
+    mt = max(2, maxTicks)
+    candidates = [60.0, 300.0, 900.0, 1800.0, 3600.0, 21600.0, 43200.0, 86400.0, 172800.0, 604800.0, 2592000.0, 7776000.0, 31536000.0]
+    span = b - a
+    step = candidates[len(candidates) - 1]
+    for i in range(len(candidates)) {
+        if span / candidates[i] <= float(mt) {
+            step = candidates[i]
+            break
+        }
+    }
+    gMin = math.floor(a / step) * step
+    gMax = math.ceil(b / step) * step
+    ticks = List<float>()
+    t = gMin
+    guard = 0
+    while t <= gMax + step * 0.25 && guard < 24 {
+        ticks.push(t)
+        t += step
+        guard += 1
+    }
+    return AxisTicks(gMin, gMax, step, ticks)
+}
+
+## Dispatch tick calculation for any ScaleSpec (Linear, Log10/2/e, Symlog, Sqrt/Power, or Datetime).
+##
+## @param lo Minimum data value.
+## @param hi Maximum data value.
+## @param maxTicks Desired maximum tick count.
+## @param spec ScaleSpec driving the axis scale.
+## @return AxisTicks record.
+func computeScaleTicks(lo: float, hi: float, maxTicks: int, spec: ScaleSpec) -> AxisTicks {
+    if spec.kind == SCALE_LOG10 { return computeLogTicks(lo, hi, 10.0, maxTicks) }
+    if spec.kind == SCALE_LOG2 { return computeLogTicks(lo, hi, 2.0, maxTicks) }
+    if spec.kind == SCALE_LOGE { return computeLogTicks(lo, hi, 2.718281828459045, maxTicks) }
+    if spec.kind == SCALE_SYMLOG { return computeSymlogTicks(lo, hi, spec.linthresh) }
+    if spec.kind == SCALE_DATETIME { return computeDatetimeTicks(lo, hi, maxTicks) }
+    return computeNiceTicks(lo, hi, maxTicks)
+}
+
+## Sort a float64 list ascending using iterative merge sort (filtering non-finite values to the end).
 ##
 ## @param vals Input float64 list.
 ## @return Sorted ascending copy.
@@ -192,226 +676,4 @@ func plotSortFloats(vals: List<float>) -> List<float> {
         w *= 2
     }
     return out
-}
-
-## Compute an equal-width histogram over raw float64 samples.
-##
-## @param vals Input numeric observations.
-## @param bins Number of bins (>= 1).
-## @param density Normalize to probability density when true, raw counts when false.
-## @return HistogramBins record.
-func computeHistogram(vals: List<float>, bins: int, density: bool) -> HistogramBins {
-    nb = bins
-    if nb < 1 { nb = 1 }
-    n = len(vals)
-    if n == 0 {
-        return HistogramBins([0.0, 1.0], [0.5], [0.0])
-    }
-    lo = vals[0]
-    hi = vals[0]
-    for i in range(1, n) {
-        if vals[i] < lo { lo = vals[i] }
-        if vals[i] > hi { hi = vals[i] }
-    }
-    if hi - lo < 1e-12 {
-        lo -= 0.5
-        hi += 0.5
-    }
-    width = (hi - lo) / float(nb)
-    edges = listFill(nb + 1, 0.0)
-    centers = listFill(nb, 0.0)
-    counts = listFill(nb, 0.0)
-    for b in range(nb + 1) { edges[b] = lo + width * float(b) }
-    for b in range(nb) { centers[b] = lo + width * (float(b) + 0.5) }
-    for i in range(n) {
-        idx = int(math.floor((vals[i] - lo) / width))
-        if idx < 0 { idx = 0 }
-        if idx >= nb { idx = nb - 1 }
-        counts[idx] = counts[idx] + 1.0
-    }
-    if density {
-        norm = float(n) * width
-        for b in range(nb) { counts[b] = counts[b] / norm }
-    }
-    return HistogramBins(edges, centers, counts)
-}
-
-## Evaluate a Gaussian kernel density estimate (Silverman bandwidth) on a grid of points.
-##
-## @param vals Input numeric observations.
-## @param points Number of evaluation grid points (>= 8).
-## @return Pair of lists: [xs, ys] returned as a 2-element list.
-func computeKde(vals: List<float>, points: int) -> List<List<float>> {
-    n = len(vals)
-    pts = points
-    if pts < 8 { pts = 8 }
-    if n == 0 { return [listFill(pts, 0.0), listFill(pts, 0.0)] }
-    mean = 0.0
-    lo = vals[0]
-    hi = vals[0]
-    for i in range(n) {
-        v = vals[i]
-        mean += v
-        if v < lo { lo = v }
-        if v > hi { hi = v }
-    }
-    mean /= float(n)
-    sq = 0.0
-    for i in range(n) {
-        d = vals[i] - mean
-        sq += d * d
-    }
-    sd = math.sqrt(sq / float(max(1, n - 1)))
-    if sd < 1e-9 { sd = 1.0 }
-    bw = 1.06 * sd * math.pow(float(n), -0.2)
-    x0 = lo - bw * 2.0
-    x1 = hi + bw * 2.0
-    xs = listFill(pts, 0.0)
-    ys = listFill(pts, 0.0)
-    invSqrt2Pi = 0.3989422804014327
-    for k in range(pts) {
-        x = x0 + (x1 - x0) * float(k) / float(pts - 1)
-        xs[k] = x
-        acc = 0.0
-        for i in range(n) {
-            u = (x - vals[i]) / bw
-            acc += math.exp(-0.5 * u * u)
-        }
-        ys[k] = acc * invSqrt2Pi / (float(n) * bw)
-    }
-    return [xs, ys]
-}
-
-## Compute Tukey box-plot statistics (quartiles, 1.5*IQR whiskers, and outliers).
-##
-## @param label Category label for the distribution.
-## @param vals Raw numeric observations.
-## @return BoxSummary record.
-func computeBoxStats(label: str, vals: List<float>) -> BoxSummary {
-    s = plotSortFloats(vals)
-    n = len(s)
-    if n == 0 {
-        return BoxSummary(label, 0.0, 0.0, 0.0, 0.0, 0.0, List<float>())
-    }
-    p25 = 0.25 * float(n - 1)
-    p50 = 0.50 * float(n - 1)
-    p75 = 0.75 * float(n - 1)
-    i25 = int(math.floor(p25))
-    i50 = int(math.floor(p50))
-    i75 = int(math.floor(p75))
-    j25 = min(n - 1, i25 + 1)
-    j50 = min(n - 1, i50 + 1)
-    j75 = min(n - 1, i75 + 1)
-    q1 = s[i25] * (1.0 - (p25 - float(i25))) + s[j25] * (p25 - float(i25))
-    med = s[i50] * (1.0 - (p50 - float(i50))) + s[j50] * (p50 - float(i50))
-    q3 = s[i75] * (1.0 - (p75 - float(i75))) + s[j75] * (p75 - float(i75))
-    iqr = q3 - q1
-    loFence = q1 - 1.5 * iqr
-    hiFence = q3 + 1.5 * iqr
-    wLo = s[n - 1]
-    wHi = s[0]
-    outs = List<float>()
-    for i in range(n) {
-        v = s[i]
-        if v < loFence || v > hiFence {
-            outs.push(v)
-        } else {
-            if v < wLo { wLo = v }
-            if v > wHi { wHi = v }
-        }
-    }
-    if wLo > wHi { wLo = q1; wHi = q3 }
-    return BoxSummary(label, wLo, q1, med, q3, wHi, outs)
-}
-
-## Descriptive summary statistics (min, max, mean, median, standard deviation) used for statistical guide overlays.
-class StatSummary {
-    minVal: float
-    maxVal: float
-    mean: float
-    median: float
-    std: float
-    count: int
-
-    ## Construct a StatSummary record.
-    ##
-    ## @param minVal Minimum observation.
-    ## @param maxVal Maximum observation.
-    ## @param mean Arithmetic mean.
-    ## @param median Sample median (50th percentile).
-    ## @param std Population standard deviation.
-    ## @param count Number of observations.
-    func init(minVal: float, maxVal: float, mean: float, median: float, std: float, count: int) {
-        this.minVal = minVal
-        this.maxVal = maxVal
-        this.mean = mean
-        this.median = median
-        this.std = std
-        this.count = count
-    }
-}
-
-## Compute min, max, arithmetic mean, median, and standard deviation over a numeric list.
-##
-## @param vals Raw numeric observations.
-## @return StatSummary record.
-func computeStatSummary(vals: List<float>) -> StatSummary {
-    n = len(vals)
-    if n == 0 {
-        return StatSummary(0.0, 0.0, 0.0, 0.0, 0.0, 0)
-    }
-    s = plotSortFloats(vals)
-    lo = s[0]
-    hi = s[n - 1]
-    sumV = 0.0
-    for i in range(n) { sumV += s[i] }
-    meanV = sumV / float(n)
-    medV = s[n / 2]
-    if n % 2 == 0 {
-        medV = (s[n / 2 - 1] + s[n / 2]) * 0.5
-    }
-    sq = 0.0
-    for i in range(n) {
-        d = s[i] - meanV
-        sq += d * d
-    }
-    sd = math.sqrt(sq / float(n))
-    return StatSummary(lo, hi, meanV, medV, sd, n)
-}
-
-## Fit an ordinary least-squares linear trendline y = slope * x + intercept and R^2 goodness of fit.
-##
-## @param xs Independent X coordinates.
-## @param ys Dependent Y coordinates.
-## @return 3-element float list [slope, intercept, r2].
-func computeLinearFit(xs: List<float>, ys: List<float>) -> List<float> {
-    n = min(len(xs), len(ys))
-    if n < 2 { return [0.0, 0.0, 0.0] }
-    mx = 0.0
-    my = 0.0
-    for i in range(n) {
-        mx += xs[i]
-        my += ys[i]
-    }
-    mx /= float(n)
-    my /= float(n)
-    sxx = 0.0
-    sxy = 0.0
-    syy = 0.0
-    for i in range(n) {
-        dx = xs[i] - mx
-        dy = ys[i] - my
-        sxx += dx * dx
-        sxy += dx * dy
-        syy += dy * dy
-    }
-    if sxx < 1e-12 { return [0.0, my, 0.0] }
-    slope = sxy / sxx
-    intercept = my - slope * mx
-    r2 = 0.0
-    if syy > 1e-12 {
-        r = sxy / math.sqrt(sxx * syy)
-        r2 = r * r
-    }
-    return [slope, intercept, r2]
 }

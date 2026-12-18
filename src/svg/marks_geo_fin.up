@@ -1,0 +1,262 @@
+# up.plot: Geographic & financial SVG renderers (Natural Earth 50m Robinson WorldMap, OHLC Candlestick, Stock+Volume, Waterfall)
+
+import { colormapColor, colormapLut } from theme
+import { computeNiceTicks, isFiniteFloat, plotFormatTick } from scale
+import { Figure } from chart.builders
+import { PlotSeries } from chart.types
+import { worldCountryCentersX, worldCountryCentersY, worldCountryIsos, worldCountryNames, worldCountryPaths, worldCountryRegions, worldGlobePath, worldMeridianPaths, worldParallelCoords } from world_data
+import { svgEscape, svgNum, svgTruncateLabel } from svg.canvas
+import { PlotFrame, frameMapY } from svg.axes
+import { renderSvgDiscreteColorbar } from svg.marks_matrix
+
+## Look up the scalar metric value mapped to a country ISO-A2 code or parent continent code.
+##
+## @param codes Input region or ISO-A2 code list.
+## @param vals Corresponding scalar values.
+## @param iso Country ISO-A2 code (for example "US" or "KR").
+## @param region Parent continent code ("NA", "SA", "EU", "AF", "AS", or "OC").
+## @return Matched index in codes, or -1 if unmatched.
+func worldLookupCodeIndex(codes: List<str>, vals: List<float>, iso: str, region: str) -> int {
+    n = min(len(codes), len(vals))
+    for i in range(n) {
+        if codes[i] == iso { return i }
+    }
+    for i in range(n) {
+        if codes[i] == region { return i }
+    }
+    return -1
+}
+
+## Render the Natural Earth 50m Robinson vector world choropleth map supporting both 6 continent codes and 174 ISO-A2 country codes.
+##
+## @param fig Figure instance containing a KIND_WORLDMAP series.
+## @param sb Output StrBuf.
+func renderSvgWorldMap(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    nVals = min(len(s.categories), len(s.ys))
+    lo = 0.0; hi = 1.0
+    if nVals > 0 {
+        lo = s.ys[0]; hi = s.ys[0]
+        for i in range(nVals) {
+            if isFiniteFloat(s.ys[i]) {
+                if s.ys[i] < lo { lo = s.ys[i] }
+                if s.ys[i] > hi { hi = s.ys[i] }
+            }
+        }
+    }
+    span = hi - lo
+    if abs(span) < 1e-12 { span = 1.0 }
+    ml = 22.0; mr = 74.0; mt = 62.0; mb = 24.0
+    if len(fig.subtitle) > 0 { mt = 78.0 }
+    pw = max(160.0, float(fig.width) - ml - mr)
+    ph = max(100.0, float(fig.height) - mt - mb)
+    sc = min(pw / 760.0, ph / 370.0)
+    ox = ml + (pw - 760.0 * sc) * 0.5
+    oy = mt + (ph - 370.0 * sc) * 0.5
+    lut = colormapLut(fig.colormap, th.isDark())
+    baseFill = th.panelBg
+    sb.append("  <g class=\"up-worldmap\" transform=\"translate(" + svgNum(ox) + "," + svgNum(oy) + ") scale(" + formatFloat(sc, 4) + ")\">\n")
+    sb.append("    <path d=\"" + worldGlobePath() + "\" fill=\"" + th.panelBg + "\" stroke=\"" + th.border + "\" stroke-width=\"1.2\"/>\n")
+    mers = worldMeridianPaths()
+    for i in range(len(mers)) {
+        sb.append("    <path d=\"" + mers[i] + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"0.7\" opacity=\"0.75\"/>\n")
+    }
+    pars = worldParallelCoords()
+    pi = 0
+    while pi + 2 < len(pars) {
+        sb.append("    <line x1=\"" + svgNum(pars[pi]) + "\" y1=\"" + svgNum(pars[pi + 2]) + "\" x2=\"" + svgNum(pars[pi + 1]) + "\" y2=\"" + svgNum(pars[pi + 2]) + "\" stroke=\"" + th.grid + "\" stroke-width=\"0.7\" opacity=\"0.75\"/>\n")
+        pi += 3
+    }
+    isos = worldCountryIsos()
+    regs = worldCountryRegions()
+    names = worldCountryNames()
+    paths = worldCountryPaths()
+    cxs = worldCountryCentersX()
+    cys = worldCountryCentersY()
+    nc = len(paths)
+    for i in range(nc) {
+        mIdx = worldLookupCodeIndex(s.categories, s.ys, isos[i], regs[i])
+        fillC = baseFill
+        valStr = "n/a"
+        if mIdx >= 0 {
+            v = s.ys[mIdx]
+            ci = int(((v - lo) / span) * 255.0 + 0.5)
+            if ci < 0 { ci = 0 }
+            if ci > 255 { ci = 255 }
+            fillC = lut[ci]
+            valStr = plotFormatTick(v)
+        }
+        sb.append("    <path class=\"up-mark up-map-region\" data-iso=\"" + isos[i] + "\" data-series=\"WorldMap\" data-label=\"" + svgEscape(names[i] + " (" + isos[i] + ")") + "\" data-value=\"" + valStr + "\" d=\"" + paths[i] + "\" fill=\"" + fillC + "\" stroke=\"" + th.bg + "\" stroke-width=\"0.55\"/>\n")
+    }
+    # Focal pills for top explicitly supplied regions/countries
+    shown = 0
+    for k in range(nVals) {
+        if shown >= 6 { break }
+        code = s.categories[k]
+        bx = 380.0; by = 185.0; found = false
+        if code == "NA" { bx = 185.0; by = 122.0; found = true }
+        else if code == "SA" { bx = 266.0; by = 258.0; found = true }
+        else if code == "EU" { bx = 408.0; by = 104.0; found = true }
+        else if code == "AF" { bx = 408.0; by = 212.0; found = true }
+        else if code == "AS" { bx = 548.0; by = 132.0; found = true }
+        else if code == "OC" { bx = 626.0; by = 272.0; found = true }
+        else {
+            for ci in range(nc) {
+                if isos[ci] == code { bx = cxs[ci]; by = cys[ci]; found = true; break }
+            }
+        }
+        if !found { continue }
+        tag = code + " " + plotFormatTick(s.ys[k])
+        bw = float(len(tag)) * 6.2 + 12.0
+        sb.append("    <rect x=\"" + svgNum(bx - bw * 0.5) + "\" y=\"" + svgNum(by - 9.0) + "\" width=\"" + svgNum(bw) + "\" height=\"18\" rx=\"9\" fill=\"" + th.bg + "\" stroke=\"" + th.axis + "\" stroke-width=\"0.9\" opacity=\"0.92\"/>\n")
+        sb.append("    <text x=\"" + svgNum(bx) + "\" y=\"" + svgNum(by + 3.2) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"700\" fill=\"" + th.fg + "\">" + svgEscape(tag) + "</text>\n")
+        shown += 1
+    }
+    sb.append("  </g>\n")
+    sb.append("  <text x=\"24\" y=\"" + svgNum(float(fig.height) - 8.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9\" fill=\"" + th.muted + "\">Natural Earth 50m · Robinson</text>\n")
+    renderSvgDiscreteColorbar(fig, ml + pw + 14.0, mt + 12.0, ph - 24.0, lo, hi, sb)
+}
+
+## Render financial OHLC candlesticks inside a Cartesian PlotFrame.
+##
+## @param fig Parent Figure.
+## @param s PlotSeries of kind KIND_CANDLE.
+## @param frame Computed PlotFrame.
+## @param sb Output StrBuf.
+func renderSvgCandlestick(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
+    th = fig.theme
+    n = min(len(s.ys), min(len(s.extraA), min(len(s.extraB), len(s.extraC))))
+    if n == 0 { return }
+    slotW = frame.pw / float(n)
+    bw = max(3.0, min(18.0, slotW * 0.58))
+    for i in range(n) {
+        o = s.extraA[i]; hi = s.extraB[i]; lo = s.extraC[i]; cl = s.ys[i]
+        cx = frame.ml + (float(i) + 0.5) * slotW
+        yHi = frameMapY(frame, fig, hi)
+        yLo = frameMapY(frame, fig, lo)
+        yO = frameMapY(frame, fig, o)
+        yC = frameMapY(frame, fig, cl)
+        col = th.negative
+        if cl >= o { col = th.positive }
+        lbl = str(i)
+        if i < len(fig.categories) { lbl = fig.categories[i] }
+        sb.append("  <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yHi) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yLo) + "\" stroke=\"" + col + "\" stroke-width=\"1.4\"/>\n")
+        sb.append("  <rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"O:" + plotFormatTick(o) + " C:" + plotFormatTick(cl) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(min(yO, yC)) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(2.0, abs(yC - yO))) + "\" rx=\"1.5\" fill=\"" + col + "\"/>\n")
+    }
+}
+
+## Render a combined OHLC stock candlestick + trading volume dual-panel chart.
+##
+## @param fig Figure instance containing a KIND_STOCK series.
+## @param sb Output StrBuf.
+func renderSvgStock(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = min(len(s.ys), min(len(s.extraA), min(len(s.extraB), len(s.extraC))))
+    if n == 0 { return }
+    pLo = s.extraC[0]; pHi = s.extraB[0]; vMax = 1.0
+    for i in range(n) {
+        if s.extraC[i] < pLo { pLo = s.extraC[i] }
+        if s.extraB[i] > pHi { pHi = s.extraB[i] }
+        if i < len(s.extraD) && s.extraD[i] > vMax { vMax = s.extraD[i] }
+    }
+    pt = computeNiceTicks(pLo, pHi, 4)
+    yMin = pt.minVal; yMax = max(yMin + 1e-6, pt.maxVal)
+    ml = 62.0; mr = 26.0; mt = 64.0; mb = 44.0
+    if len(fig.subtitle) > 0 { mt = 78.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    totH = max(120.0, float(fig.height) - mt - mb)
+    priceH = totH * 0.70
+    volTop = mt + priceH + 14.0
+    volH = max(24.0, totH - priceH - 14.0)
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(priceH) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(priceH) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    sb.append("  <rect x=\"" + svgNum(ml) + "\" y=\"" + svgNum(volTop) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(volH) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(volTop + 12.0) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"9\" font-weight=\"600\" fill=\"" + th.muted + "\">VOL</text>\n")
+    for i in range(len(pt.ticks)) {
+        py = mt + priceH - ((pt.ticks[i] - yMin) / (yMax - yMin)) * priceH
+        sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(py + 3.5) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + plotFormatTick(pt.ticks[i]) + "</text>\n")
+    }
+    slotW = pw / float(n)
+    bw = max(3.0, min(16.0, slotW * 0.56))
+    for i in range(n) {
+        o = s.extraA[i]; hi = s.extraB[i]; lo = s.extraC[i]; cl = s.ys[i]
+        cx = ml + (float(i) + 0.5) * slotW
+        col = th.negative
+        if cl >= o { col = th.positive }
+        yHi = mt + priceH - ((hi - yMin) / (yMax - yMin)) * priceH
+        yLo = mt + priceH - ((lo - yMin) / (yMax - yMin)) * priceH
+        yO = mt + priceH - ((o - yMin) / (yMax - yMin)) * priceH
+        yC = mt + priceH - ((cl - yMin) / (yMax - yMin)) * priceH
+        lbl = str(i)
+        if i < len(fig.categories) { lbl = fig.categories[i] }
+        sb.append("  <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(yHi) + "\" x2=\"" + svgNum(cx) + "\" y2=\"" + svgNum(yLo) + "\" stroke=\"" + col + "\" stroke-width=\"1.4\"/>\n")
+        sb.append("  <rect class=\"up-mark up-stock-body\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + plotFormatTick(cl) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(min(yO, yC)) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(2.0, abs(yC - yO))) + "\" rx=\"1.5\" fill=\"" + col + "\"/>\n")
+        if i < len(s.extraD) {
+            vh = max(1.0, (max(0.0, s.extraD[i]) / vMax) * (volH - 4.0))
+            sb.append("  <rect class=\"up-stock-vol\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(volTop + volH - vh) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(vh) + "\" fill=\"" + col + "\" opacity=\"0.38\"/>\n")
+        }
+        if i % max(1, n / 8) == 0 {
+            sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(volTop + volH + 16.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(lbl, 8)) + "</text>\n")
+        }
+    }
+}
+
+## Render a cumulative financial waterfall chart with connector lines and positive/negative delta coloring.
+##
+## @param fig Figure instance containing a KIND_WATERFALL series.
+## @param sb Output StrBuf.
+func renderSvgWaterfall(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = len(s.ys)
+    if n == 0 { return }
+    starts = listFill(n, 0.0)
+    ends = listFill(n, 0.0)
+    run = 0.0; lo = 0.0; hi = 0.0
+    for i in range(n) {
+        starts[i] = run
+        run += s.ys[i]
+        ends[i] = run
+        if starts[i] < lo { lo = starts[i] }
+        if ends[i] < lo { lo = ends[i] }
+        if starts[i] > hi { hi = starts[i] }
+        if ends[i] > hi { hi = ends[i] }
+    }
+    ticks = computeNiceTicks(lo, hi, 5)
+    yMin = ticks.minVal; yMax = max(yMin + 1e-6, ticks.maxVal)
+    ml = 62.0; mr = 28.0; mt = 66.0; mb = 52.0
+    if len(fig.subtitle) > 0 { mt = 82.0 }
+    pw = max(120.0, float(fig.width) - ml - mr)
+    ph = max(90.0, float(fig.height) - mt - mb)
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    for i in range(len(ticks.ticks)) {
+        py = mt + ph - ((ticks.ticks[i] - yMin) / (yMax - yMin)) * ph
+        sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(py) + "\" x2=\"" + svgNum(ml + pw) + "\" y2=\"" + svgNum(py) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(py + 3.5) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + plotFormatTick(ticks.ticks[i]) + "</text>\n")
+    }
+    slotW = pw / float(n)
+    bw = max(10.0, slotW * 0.54)
+    for i in range(n) {
+        cx = ml + (float(i) + 0.5) * slotW
+        y0 = mt + ph - ((starts[i] - yMin) / (yMax - yMin)) * ph
+        y1 = mt + ph - ((ends[i] - yMin) / (yMax - yMin)) * ph
+        col = th.negative
+        sgn = ""
+        if s.ys[i] >= 0.0 { col = th.positive; sgn = "+" }
+        if i == 0 || i == n - 1 { col = th.fg }
+        lbl = "Step " + str(i + 1)
+        if i < len(s.categories) { lbl = s.categories[i] }
+        sb.append("  <rect class=\"up-mark up-wf-bar\" data-series=\"Waterfall\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + sgn + plotFormatTick(s.ys[i]) + "\" x=\"" + svgNum(cx - bw * 0.5) + "\" y=\"" + svgNum(min(y0, y1)) + "\" width=\"" + svgNum(bw) + "\" height=\"" + svgNum(max(2.0, abs(y1 - y0))) + "\" rx=\"2\" fill=\"" + col + "\"/>\n")
+        if i + 1 < n {
+            nx = ml + (float(i + 1) + 0.5) * slotW - bw * 0.5
+            sb.append("  <line x1=\"" + svgNum(cx + bw * 0.5) + "\" y1=\"" + svgNum(y1) + "\" x2=\"" + svgNum(nx) + "\" y2=\"" + svgNum(y1) + "\" stroke=\"" + th.muted + "\" stroke-width=\"1\" stroke-dasharray=\"2 2\"/>\n")
+        }
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(max(mt + 12.0, min(y0, y1) - 5.0)) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + col + "\">" + sgn + plotFormatTick(s.ys[i]) + "</text>\n")
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(mt + ph + 18.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(lbl, 12)) + "</text>\n")
+    }
+}

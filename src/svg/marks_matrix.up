@@ -1,0 +1,253 @@
+# up.plot: Vector SVG renderers for matrix heatmaps (fast 256-entry LUT), pie/donut charts, and horizontal / stacked-horizontal bar charts
+
+import math
+import { colormapColor, colormapLut, contrastTextColor } from theme
+import { computeNiceTicks, isFiniteFloat, plotFormatTick } from scale
+import { Figure } from chart.builders
+import { KIND_STACKED_BAR } from chart.types
+import { svgAppendNum, svgAppendTick, svgEscape, svgNum, svgTruncateLabel } from svg.canvas
+import { renderSvgStatGuidesX } from svg.legend_annot
+
+## Render a flat 5-step discrete colorbar legend on the right side of heatmaps, contours, hexbins, or 2D KDE plots.
+##
+## @param fig Parent Figure carrying theme and colormap.
+## @param x Left X coordinate of the colorbar.
+## @param y Top Y coordinate of the colorbar.
+## @param h Height of the colorbar in pixels.
+## @param lo Minimum scalar value.
+## @param hi Maximum scalar value.
+## @param sb Output StrBuf.
+func renderSvgDiscreteColorbar(fig: Figure, x: float, y: float, h: float, lo: float, hi: float, sb: StrBuf) {
+    th = fig.theme
+    isDark = th.isDark()
+    steps = 5
+    sh = h / float(steps)
+    sb.append("  <g class=\"up-heat-legend up-map-legend\">\n")
+    for k in range(steps) {
+        t = 1.0 - float(k) / float(steps - 1)
+        col = colormapColor(fig.colormap, t, isDark)
+        sy = y + float(k) * sh
+        sb.append("    <rect x=\"" + svgNum(x) + "\" y=\"" + svgNum(sy) + "\" width=\"12\" height=\"" + svgNum(sh + 0.5) + "\" fill=\"" + col + "\"/>\n")
+    }
+    sb.append(
+        "    <rect x=\"" + svgNum(x) + "\" y=\"" + svgNum(y) + "\" width=\"12\" height=\"" + svgNum(h) + "\" fill=\"none\" stroke=\"" + th.border + "\" stroke-width=\"0.8\"/>\n" +
+        "    <text x=\"" + svgNum(x + 16.0) + "\" y=\"" + svgNum(y + 9.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.muted + "\">" + plotFormatTick(hi) + "</text>\n" +
+        "    <text x=\"" + svgNum(x + 16.0) + "\" y=\"" + svgNum(y + h * 0.5 + 3.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.muted + "\">" + plotFormatTick((lo + hi) * 0.5) + "</text>\n" +
+        "    <text x=\"" + svgNum(x + 16.0) + "\" y=\"" + svgNum(y + h) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" fill=\"" + th.muted + "\">" + plotFormatTick(lo) + "</text>\n" +
+        "  </g>\n"
+    )
+}
+
+## Render a 2D matrix heatmap with fast 256-entry colormap LUT, optional cell labels, and discrete 5-step colorbar.
+##
+## @param fig Figure instance containing a KIND_HEATMAP series.
+## @param sb Output StrBuf.
+func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    rows = max(1, s.rows)
+    cols = max(1, s.cols)
+    ml = 78.0; mr = 78.0; mt = 66.0; mb = 52.0
+    if len(fig.subtitle) > 0 { mt = 82.0 }
+    pw = max(100.0, float(fig.width) - ml - mr)
+    ph = max(80.0, float(fig.height) - mt - mb)
+    lo = 0.0; hi = 1.0
+    if len(s.ys) > 0 {
+        lo = s.ys[0]; hi = s.ys[0]
+        for i in range(len(s.ys)) {
+            if !isFiniteFloat(s.ys[i]) { continue }
+            if s.ys[i] < lo { lo = s.ys[i] }
+            if s.ys[i] > hi { hi = s.ys[i] }
+        }
+    }
+    span = hi - lo
+    if abs(span) < 1e-12 { span = 1.0 }
+    cw = pw / float(cols)
+    ch = ph / float(rows)
+    lut = colormapLut(fig.colormap, th.isDark())
+    drawText = fig.showCellLabels && rows <= 12 && cols <= 12
+    sb.append("  <g class=\"up-heatmap\">\n")
+    for r in range(rows) {
+        ry = mt + float(r) * ch
+        for c in range(cols) {
+            idx = r * cols + c
+            v = 0.0
+            if idx < len(s.ys) && isFiniteFloat(s.ys[idx]) { v = s.ys[idx] }
+            ci = int(((v - lo) / span) * 255.0 + 0.5)
+            if ci < 0 { ci = 0 }
+            if ci > 255 { ci = 255 }
+            col = lut[ci]
+            rx = ml + float(c) * cw
+            sb.append("    <rect class=\"up-mark\" x=\"")
+            svgAppendNum(sb, rx); sb.append("\" y=\"")
+            svgAppendNum(sb, ry); sb.append("\" width=\"")
+            svgAppendNum(sb, max(1.0, cw - 1.0)); sb.append("\" height=\"")
+            svgAppendNum(sb, max(1.0, ch - 1.0)); sb.append("\" fill=\"")
+            sb.append(col); sb.append("\"/>\n")
+            if drawText {
+                fgTxt = contrastTextColor(col)
+                sb.append("    <text x=\""); svgAppendNum(sb, rx + cw * 0.5)
+                sb.append("\" y=\""); svgAppendNum(sb, ry + ch * 0.5 + 3.5)
+                sb.append("\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + fgTxt + "\">")
+                svgAppendTick(sb, v); sb.append("</text>\n")
+            }
+        }
+    }
+    sb.append("  </g>\n")
+    rowStep = max(1, rows / 16)
+    colStep = max(1, cols / 16)
+    for r in range(len(fig.yCategories)) {
+        if r % rowStep != 0 { continue }
+        ry = mt + (float(r) + 0.5) * ch + 3.5
+        sb.append("  <text x=\"" + svgNum(ml - 8.0) + "\" y=\"" + svgNum(ry) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(fig.yCategories[r], 10)) + "</text>\n")
+    }
+    for c in range(len(fig.categories)) {
+        if c % colStep != 0 { continue }
+        cx = ml + (float(c) + 0.5) * cw
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(mt + ph + 16.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + svgEscape(svgTruncateLabel(fig.categories[c], 8)) + "</text>\n")
+    }
+    renderSvgDiscreteColorbar(fig, ml + pw + 14.0, mt, ph, lo, hi, sb)
+}
+
+## Render a pie or donut chart with share labels and interactive side legend.
+##
+## @param fig Figure instance containing a KIND_PIE series.
+## @param sb Output StrBuf.
+func renderSvgPie(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    s = fig.series[0]
+    th = fig.theme
+    n = len(s.ys)
+    if n == 0 { return }
+    total = 0.0
+    for i in range(n) { if isFiniteFloat(s.ys[i]) && s.ys[i] > 0.0 { total += s.ys[i] } }
+    if total <= 1e-12 { return }
+    mt = 64.0
+    if len(fig.subtitle) > 0 { mt = 78.0 }
+    availH = max(100.0, float(fig.height) - mt - 24.0)
+    rad = min(availH * 0.44, float(fig.width) * 0.24)
+    cx = float(fig.width) * 0.36
+    cy = mt + availH * 0.5
+    inR = rad * max(0.0, min(0.82, fig.donutRatio))
+    ang = -1.5707963267948966
+    pi2 = 6.283185307179586
+    for i in range(n) {
+        v = max(0.0, s.ys[i])
+        if !isFiniteFloat(v) || v <= 0.0 { continue }
+        sweep = (v / total) * pi2
+        a0 = ang
+        a1 = ang + sweep
+        if sweep >= pi2 - 0.001 { a1 = a0 + pi2 - 0.002 }
+        ang += sweep
+        large = 0
+        if a1 - a0 > 3.141592653589793 { large = 1 }
+        col = th.seriesColor(i)
+        x0 = cx + rad * math.cos(a0); y0 = cy + rad * math.sin(a0)
+        x1 = cx + rad * math.cos(a1); y1 = cy + rad * math.sin(a1)
+        d = ""
+        if inR > 1.0 {
+            ix0 = cx + inR * math.cos(a1); iy0 = cy + inR * math.sin(a1)
+            ix1 = cx + inR * math.cos(a0); iy1 = cy + inR * math.sin(a0)
+            d = "M" + svgNum(x0) + "," + svgNum(y0) + " A" + svgNum(rad) + "," + svgNum(rad) + " 0 " + str(large) + " 1 " + svgNum(x1) + "," + svgNum(y1) + " L" + svgNum(ix0) + "," + svgNum(iy0) + " A" + svgNum(inR) + "," + svgNum(inR) + " 0 " + str(large) + " 0 " + svgNum(ix1) + "," + svgNum(iy1) + " Z"
+        } else {
+            d = "M" + svgNum(cx) + "," + svgNum(cy) + " L" + svgNum(x0) + "," + svgNum(y0) + " A" + svgNum(rad) + "," + svgNum(rad) + " 0 " + str(large) + " 1 " + svgNum(x1) + "," + svgNum(y1) + " Z"
+        }
+        lbl = "Slice " + str(i + 1)
+        if i < len(s.categories) { lbl = s.categories[i] }
+        pct = formatFloat((v / total) * 100.0, 1) + "%"
+        sb.append("  <path class=\"up-mark\" data-series=\"Share\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + pct + "\" d=\"" + d + "\" fill=\"" + col + "\" stroke=\"" + th.bg + "\" stroke-width=\"1.8\"/>\n")
+        lx = cx + rad + 36.0
+        ly = mt + 26.0 + float(i) * 24.0
+        if ly < float(fig.height) - 12.0 {
+            sb.append("  <rect x=\"" + svgNum(lx) + "\" y=\"" + svgNum(ly - 9.0) + "\" width=\"10\" height=\"10\" rx=\"2\" fill=\"" + col + "\"/>\n")
+            sb.append("  <text x=\"" + svgNum(lx + 16.0) + "\" y=\"" + svgNum(ly) + "\" font-family=\"" + th.fontFamily + "\" font-size=\"11.5\" fill=\"" + th.fg + "\">" + svgEscape(svgTruncateLabel(lbl, 16)) + "</text>\n")
+            sb.append("  <text x=\"" + svgNum(min(float(fig.width) - 18.0, lx + 170.0)) + "\" y=\"" + svgNum(ly) + "\" text-anchor=\"end\" font-family=\"" + th.monoFamily + "\" font-size=\"11\" fill=\"" + th.muted + "\">" + pct + "</text>\n")
+        }
+    }
+    if inR > 16.0 {
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(cy - 2.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"16\" font-weight=\"700\" fill=\"" + th.fg + "\">" + plotFormatTick(total) + "</text>\n")
+        sb.append("  <text x=\"" + svgNum(cx) + "\" y=\"" + svgNum(cy + 14.0) + "\" text-anchor=\"middle\" font-family=\"" + th.fontFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">TOTAL</text>\n")
+    }
+}
+
+## Render horizontal bars or horizontal stacked bars with category truncation, direct value labels, and X statistical guides.
+##
+## @param fig Figure instance containing horizontal bar series.
+## @param sb Output StrBuf.
+func renderSvgHBar(fig: Figure, sb: StrBuf) {
+    if len(fig.series) == 0 { return }
+    th = fig.theme
+    ns = len(fig.series)
+    nc = max(1, len(fig.categories))
+    isStacked = fig.series[0].kind == KIND_STACKED_BAR
+    maxCatLen = 6
+    for i in range(len(fig.categories)) { if len(fig.categories[i]) > maxCatLen { maxCatLen = len(fig.categories[i]) } }
+    ml = min(168.0, max(92.0, float(min(maxCatLen, 20)) * 6.8 + 20.0))
+    mr = 62.0; mt = 64.0; mb = 44.0
+    if len(fig.subtitle) > 0 { mt = 78.0 }
+    pw = max(100.0, float(fig.width) - ml - mr)
+    ph = max(80.0, float(fig.height) - mt - mb)
+    vMax = 1.0
+    allVals = List<float>()
+    if isStacked {
+        for ci in range(nc) {
+            tot = 0.0
+            for si in range(ns) { if ci < len(fig.series[si].ys) { tot += max(0.0, fig.series[si].ys[ci]) } }
+            allVals.push(tot)
+            if tot > vMax { vMax = tot }
+        }
+    } else {
+        for si in range(ns) {
+            for ci in range(len(fig.series[si].ys)) {
+                v = fig.series[si].ys[ci]
+                if isFiniteFloat(v) { allVals.push(v); if v > vMax { vMax = v } }
+            }
+        }
+    }
+    xt = computeNiceTicks(0.0, vMax, 5)
+    xMax = max(1e-9, xt.maxVal)
+    sb.append("  <rect class=\"up-plot-area\" data-ml=\"" + svgNum(ml) + "\" data-mt=\"" + svgNum(mt) + "\" data-pw=\"" + svgNum(pw) + "\" data-ph=\"" + svgNum(ph) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(mt) + "\" width=\"" + svgNum(pw) + "\" height=\"" + svgNum(ph) + "\" fill=\"" + th.panelBg + "\"/>\n")
+    for i in range(len(xt.ticks)) {
+        px = ml + (xt.ticks[i] / xMax) * pw
+        if fig.showGrid && px > ml + 1.0 {
+            sb.append("  <line x1=\"" + svgNum(px) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(px) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
+        }
+        sb.append("  <text x=\"" + svgNum(px) + "\" y=\"" + svgNum(mt + ph + 16.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"10.5\" fill=\"" + th.muted + "\">" + plotFormatTick(xt.ticks[i]) + "</text>\n")
+    }
+    sb.append("  <line x1=\"" + svgNum(ml) + "\" y1=\"" + svgNum(mt) + "\" x2=\"" + svgNum(ml) + "\" y2=\"" + svgNum(mt + ph) + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\"/>\n")
+    renderSvgStatGuidesX(fig, allVals, 0.0, xMax, ml, mt, pw, ph, sb)
+    rowH = ph / float(nc)
+    for ci in range(nc) {
+        cy = mt + (float(ci) + 0.5) * rowH
+        lbl = ""
+        if ci < len(fig.categories) { lbl = fig.categories[ci] }
+        sb.append("  <text x=\"" + svgNum(ml - 10.0) + "\" y=\"" + svgNum(cy + 4.0) + "\" text-anchor=\"end\" font-family=\"" + th.fontFamily + "\" font-size=\"11\" fill=\"" + th.fg + "\"><title>" + svgEscape(lbl) + "</title>" + svgEscape(svgTruncateLabel(lbl, 20)) + "</text>\n")
+        if isStacked {
+            accX = ml
+            bh = max(6.0, rowH * 0.58)
+            tot = 0.0
+            for si in range(ns) {
+                s = fig.series[si]
+                if ci >= len(s.ys) { continue }
+                v = max(0.0, s.ys[ci])
+                bw = (v / xMax) * pw
+                sb.append("  <rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + plotFormatTick(v) + "\" x=\"" + svgNum(accX) + "\" y=\"" + svgNum(cy - bh * 0.5) + "\" width=\"" + svgNum(max(1.0, bw)) + "\" height=\"" + svgNum(bh) + "\" rx=\"2\" fill=\"" + s.color + "\"/>\n")
+                accX += bw
+                tot += v
+            }
+            sb.append("  <text x=\"" + svgNum(min(float(fig.width) - 8.0, accX + 6.0)) + "\" y=\"" + svgNum(cy + 3.5) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.muted + "\">" + plotFormatTick(tot) + "</text>\n")
+        } else {
+            bh = max(5.0, (rowH * 0.68) / float(ns))
+            for si in range(ns) {
+                s = fig.series[si]
+                if ci >= len(s.ys) { continue }
+                v = max(0.0, s.ys[ci])
+                bw = (v / xMax) * pw
+                by = cy - (float(ns) * bh) * 0.5 + float(si) * bh
+                sb.append("  <rect class=\"up-mark\" data-series=\"" + svgEscape(s.label) + "\" data-label=\"" + svgEscape(lbl) + "\" data-value=\"" + plotFormatTick(v) + "\" x=\"" + svgNum(ml) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(max(1.0, bw)) + "\" height=\"" + svgNum(max(2.0, bh - 1.5)) + "\" rx=\"2\" fill=\"" + s.color + "\"/>\n")
+                sb.append("  <text x=\"" + svgNum(min(float(fig.width) - 8.0, ml + bw + 6.0)) + "\" y=\"" + svgNum(by + bh * 0.5 + 3.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"10\" fill=\"" + th.fg + "\">" + plotFormatTick(v) + "</text>\n")
+            }
+        }
+    }
+}

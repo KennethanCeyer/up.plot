@@ -1,0 +1,659 @@
+# up.plot: Declarative Figure layer composition methods covering all 35 basic, statistical, scientific, hierarchical, financial, and geographic chart geometries
+
+import { computeBoxStats, computeHistogram, computeKde } from stats
+import { Figure } from chart.builders
+import { KIND_AREA, KIND_BAR, KIND_BOX, KIND_BUBBLE, KIND_CANDLE, KIND_CONTOUR, KIND_CONTOURF, KIND_DIFF, KIND_ERRORBAR, KIND_FILL_BETWEEN, KIND_FUNNEL, KIND_GAUGE, KIND_GRAPH, KIND_HBAR, KIND_HEATMAP, KIND_HEXBIN, KIND_HIST, KIND_KDE2D, KIND_LINE, KIND_PIE, KIND_POLAR, KIND_RADAR, KIND_RANGE, KIND_SANKEY, KIND_SCATTER, KIND_STACKED_BAR, KIND_STOCK, KIND_STRIP, KIND_TABLE, KIND_TREE, KIND_TREEMAP, KIND_VIOLIN, KIND_WATERFALL, KIND_WINDROSE, KIND_WORLDMAP, PlotSeries } from chart.types
+
+## Add a polyline or smooth spline series to the Figure.
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Y coordinates.
+## @param color Optional hex color (empty for theme palette).
+## @return This Figure for chaining.
+func Figure.addLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_LINE, label, xs, ys, this.resolveColor(color))
+    this.series.push(s)
+    return this
+}
+
+## Add a polyline series plotted against the secondary right Y axis (twinx combo chart).
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Right-axis Y coordinates.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addRightLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_LINE, label, xs, ys, this.resolveColor(color))
+    s.useRightAxis = true
+    this.twinX = true
+    this.series.push(s)
+    return this
+}
+
+## Add a scatter series plotted against the secondary right Y axis (twinx).
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Right-axis Y coordinates.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addRightScatter(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_SCATTER, label, xs, ys, this.resolveColor(color))
+    s.radius = 4.6
+    s.useRightAxis = true
+    this.twinX = true
+    this.series.push(s)
+    return this
+}
+
+## Add a dashed polyline series (useful for baselines or moving averages).
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Y coordinates.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addDashedLine(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_LINE, label, xs, ys, this.resolveColor(color))
+    s.dashed = true
+    this.series.push(s)
+    return this
+}
+
+## Add a flat filled area series under a curve.
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Y coordinates.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addArea(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_AREA, label, xs, ys, this.resolveColor(color))
+    s.opacity = 0.24
+    this.series.push(s)
+    return this
+}
+
+## Add a shaded confidence interval or envelope band between lower and upper curves (fillBetween).
+##
+## @param label Legend name.
+## @param xs Shared X coordinates.
+## @param yLower Lower boundary Y values.
+## @param yUpper Upper boundary Y values.
+## @param color Optional hex fill color.
+## @return This Figure for chaining.
+func Figure.addFillBetween(label: str, xs: List<float>, yLower: List<float>, yUpper: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_FILL_BETWEEN, label, xs, yUpper, this.resolveColor(color))
+    s.extraA = yLower
+    s.opacity = 0.20
+    this.series.push(s)
+    return this
+}
+
+## Add a scatter plot layer.
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Y coordinates.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addScatter(label: str, xs: List<float>, ys: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_SCATTER, label, xs, ys, this.resolveColor(color))
+    s.radius = 4.6
+    this.series.push(s)
+    return this
+}
+
+## Add a variable-radius bubble scatter layer where sizes map to circle area.
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Y coordinates.
+## @param sizes Positive bubble magnitude values.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addBubble(label: str, xs: List<float>, ys: List<float>, sizes: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_BUBBLE, label, xs, ys, this.resolveColor(color))
+    s.extraA = sizes
+    s.opacity = 0.34
+    this.series.push(s)
+    return this
+}
+
+## Add a categorical jittered strip / beeswarm distribution group.
+##
+## @param label Group category name.
+## @param vals Numeric observations for this category.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addStrip(label: str, vals: List<float>, color: str) -> Figure {
+    xs = listFill(len(vals), float(len(this.categories)))
+    s = PlotSeries(KIND_STRIP, label, xs, vals, this.resolveColor(color))
+    s.radius = 3.4
+    this.categories.push(label)
+    this.series.push(s)
+    return this
+}
+
+## Add a vertical bar series over named categories.
+##
+## @param label Legend name.
+## @param cats Category names along the X axis.
+## @param vals Bar heights.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure {
+    if len(this.categories) == 0 { this.categories = cats }
+    xs = listFill(len(vals), 0.0)
+    for i in range(len(vals)) { xs[i] = float(i) }
+    s = PlotSeries(KIND_BAR, label, xs, vals, this.resolveColor(color))
+    s.categories = cats
+    this.series.push(s)
+    return this
+}
+
+## Add a stacked vertical or horizontal bar series over named categories.
+##
+## @param label Legend name.
+## @param cats Category names.
+## @param vals Non-negative stacked bar segment heights.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addStackedBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure {
+    if len(this.categories) == 0 { this.categories = cats }
+    xs = listFill(len(vals), 0.0)
+    for i in range(len(vals)) { xs[i] = float(i) }
+    s = PlotSeries(KIND_STACKED_BAR, label, xs, vals, this.resolveColor(color))
+    s.categories = cats
+    this.series.push(s)
+    return this
+}
+
+## Add a horizontal bar series (ideal for latency benchmarks and rankings).
+##
+## @param label Legend name.
+## @param cats Category names along the Y axis.
+## @param vals Bar lengths.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addHorizontalBar(label: str, cats: List<str>, vals: List<float>, color: str) -> Figure {
+    if len(this.categories) == 0 { this.categories = cats }
+    xs = listFill(len(vals), 0.0)
+    for i in range(len(vals)) { xs[i] = float(i) }
+    s = PlotSeries(KIND_HBAR, label, xs, vals, this.resolveColor(color))
+    s.categories = cats
+    this.series.push(s)
+    return this
+}
+
+## Bin raw observations into a histogram and add it to the Figure.
+##
+## @param label Legend name.
+## @param vals Raw sample values.
+## @param bins Number of equal-width bins.
+## @param density Normalize to density when true, counts when false.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addHistogram(label: str, vals: List<float>, bins: int, density: bool, color: str) -> Figure {
+    h = computeHistogram(vals, bins, density)
+    s = PlotSeries(KIND_HIST, label, h.centers, h.counts, this.resolveColor(color))
+    s.extraA = h.edges
+    s.opacity = 0.28
+    this.series.push(s)
+    return this
+}
+
+## Compute and add a smooth Gaussian KDE density curve over raw observations.
+##
+## @param label Legend name.
+## @param vals Raw sample values.
+## @param points Evaluation resolution (for example 64).
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addKde(label: str, vals: List<float>, points: int, color: str) -> Figure {
+    kd = computeKde(vals, points)
+    return this.addLine(label, kd[0], kd[1], color)
+}
+
+## Add a Tukey box-plot distribution group.
+##
+## @param label Group category name.
+## @param vals Numeric observations for this group.
+## @return This Figure for chaining.
+func Figure.addBox(label: str, vals: List<float>) -> Figure {
+    bx = computeBoxStats(label, vals)
+    this.boxes.push(bx)
+    if len(this.series) == 0 || this.series[0].kind != KIND_BOX {
+        s = PlotSeries(KIND_BOX, "Distribution", List<float>(), List<float>(), this.theme.seriesColor(0))
+        this.series.push(s)
+    }
+    return this
+}
+
+## Add a mirrored kernel-density violin distribution group.
+##
+## @param label Group category name.
+## @param vals Raw sample values for this group.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addViolin(label: str, vals: List<float>, color: str) -> Figure {
+    kd = computeKde(vals, 36)
+    s = PlotSeries(KIND_VIOLIN, label, kd[0], kd[1], this.resolveColor(color))
+    bx = computeBoxStats(label, vals)
+    s.extraA = [bx.q1, bx.median, bx.q3]
+    s.extraB = vals
+    this.categories.push(label)
+    this.series.push(s)
+    return this
+}
+
+## Add a composite Violin + Beeswarm/Strip distribution group overlaying individual samples inside the mirrored KDE profile.
+##
+## @param label Group category name.
+## @param vals Raw sample values for this group.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addViolinSwarm(label: str, vals: List<float>, color: str) -> Figure {
+    kd = computeKde(vals, 36)
+    s = PlotSeries(KIND_VIOLIN, label, kd[0], kd[1], this.resolveColor(color))
+    bx = computeBoxStats(label, vals)
+    s.extraA = [bx.q1, bx.median, bx.q3]
+    s.extraB = vals
+    s.showSwarm = true
+    this.categories.push(label)
+    this.series.push(s)
+    return this
+}
+
+## Add a 2D heatmap matrix (for example correlation or confusion matrices).
+##
+## @param rowLabels Labels along the Y axis.
+## @param colLabels Labels along the X axis.
+## @param values Row-major flattened matrix values (length = len(rowLabels) * len(colLabels)).
+## @return This Figure for chaining.
+func Figure.addHeatmap(rowLabels: List<str>, colLabels: List<str>, values: List<float>) -> Figure {
+    this.categories = colLabels
+    this.yCategories = rowLabels
+    s = PlotSeries(KIND_HEATMAP, "Heatmap", List<float>(), values, this.theme.seriesColor(0))
+    s.rows = len(rowLabels)
+    s.cols = len(colLabels)
+    this.series.push(s)
+    return this
+}
+
+## Add a pie or donut chart layer.
+##
+## @param labels Slice labels.
+## @param values Non-negative slice values.
+## @param donutRatio Inner cutout radius fraction (0.0 for pie, 0.58 for donut).
+## @return This Figure for chaining.
+func Figure.addPie(labels: List<str>, values: List<float>, donutRatio: float) -> Figure {
+    this.categories = labels
+    this.donutRatio = donutRatio
+    s = PlotSeries(KIND_PIE, "Share", List<float>(), values, this.theme.seriesColor(0))
+    s.categories = labels
+    this.series.push(s)
+    return this
+}
+
+## Add a line series with symmetric vertical error bars.
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Mean Y values.
+## @param errs Symmetric +/- error magnitudes.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addErrorBar(label: str, xs: List<float>, ys: List<float>, errs: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_ERRORBAR, label, xs, ys, this.resolveColor(color))
+    s.extraA = errs
+    s.extraB = errs
+    s.asymErr = false
+    this.series.push(s)
+    return this
+}
+
+## Add a line series with asymmetric vertical error bars (separate lower and upper error magnitudes).
+##
+## @param label Legend name.
+## @param xs X coordinates.
+## @param ys Central Y values.
+## @param errLow Non-negative downward error magnitudes.
+## @param errHigh Non-negative upward error magnitudes.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addAsymErrorBar(label: str, xs: List<float>, ys: List<float>, errLow: List<float>, errHigh: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_ERRORBAR, label, xs, ys, this.resolveColor(color))
+    s.extraA = errLow
+    s.extraB = errHigh
+    s.asymErr = true
+    this.series.push(s)
+    return this
+}
+
+## Add a Marching Squares 2D iso-contour or filled contour layer over a regular (rows x cols) scalar field.
+##
+## @param xs Monotonic X grid coordinates (length = cols).
+## @param ys Monotonic Y grid coordinates (length = rows).
+## @param zGrid Row-major scalar values (length = len(ys) * len(xs)).
+## @param levels Number of iso-contour levels (>= 2).
+## @param filled Render filled contour bands beneath isolines when true.
+## @return This Figure for chaining.
+func Figure.addContour(xs: List<float>, ys: List<float>, zGrid: List<float>, levels: int, filled: bool) -> Figure {
+    k = KIND_CONTOUR
+    if filled { k = KIND_CONTOURF }
+    s = PlotSeries(k, "Contour", xs, ys, this.theme.seriesColor(0))
+    s.extraA = zGrid
+    s.rows = len(ys)
+    s.cols = len(xs)
+    s.levels = max(2, levels)
+    this.series.push(s)
+    return this
+}
+
+## Add a 2D hexagonal density binning layer over (xs, ys) point clouds.
+##
+## @param label Legend caption.
+## @param xs X observations.
+## @param ys Y observations.
+## @param gridSize Number of hexagons across the horizontal span (>= 4).
+## @return This Figure for chaining.
+func Figure.addHexbin(label: str, xs: List<float>, ys: List<float>, gridSize: int) -> Figure {
+    s = PlotSeries(KIND_HEXBIN, label, xs, ys, this.theme.seriesColor(0))
+    s.gridSize = max(4, gridSize)
+    this.series.push(s)
+    return this
+}
+
+## Add a 2D Gaussian kernel density estimate surface with Marching Squares iso-contours over (xs, ys).
+##
+## @param label Legend caption.
+## @param xs X observations.
+## @param ys Y observations.
+## @param gridSize Evaluation grid resolution per axis (>= 8).
+## @return This Figure for chaining.
+func Figure.addKde2d(label: str, xs: List<float>, ys: List<float>, gridSize: int) -> Figure {
+    s = PlotSeries(KIND_KDE2D, label, xs, ys, this.theme.seriesColor(0))
+    s.gridSize = max(8, gridSize)
+    s.levels = 6
+    this.series.push(s)
+    return this
+}
+
+## Add a polar coordinate curve/marker layer given angles in degrees and non-negative radii.
+##
+## @param label Legend caption.
+## @param anglesDeg Angles in degrees (0 = North/top clockwise, or standard compass).
+## @param radii Non-negative radial magnitudes.
+## @param color Optional hex stroke color.
+## @return This Figure for chaining.
+func Figure.addPolar(label: str, anglesDeg: List<float>, radii: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_POLAR, label, anglesDeg, radii, this.resolveColor(color))
+    s.opacity = 0.16
+    this.series.push(s)
+    return this
+}
+
+## Add a directional wind rose radial sector chart over compass directions (degrees) and magnitudes.
+##
+## @param label Legend caption (for example speed band "5-10 m/s").
+## @param directions Compass sector angles in degrees (0..360).
+## @param frequencies Non-negative frequency or mean speed per sector.
+## @param color Optional hex fill color.
+## @return This Figure for chaining.
+func Figure.addWindRose(label: str, directions: List<float>, frequencies: List<float>, color: str) -> Figure {
+    s = PlotSeries(KIND_WINDROSE, label, directions, frequencies, this.resolveColor(color))
+    s.opacity = 0.78
+    this.series.push(s)
+    return this
+}
+
+## Add a multi-column Sankey / Alluvial flow diagram connecting weighted directed links between nodes.
+##
+## @param nodeLabels Ordered node captions.
+## @param srcIndices Source node indices (as floats).
+## @param dstIndices Destination node indices (as floats).
+## @param flowValues Positive flow weights per link.
+## @return This Figure for chaining.
+func Figure.addSankey(nodeLabels: List<str>, srcIndices: List<float>, dstIndices: List<float>, flowValues: List<float>) -> Figure {
+    this.categories = nodeLabels
+    s = PlotSeries(KIND_SANKEY, "Sankey", srcIndices, dstIndices, this.theme.seriesColor(0))
+    s.categories = nodeLabels
+    s.extraA = flowValues
+    this.series.push(s)
+    return this
+}
+
+## Add an OHLC financial candlestick series.
+##
+## @param label Legend name.
+## @param opens Opening prices.
+## @param highs High prices.
+## @param lows Low prices.
+## @param closes Closing prices.
+## @return This Figure for chaining.
+func Figure.addCandlestick(label: str, opens: List<float>, highs: List<float>, lows: List<float>, closes: List<float>) -> Figure {
+    n = len(opens)
+    xs = listFill(n, 0.0)
+    for i in range(n) { xs[i] = float(i) }
+    s = PlotSeries(KIND_CANDLE, label, xs, closes, this.theme.seriesColor(0))
+    s.extraA = opens
+    s.extraB = highs
+    s.extraC = lows
+    this.series.push(s)
+    return this
+}
+
+## Add a combined stock chart with OHLC candlesticks and volume bars underneath.
+##
+## @param label Ticker or legend label.
+## @param opens Opening prices.
+## @param highs High prices.
+## @param lows Low prices.
+## @param closes Closing prices.
+## @param volumes Trading volumes matching each bar.
+## @return This Figure for chaining.
+func Figure.addStock(label: str, opens: List<float>, highs: List<float>, lows: List<float>, closes: List<float>, volumes: List<float>) -> Figure {
+    n = len(opens)
+    xs = listFill(n, 0.0)
+    for i in range(n) { xs[i] = float(i) }
+    s = PlotSeries(KIND_STOCK, label, xs, closes, this.theme.seriesColor(0))
+    s.extraA = opens
+    s.extraB = highs
+    s.extraC = lows
+    s.extraD = volumes
+    this.series.push(s)
+    return this
+}
+
+## Add a multi-stage conversion funnel chart.
+##
+## @param stages Stage labels ordered top to bottom.
+## @param values Non-negative stage counts or amounts.
+## @return This Figure for chaining.
+func Figure.addFunnel(stages: List<str>, values: List<float>) -> Figure {
+    this.categories = stages
+    s = PlotSeries(KIND_FUNNEL, "Funnel", List<float>(), values, this.theme.seriesColor(0))
+    s.categories = stages
+    this.series.push(s)
+    return this
+}
+
+## Add a range (dumbbell) interval chart comparing low and high bounds per category.
+##
+## @param label Legend name.
+## @param cats Category names.
+## @param lows Lower endpoint values.
+## @param highs Upper endpoint values.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addRange(label: str, cats: List<str>, lows: List<float>, highs: List<float>, color: str) -> Figure {
+    if len(this.categories) == 0 { this.categories = cats }
+    s = PlotSeries(KIND_RANGE, label, lows, highs, this.resolveColor(color))
+    s.categories = cats
+    this.series.push(s)
+    return this
+}
+
+## Add a polar radar / spider polygon layer over shared radial axes.
+##
+## @param label Legend name.
+## @param axes Ordered axis labels around the perimeter.
+## @param values Non-negative metric values for each axis.
+## @param color Optional hex color.
+## @return This Figure for chaining.
+func Figure.addRadar(label: str, axes: List<str>, values: List<float>, color: str) -> Figure {
+    if len(this.categories) == 0 { this.categories = axes }
+    s = PlotSeries(KIND_RADAR, label, List<float>(), values, this.resolveColor(color))
+    s.categories = axes
+    s.opacity = 0.20
+    this.series.push(s)
+    return this
+}
+
+## Add a hierarchical proportional treemap layout.
+##
+## @param labels Tile labels.
+## @param values Positive tile area weights.
+## @return This Figure for chaining.
+func Figure.addTreemap(labels: List<str>, values: List<float>) -> Figure {
+    this.categories = labels
+    s = PlotSeries(KIND_TREEMAP, "Treemap", List<float>(), values, this.theme.seriesColor(0))
+    s.categories = labels
+    this.series.push(s)
+    return this
+}
+
+## Add a hierarchical node-link tree diagram with smooth Bezier branches.
+##
+## @param labels Node captions ordered by index.
+## @param parents Parent node index for each node (-1 for the root node).
+## @param values Optional numeric weights/metrics displayed on nodes.
+## @return This Figure for chaining.
+func Figure.addTree(labels: List<str>, parents: List<int>, values: List<float>) -> Figure {
+    this.categories = labels
+    pFloats = listFill(len(parents), -1.0)
+    for i in range(len(parents)) { pFloats[i] = float(parents[i]) }
+    s = PlotSeries(KIND_TREE, "Tree", pFloats, values, this.theme.seriesColor(0))
+    s.categories = labels
+    this.series.push(s)
+    return this
+}
+
+## Add a node-link network graph diagram with curved directed edges.
+##
+## @param nodeLabels Node caption strings.
+## @param nodeXs Normalized node X positions in [0, 1].
+## @param nodeYs Normalized node Y positions in [0, 1].
+## @param edgeFrom Source node indices (as floats).
+## @param edgeTo Target node indices (as floats).
+## @return This Figure for chaining.
+func Figure.addGraph(nodeLabels: List<str>, nodeXs: List<float>, nodeYs: List<float>, edgeFrom: List<float>, edgeTo: List<float>) -> Figure {
+    this.categories = nodeLabels
+    s = PlotSeries(KIND_GRAPH, "Graph", nodeXs, nodeYs, this.theme.seriesColor(0))
+    s.categories = nodeLabels
+    s.extraA = edgeFrom
+    s.extraB = edgeTo
+    this.series.push(s)
+    return this
+}
+
+## Add a cumulative financial waterfall chart showing positive and negative step deltas.
+##
+## @param labels Step category labels.
+## @param deltas Step increments (positive or negative).
+## @return This Figure for chaining.
+func Figure.addWaterfall(labels: List<str>, deltas: List<float>) -> Figure {
+    this.categories = labels
+    s = PlotSeries(KIND_WATERFALL, "Waterfall", List<float>(), deltas, this.theme.seriesColor(0))
+    s.categories = labels
+    this.series.push(s)
+    return this
+}
+
+## Add a Natural Earth 50m Robinson vector world choropleth map accepting continent or ISO-A2 country codes.
+##
+## @param regionCodes Continent codes ("NA".."OC") or ISO-A2 country codes ("US", "KR", "JP", ...).
+## @param values Numeric metric values per region or country.
+## @return This Figure for chaining.
+func Figure.addWorldMap(regionCodes: List<str>, values: List<float>) -> Figure {
+    this.categories = regionCodes
+    s = PlotSeries(KIND_WORLDMAP, "World Map", List<float>(), values, this.theme.seriesColor(0))
+    s.categories = regionCodes
+    this.series.push(s)
+    return this
+}
+
+## Add a radial semi-circular KPI gauge with progress arc and optional target marker.
+##
+## @param label Metric caption shown below the numeric readout.
+## @param value Current numeric KPI value.
+## @param minVal Lower bound of the gauge scale.
+## @param maxVal Upper bound of the gauge scale.
+## @param target Target threshold value marked on the arc.
+## @return This Figure for chaining.
+func Figure.addGauge(label: str, value: float, minVal: float, maxVal: float, target: float) -> Figure {
+    s = PlotSeries(KIND_GAUGE, label, [minVal, maxVal, target], [value], this.theme.seriesColor(1))
+    this.series.push(s)
+    return this
+}
+
+## Add a publication-grade styled data table with smart numeric alignment and semantic delta coloring.
+##
+## @param headers Ordered column header strings.
+## @param rows Two-dimensional list of cell text strings.
+## @return This Figure for chaining.
+func Figure.addTable(headers: List<str>, rows: List<List<str>>) -> Figure {
+    this.categories = headers
+    s = PlotSeries(KIND_TABLE, "Table", List<float>(), List<float>(), this.theme.seriesColor(0))
+    s.categories = headers
+    s.cols = len(headers)
+    s.rows = len(rows)
+    for r in range(len(rows)) {
+        row = rows[r]
+        for c in range(s.cols) {
+            if c < len(row) { s.tableCells.push(row[c]) }
+            else { s.tableCells.push("") }
+        }
+    }
+    this.series.push(s)
+    return this
+}
+
+## Add a before-vs-after diverging diff comparison chart plotting signed deltas (current - baseline).
+##
+## @param label Series caption.
+## @param cats Category labels.
+## @param baseline Reference (before) values.
+## @param current Observed (after) values.
+## @return This Figure for chaining.
+func Figure.addDiff(label: str, cats: List<str>, baseline: List<float>, current: List<float>) -> Figure {
+    if len(this.categories) == 0 { this.categories = cats }
+    n = min(len(cats), min(len(baseline), len(current)))
+    deltas = listFill(n, 0.0)
+    for i in range(n) { deltas[i] = current[i] - baseline[i] }
+    s = PlotSeries(KIND_DIFF, label, baseline, current, this.theme.positive)
+    s.extraA = deltas
+    s.categories = cats
+    this.series.push(s)
+    return this
+}
+
+## Add a diverging signed-delta diff chart directly from precomputed +/- differences.
+##
+## @param label Series caption.
+## @param cats Category labels.
+## @param deltas Signed positive or negative difference values.
+## @return This Figure for chaining.
+func Figure.addDiffDelta(label: str, cats: List<str>, deltas: List<float>) -> Figure {
+    if len(this.categories) == 0 { this.categories = cats }
+    n = min(len(cats), len(deltas))
+    zeros = listFill(n, 0.0)
+    s = PlotSeries(KIND_DIFF, label, zeros, deltas, this.theme.positive)
+    s.extraA = deltas
+    s.categories = cats
+    this.series.push(s)
+    return this
+}

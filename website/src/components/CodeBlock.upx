@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { highlightCode } from 'wrapup'
 import { runUpPlotCode } from '../lib/plotRunner.upx'
+import { trackCodeRun } from '../lib/analytics.upx'
 
 export func CodeBlock({ code, title, lang, runnable, output, theme, onOpenEditor }) {
     const [copied, setCopied] = useState(false)
@@ -35,6 +36,17 @@ export func CodeBlock({ code, title, lang, runnable, output, theme, onOpenEditor
         const res = runUpPlotCode(code, theme || "dark")
         setRunResult(res)
         setOutTab(res.ok && res.svg ? "preview" : "console")
+        trackCodeRun({
+            site: "up.plot",
+            surface: "code_block",
+            preset: title || resolvedLang || "snippet",
+            modified: false,
+            code: code,
+            ok: res.ok,
+            engine: res.engine,
+            elapsedMs: res.elapsedMs,
+            error: res.error
+        })
     }
 
     const hasVerifiedOutput = verifiedOutput.length > 0
@@ -46,7 +58,7 @@ export func CodeBlock({ code, title, lang, runnable, output, theme, onOpenEditor
                 <span>{title || (isShell ? "shell" : "example.up")}</span>
             </span>
             <div className="code-actions">
-                {runnable && <button type="button" className="code-action-btn code-run-btn" onClick={handleRun} aria-label="Run code snippet">
+                {runnable && <button type="button" className="code-action-btn code-run-btn" onClick={handleRun} aria-label="Run code snippet" data-ga-event="code_run" data-ga-site="up.plot" data-ga-surface="code_block">
                     <i className="ri-play-fill" aria-hidden="true" />
                     <span>Run</span>
                 </button>}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CodeEditor } from './CodeEditor.upx'
 import { runUpPlotCode } from '../lib/plotRunner.upx'
+import { trackCodeRun } from '../lib/analytics.upx'
 
 const EDITOR_TYPES = [
     { id: "scatter", label: "Scatter + Stats" },
@@ -527,8 +528,20 @@ export func ChartEditor({ theme, initialType = "scatter", initialCode = "" }) {
     const runResult = useMemo(() => runUpPlotCode(codeToRun, previewTheme), [codeToRun, previewTheme])
 
     const handleRunCode = () => {
+        const res = runUpPlotCode(activeCode, previewTheme)
         setExecutedCode(activeCode)
         setStageTab("preview")
+        trackCodeRun({
+            site: "up.plot",
+            surface: "playground",
+            preset: chartType || "custom",
+            modified: isDirty,
+            code: activeCode,
+            ok: res.ok,
+            engine: res.engine,
+            elapsedMs: res.elapsedMs,
+            error: res.error
+        })
     }
 
     const handleCodeEdit = (next) => {

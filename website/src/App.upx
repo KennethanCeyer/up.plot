@@ -21,6 +21,7 @@ import { InteractiveWorkspace } from './components/InteractiveWorkspace.upx'
 import { ChartEditor } from './components/ChartEditor.upx'
 import { BenchmarksPage } from './pages/BenchmarksPage.upx'
 import { runUpPlotCode } from './lib/plotRunner.upx'
+import { trackPageView, trackCodeRun } from './lib/analytics.upx'
 
 const ECOSYSTEM = [
     { "label": "up", "href": "https://uplang.dev" },
@@ -241,6 +242,13 @@ export func App({ initialPath = "/" }) {
         return () => window.removeEventListener("popstate", onPop)
     }, [])
 
+    useEffect(() => {
+        if typeof document === "undefined" { return }
+        const meta = getRouteMeta(route)
+        document.title = meta.title
+        trackPageView(route, meta)
+    }, [route])
+
     const navigate = (to) => {
         const p = normalizePath(to)
         if typeof window !== "undefined" && window.location.pathname !== p {
@@ -314,7 +322,19 @@ export func App({ initialPath = "/" }) {
     }
 
     const executeDocCode = (codeStr) => {
-        return runUpPlotCode(codeStr, theme)
+        const res = runUpPlotCode(codeStr, theme)
+        trackCodeRun({
+            site: "up.plot",
+            surface: "code_block",
+            preset: resolvedDocSlug || "docs",
+            modified: false,
+            code: codeStr,
+            ok: res.ok,
+            engine: res.engine,
+            elapsedMs: res.elapsedMs,
+            error: res.error
+        })
+        return res
     }
 
     return (

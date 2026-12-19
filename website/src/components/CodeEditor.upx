@@ -81,7 +81,7 @@ export func CodeEditor({ value, onChange, onRun, title, dirty, onReset, onCopy, 
                 <span className="pg-editor-hints">Tab indent, Ctrl+Enter run</span>
             </div>
         </div>
-        <button type="button" className="pg-run-bar" onClick={onRun}>
+        <button type="button" className="pg-run-bar" onClick={onRun} data-ga-event="code_run" data-ga-site="up.plot" data-ga-surface="playground">
             <span className="pg-run-bar-main">
                 <i className="ri-play-fill" aria-hidden="true" />
                 <span>Run</span>

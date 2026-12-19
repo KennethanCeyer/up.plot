@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { highlightCode } from 'wrapup'
 import { runUpPlotCode } from '../lib/plotRunner.upx'
+import { trackCodeRun } from '../lib/analytics.upx'
 
 export func DocsChartFigure({ widget, theme, onOpenEditor, onOpenDemo }) {
     const [mode, setMode] = useState(theme === "light" ? "light" : "dark")
@@ -105,7 +106,21 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
     }
 
     const handleRun = () => {
-        executeCode(code, previewTheme)
+        const res = runUpPlotCode(code, previewTheme)
+        setRunResult(res)
+        setCompareNative(false)
+        setOutTab(res.ok && res.svg ? "chart" : "console")
+        trackCodeRun({
+            site: "up.plot",
+            surface: "docs_runner",
+            preset: widget.assetBase || widget.title || "live_plot",
+            modified: isDirty,
+            code: code,
+            ok: res.ok,
+            engine: res.engine,
+            elapsedMs: res.elapsedMs,
+            error: res.error
+        })
     }
 
     const handleSwitchTheme = (nextTh) => {

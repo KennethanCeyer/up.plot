@@ -1,5 +1,5 @@
-import { highlightCode } from 'wrapup'
 import { BenchmarkChart } from '../components/BenchmarkChart.upx'
+import { CodeBlock } from '../components/CodeBlock.upx'
 import { BENCH_ENV, BENCH_META, BENCH_SUITES } from '../data/benchmarks.upx'
 
 const REPRO_CMD = `# Run on isolated ephemeral GCP n2-standard-8 (Intel Ice Lake)
@@ -28,8 +28,6 @@ func findRow(rows, prefix) {
 }
 
 export func BenchmarksPage({ theme }) {
-    const suffix = theme === "light" ? "light" : "dark"
-
     return (
         <section className="sec" style={{ borderBottom: "none" }}>
             <div className="bench-page-head">
@@ -52,23 +50,8 @@ export func BenchmarksPage({ theme }) {
 
             <div className="guide-block" style={{ marginTop: 28 }}>
                 <h2>Interactive Workload Explorer</h2>
-                <p className="sec-sub">Switch between all 9 measured rendering, cold-start, and memory workloads.</p>
-                <BenchmarkChart />
-            </div>
-
-            <div className="guide-block">
-                <h2>Rendered Comparison Charts</h2>
-                <p className="sec-sub">Monochrome Light and Dark horizontal bar charts matching <code>up</code> benchmark standards, generated directly from <code>benchmarks/results.json</code>.</p>
-                <div className="grid-2">
-                    <div className="card">
-                        <h3>Vector SVG Rendering Time</h3>
-                        <img className="chart-img" src={`/assets/bench_svg_${suffix}.svg`} alt="up.plot vs peers vector SVG benchmark" />
-                    </div>
-                    <div className="card">
-                        <h3>PNG Raster Export, Cold Start & Peak Memory (RSS)</h3>
-                        <img className="chart-img" src={`/assets/bench_png_rss_${suffix}.svg`} alt="up.plot vs peers PNG, cold start and RSS benchmark" />
-                    </div>
-                </div>
+                <p className="sec-sub">Switch between all 9 measured rendering, cold-start, and memory workloads, or filter between Native (up / Rust) and Python engines.</p>
+                <BenchmarkChart compact={false} />
             </div>
 
             <div className="guide-block">
@@ -138,7 +121,7 @@ export func BenchmarksPage({ theme }) {
 
             <div className="guide-block" style={{ marginBottom: 0 }}>
                 <h2>Reproduce on Ephemeral GCP n2-standard-8</h2>
-                <pre className="code-card"><code>{highlightCode(REPRO_CMD, "bash")}</code></pre>
+                <CodeBlock code={REPRO_CMD} title="shell" lang="bash" runnable={false} theme={theme} />
             </div>
         </section>
     )

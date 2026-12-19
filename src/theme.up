@@ -292,6 +292,12 @@ class PlotTheme {
 ## Return the default dark theme locked to wrapup v0.2.4 and blog.sungmin.me flat monochrome-first aesthetics.
 ##
 ## @return Dark PlotTheme with pure black canvas, soft dark plot surface, focal white ink, and calm slate/editorial tones.
+## Example:
+##   import { figure, saveSvg, themeDark } from up.plot
+##   func main() {
+##       fig = figure().setTitle("Dark Theme").setTheme(themeDark()).addLine("Jobs", [1.0, 2.0, 3.0], [42.0, 58.0, 74.0], "")
+##       saveSvg("dark.svg", fig)
+##   }
 func themeDark() -> PlotTheme {
     return PlotTheme(
         "dark",
@@ -474,6 +480,12 @@ func paletteOkabeIto() -> List<str> {
 ## Return a dark theme configured with the colorblind-safe Okabe-Ito categorical palette.
 ##
 ## @return Okabe-Ito dark PlotTheme.
+## Example:
+##   import { figure, saveSvg, themeOkabeItoDark } from up.plot
+##   func main() {
+##       fig = figure().setTitle("Okabe-Ito Safe Palette").setTheme(themeOkabeItoDark()).addBar("Q4", ["Web", "API", "CLI"], [84.0, 72.0, 61.0], "")
+##       saveSvg("okabe.svg", fig)
+##   }
 func themeOkabeItoDark() -> PlotTheme {
     return PlotTheme(
         "okabe-ito-dark",

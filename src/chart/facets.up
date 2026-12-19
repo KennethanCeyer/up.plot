@@ -138,6 +138,12 @@ class FacetGrid {
 ## Create a new Figure with standard 820x460 dimensions.
 ##
 ## @return Fresh Figure instance.
+## Example:
+##   import { figure, saveSvg, themeDark } from up.plot
+##   func main() {
+##       fig = figure().setTitle("Weekly Throughput").setTheme(themeDark()).addArea("Jobs", [1.0, 2.0, 3.0, 4.0], [32.0, 44.0, 51.0, 68.0], "")
+##       saveSvg("figure.svg", fig)
+##   }
 func figure() -> Figure {
     return Figure(820, 460)
 }
@@ -158,6 +164,15 @@ func figureSize(width: int, height: int) -> Figure {
 ## @param width Total width in pixels.
 ## @param height Total height in pixels.
 ## @return Fresh Subplots container.
+## Example:
+##   import { figureSize, saveSubplotsHtml, subplots, themeDark } from up.plot
+##   func main() {
+##       th = themeDark()
+##       p1 = figureSize(420, 260).setTitle("Trend").setTheme(th).addLine("A", [1.0, 2.0, 3.0], [10.0, 24.0, 38.0], "")
+##       p2 = figureSize(420, 260).setTitle("Share").setTheme(th).addBar("B", ["Q1", "Q2"], [40.0, 62.0], "")
+##       sp = subplots(1, 2, 880, 320).setTitle("Overview").setTheme(th).addPanel(p1).addPanel(p2)
+##       saveSubplotsHtml("overview.html", sp)
+##   }
 func subplots(rows: int, cols: int, width: int, height: int) -> Subplots {
     return Subplots(rows, cols, width, height)
 }

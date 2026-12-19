@@ -96,7 +96,7 @@ func main() {
     saveSvg("diff.svg", fig)
 }`
 
-const CUSTOM_BULLET_CODE = `import { Figure, PlotTheme, figureSize } from up.plot
+const CUSTOM_BULLET_CODE = `import { Figure, PlotTheme, figureSize, saveSvg, themeDark } from up.plot
 
 func bulletChart(title: str, actual: float, target: float, maxVal: float, th: PlotTheme) -> Figure {
     aFrac = actual / maxVal
@@ -110,12 +110,36 @@ func bulletChart(title: str, actual: float, target: float, maxVal: float, th: Pl
         .addCustomLine(tFrac, 0.18, tFrac, 0.78, th.positive, 2.6)
         .addCustomCircle(aFrac, 0.48, 5.0, th.fg, th.bg)
         .addCustomText(0.02, 0.15, "Actual: " + formatFloat(actual, 1) + "%", th.fg)
+}
+
+func main() {
+    fig = bulletChart("Service SLA Attainment (%)", 94.2, 96.0, 100.0, themeDark())
+    saveSvg("bullet.svg", fig)
 }`
 
-const CUSTOM_DASH_CODE = `import { saveSubplotsHtml, subplots, themeDark } from up.plot
+const CUSTOM_DASH_CODE = `import { figureSize, saveSubplotsHtml, subplots, themeDark } from up.plot
 
 func main() {
     th = themeDark()
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    trendFig = figureSize(460, 280)
+        .setTitle("Throughput Trend")
+        .setTheme(th)
+        .setSmooth(true)
+        .addArea("Jobs (k)", xs, [42.0, 49.0, 56.0, 64.0, 74.0, 86.0], "")
+    gaugeFig = figureSize(460, 280)
+        .setTitle("SLO Uptime")
+        .setTheme(th)
+        .addGauge("Uptime %", 99.6, 95.0, 100.0, 99.0)
+    worldMapFig = figureSize(460, 280)
+        .setTitle("Edge Nodes")
+        .setTheme(th)
+        .addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [84.0, 38.0, 76.0, 22.0, 92.0, 51.0])
+    waterfallFig = figureSize(460, 280)
+        .setTitle("Margin Bridge")
+        .setTheme(th)
+        .addWaterfall(["Q1", "New", "Infra", "Q2"], [120.0, 48.0, -19.0, 149.0])
+
     grid = subplots(2, 2, 960, 650)
         .setTitle("Executive Telemetry Dashboard (Subplots)")
         .setTheme(th)
@@ -341,6 +365,16 @@ export func App({ initialPath = "/" }) {
                                 </HeadingAnchor>
                                 <div className="ref-sig">{highlightCode(sym.signature, "up")}</div>
                                 <p className="ref-desc">{sym.summary} <span style={{ opacity: 0.65 }}>({sym.file}:{sym.line})</span></p>
+                                {sym.example && sym.example.length > 0 && (
+                                    <CodeBlock
+                                        code={sym.example}
+                                        title={`${sym.name.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.up`}
+                                        lang="up"
+                                        runnable={true}
+                                        theme={theme}
+                                        onOpenEditor={openCodeInEditor}
+                                    />
+                                )}
                             </div>
                         ))}
                     </section>
@@ -424,7 +458,7 @@ export func App({ initialPath = "/" }) {
                             <HeadingAnchor id="subplots-dashboard" as="h2">5. Recipe: Multi-Panel Executive Dashboard (Subplots)</HeadingAnchor>
                             <p className="sec-sub">Compose independent Figures, tables, and custom charts into a synchronized SVG or interactive HTML page.</p>
                             <img className="guide-img" src={`/assets/custom_dashboard_${suffix}.webp`} alt="Multi-panel Subplots executive dashboard" />
-                            <CodeBlock code={CUSTOM_DASH_CODE} title="executive_dashboard.up" lang="up" runnable={false} theme={theme} />
+                            <CodeBlock code={CUSTOM_DASH_CODE} title="executive_dashboard.up" lang="up" runnable={true} theme={theme} onOpenEditor={openCodeInEditor} />
                         </div>
                     </section>
                 ) : (

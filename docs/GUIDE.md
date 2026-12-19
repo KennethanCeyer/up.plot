@@ -162,22 +162,30 @@ Use `addBubble(label, xs, ys, sizes, color)` to map a third numeric dimension to
 | <img src="./assets/chart_bubble_dark.webp#gh-dark-mode-only" width="400" alt="Bubble frontier" /><img src="./assets/chart_bubble_light.webp#gh-light-mode-only" width="400" alt="Bubble frontier" /> | <img src="./assets/chart_heatmap_dark.webp#gh-dark-mode-only" width="400" alt="Diverging heatmap" /><img src="./assets/chart_heatmap_light.webp#gh-light-mode-only" width="400" alt="Diverging heatmap" /> |
 
 ```up
-# Bubble: (x = latency, y = quality score, sizes = model parameters)
-bubbleFig = figure()
-    .setTitle("Inference Efficiency Frontier")
-    .setXLabel("Latency (ms)")
-    .setYLabel("Score")
-    .addBubble("Native up", [4.2, 7.8, 12.4, 18.0], [82.0, 88.5, 93.2, 96.4], [18.0, 42.0, 78.0, 124.0], "")
-    .addBubble("Runtime B", [9.5, 15.2, 22.8, 31.0], [76.0, 83.0, 89.4, 93.8], [32.0, 64.0, 110.0, 160.0], "")
+import { figure, saveSvg, themeDark } from up.plot
 
-# Heatmap: row-major flat values; contrastTextColor picks readable cell ink automatically
-labels = ["Latency", "CPU", "Memory", "Cache"]
-matrix = [1.0, 0.76, 0.42, -0.68,  0.76, 1.0, 0.54, -0.49,  0.42, 0.54, 1.0, -0.22,  -0.68, -0.49, -0.22, 1.0]
-heatFig = figure()
-    .setTitle("Telemetry Correlation Matrix")
-    .setColormap("diverging")
-    .setCellLabels(true)
-    .addHeatmap(labels, labels, matrix)
+func main() {
+    # Bubble: (x = latency, y = quality score, sizes = model parameters)
+    bubbleFig = figure()
+        .setTitle("Inference Efficiency Frontier")
+        .setXLabel("Latency (ms)")
+        .setYLabel("Score")
+        .setTheme(themeDark())
+        .addBubble("Native up", [4.2, 7.8, 12.4, 18.0], [82.0, 88.5, 93.2, 96.4], [18.0, 42.0, 78.0, 124.0], "")
+        .addBubble("Runtime B", [9.5, 15.2, 22.8, 31.0], [76.0, 83.0, 89.4, 93.8], [32.0, 64.0, 110.0, 160.0], "")
+    saveSvg("bubble.svg", bubbleFig)
+
+    # Heatmap: row-major flat values; contrastTextColor picks readable cell ink automatically
+    labels = ["Latency", "CPU", "Memory", "Cache"]
+    matrix = [1.0, 0.76, 0.42, -0.68, 0.76, 1.0, 0.54, -0.49, 0.42, 0.54, 1.0, -0.22, -0.68, -0.49, -0.22, 1.0]
+    heatFig = figure()
+        .setTitle("Telemetry Correlation Matrix")
+        .setTheme(themeDark())
+        .setColormap("diverging")
+        .setCellLabels(true)
+        .addHeatmap(labels, labels, matrix)
+    saveSvg("heatmap.svg", heatFig)
+}
 ```
 
 ---
@@ -282,17 +290,25 @@ Use `addStock(ticker, opens, highs, lows, closes, volumes)` for a dual-pane OHLC
 | <img src="./assets/chart_candle_dark.webp#gh-dark-mode-only" width="400" alt="Stock OHLC and volume" /><img src="./assets/chart_candle_light.webp#gh-light-mode-only" width="400" alt="Stock OHLC and volume" /> | <img src="./assets/chart_waterfall_dark.webp#gh-dark-mode-only" width="400" alt="Margin waterfall" /><img src="./assets/chart_waterfall_light.webp#gh-light-mode-only" width="400" alt="Margin waterfall" /> |
 
 ```up
-stockFig = figure()
-    .setTitle("Equity OHLC and Volume")
-    .setCategories(["M01", "M02", "M03", "M04"])
-    .addStock("UPX", [102.0, 106.0, 104.5, 108.0], [108.0, 109.0, 110.0, 114.5],
-                     [100.5, 103.0, 103.0, 106.5], [106.0, 104.5, 108.0, 112.0],
-                     [1400.0, 1120.0, 1650.0, 2100.0])
+import { figure, saveSvg, themeDark } from up.plot
 
-bridgeFig = figure()
-    .setTitle("Quarterly Operating Margin Bridge")
-    .addWaterfall(["Q1 Base", "New ARR", "Expansion", "Infra", "Churn", "Q2 Net"],
-                  [120.0, 48.0, 22.0, -19.0, -14.0, 157.0])
+func main() {
+    stockFig = figure()
+        .setTitle("Equity OHLC and Volume")
+        .setTheme(themeDark())
+        .setCategories(["M01", "M02", "M03", "M04"])
+        .addStock("UPX", [102.0, 106.0, 104.5, 108.0], [108.0, 109.0, 110.0, 114.5],
+                         [100.5, 103.0, 103.0, 106.5], [106.0, 104.5, 108.0, 112.0],
+                         [1400.0, 1120.0, 1650.0, 2100.0])
+    saveSvg("stock.svg", stockFig)
+
+    bridgeFig = figure()
+        .setTitle("Quarterly Operating Margin Bridge")
+        .setTheme(themeDark())
+        .addWaterfall(["Q1 Base", "New ARR", "Expansion", "Infra", "Churn", "Q2 Net"],
+                      [120.0, 48.0, 22.0, -19.0, -14.0, 157.0])
+    saveSvg("waterfall.svg", bridgeFig)
+}
 ```
 
 ---
@@ -312,22 +328,38 @@ bridgeFig = figure()
 | <img src="./assets/chart_treemap_dark.webp#gh-dark-mode-only" width="400" alt="Balanced treemap" /><img src="./assets/chart_treemap_light.webp#gh-light-mode-only" width="400" alt="Balanced treemap" /> | <img src="./assets/chart_violin_dark.webp#gh-dark-mode-only" width="400" alt="Violin distribution" /><img src="./assets/chart_violin_light.webp#gh-light-mode-only" width="400" alt="Violin distribution" /> |
 
 ```up
-# Range (dumbbell): low & high arrays per category
-rangeFig = figure().setXLabel("Latency (ms)").addRange("p10-p99", ["API", "DB", "Cache"], [4.2, 6.4, 0.8], [18.6, 26.8, 3.6], "")
+import { figure, saveSvg, themeDark } from up.plot
 
-# Radar: shared perimeter axes
-radarFig = figure().addRadar("Native up", ["Speed", "Memory", "Startup", "Safety", "DX"], [94.0, 96.0, 98.0, 95.0, 88.0], "")
+func main() {
+    th = themeDark()
+    vals = [1.8, 2.1, 2.4, 2.5, 2.7, 2.9, 3.1, 3.3, 3.6, 4.0, 4.4, 5.1]
 
-# Tree: parent index per node (-1 = root)
-treeFig = figure().addTree(["up.plot", "theme", "svg", "export"], [-1, 0, 0, 0], [100.0, 20.0, 48.0, 32.0])
+    # Range (dumbbell): low & high arrays per category
+    rangeFig = figure().setTheme(th).setXLabel("Latency (ms)").addRange("p10-p99", ["API", "DB", "Cache"], [4.2, 6.4, 0.8], [18.6, 26.8, 3.6], "")
+    saveSvg("range.svg", rangeFig)
 
-# Graph: normalized [0, 1] node coords + directed edge index lists
-graphFig = figure().addGraph(["Ingest", "Train", "Export"], [0.1, 0.5, 0.9], [0.5, 0.5, 0.5], [0.0, 1.0], [1.0, 2.0])
+    # Radar: shared perimeter axes
+    radarFig = figure().setTheme(th).addRadar("Native up", ["Speed", "Memory", "Startup", "Safety", "DX"], [94.0, 96.0, 98.0, 95.0, 88.0], "")
+    saveSvg("radar.svg", radarFig)
 
-# Treemap, Histogram + KDE, Boxplot, Violin, Pie/Donut, Gauge
-treemapFig = figure().addTreemap(["Core", "SVG", "PNG", "Themes"], [44.0, 26.0, 14.0, 16.0])
-histFig = figure().setSmooth(true).addHistogram("Samples", vals, 8, true, "").addKde("KDE", vals, 48, "")
-gaugeFig = figure().addGauge("Uptime %", 99.4, 95.0, 100.0, 99.0)
+    # Tree: parent index per node (-1 = root)
+    treeFig = figure().setTheme(th).addTree(["up.plot", "theme", "svg", "export"], [-1, 0, 0, 0], [100.0, 20.0, 48.0, 32.0])
+    saveSvg("tree.svg", treeFig)
+
+    # Graph: normalized [0, 1] node coords + directed edge index lists
+    graphFig = figure().setTheme(th).addGraph(["Ingest", "Train", "Export"], [0.1, 0.5, 0.9], [0.5, 0.5, 0.5], [0.0, 1.0], [1.0, 2.0])
+    saveSvg("graph.svg", graphFig)
+
+    # Treemap, Histogram + KDE, Gauge
+    treemapFig = figure().setTheme(th).addTreemap(["Core", "SVG", "PNG", "Themes"], [44.0, 26.0, 14.0, 16.0])
+    saveSvg("treemap.svg", treemapFig)
+
+    histFig = figure().setTheme(th).setSmooth(true).addHistogram("Samples", vals, 8, true, "").addKde("KDE", vals, 48, "")
+    saveSvg("hist_kde.svg", histFig)
+
+    gaugeFig = figure().setTheme(th).addGauge("Uptime %", 99.4, 95.0, 100.0, 99.0)
+    saveSvg("gauge.svg", gaugeFig)
+}
 ```
 
 ---

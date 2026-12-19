@@ -251,8 +251,15 @@ func evalExpr(raw, env) {
     if s === "FMT_CURRENCY" { return "currency" }
     if s === "FMT_AUTO" { return "auto" }
     if s === "LEGEND_TOP" || s === "LEGEND_BOTTOM" || s === "LEGEND_RIGHT" || s === "LEGEND_AUTO" { return s }
-    if s.startsWith("\"") && s.endsWith("\"") {
-        return s.slice(1, -1).replace(/\\"/g, "\"").replace(/\\n/g, "\n")
+    // Check if entire expression is a single quoted string literal (no unquoted quotes inside)
+    if s.startsWith("\"") && s.endsWith("\"") && s.length >= 2 {
+        let closedEarly = false
+        for (let qi = 1; qi < s.length - 1; qi = qi + 1) {
+            if s[qi] === "\"" && s[qi - 1] !== "\\" { closedEarly = true; break }
+        }
+        if !closedEarly {
+            return s.slice(1, -1).replace(/\\"/g, "\"").replace(/\\n/g, "\n")
+        }
     }
     if /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s) {
         return parseFloat(s)
@@ -265,6 +272,24 @@ func evalExpr(raw, env) {
     if Object.prototype.hasOwnProperty.call(env, s) {
         return env[s]
     }
+    if s.startsWith("themeWithPalette(") && s.endsWith(")") {
+        const inner = splitTopArgs(s.slice(17, -1))
+        const baseVal = evalExpr(inner[0] || "themeDark()", env)
+        const baseTh = (baseVal && baseVal.__themeObj) ? baseVal.__themeObj : (baseVal && baseVal.__theme ? THEMES[baseVal.__theme] : THEMES.dark)
+        const pal = evalExpr(inner[1] || "[]", env)
+        const merged = Object.assign({}, baseTh, { palette: Array.isArray(pal) && pal.length > 0 ? pal.map(String) : baseTh.palette })
+        return { __themeObj: merged }
+    }
+    if s.startsWith("themeCustom(") && s.endsWith(")") {
+        const inner = splitTopArgs(s.slice(12, -1))
+        const baseVal = evalExpr(inner[0] || "themeDark()", env)
+        const baseTh = (baseVal && baseVal.__themeObj) ? baseVal.__themeObj : (baseVal && baseVal.__theme ? THEMES[baseVal.__theme] : THEMES.dark)
+        const bgCol = String(evalExpr(inner[2] || "", env) || baseTh.bg)
+        const fgCol = String(evalExpr(inner[3] || "", env) || baseTh.fg)
+        const pal = evalExpr(inner[4] || "[]", env)
+        const merged = Object.assign({}, baseTh, { bg: bgCol, fg: fgCol, palette: Array.isArray(pal) && pal.length > 0 ? pal.map(String) : baseTh.palette })
+        return { __themeObj: merged }
+    }
     if s.startsWith("themeDark") { return { __theme: "dark" } }
     if s.startsWith("themeLight") { return { __theme: "light" } }
     if s.startsWith("themeEditorialDark") { return { __theme: "editorialDark" } }
@@ -273,6 +298,12 @@ func evalExpr(raw, env) {
     if s.startsWith("themeMonochromeLight") { return { __theme: "monoLight" } }
     if s.startsWith("themeOkabeItoDark") { return { __theme: "okabeItoDark" } }
     if s.startsWith("themeOkabeItoLight") { return { __theme: "okabeItoLight" } }
+    if s.startsWith("formatFloat(") && s.endsWith(")") {
+        const inner = splitTopArgs(s.slice(12, -1))
+        const num = Number(evalExpr(inner[0] || "0", env))
+        const dec = Math.max(0, Math.min(6, Number(evalExpr(inner[1] || "1", env)) || 1))
+        return Number.isFinite(num) ? num.toFixed(dec) : "0"
+    }
     if s.startsWith("th.") {
         const field = s.slice(3)
         if env.__th && env.__th[field] { return env.__th[field] }
@@ -282,7 +313,28 @@ func evalExpr(raw, env) {
             return pal[idx % pal.length]
         }
     }
-    // Simple arithmetic a / b or a + b for bulletChart recipes
+    // String concatenation with +
+    if s.indexOf(" + ") > 0 {
+        const parts = []
+        let cur = ""
+        let d = 0
+        let inS = false
+        for (let i = 0; i < s.length; i = i + 1) {
+            const ch = s[i]
+            if ch === "\"" && (i === 0 || s[i - 1] !== "\\") { inS = !inS; cur = cur + ch } else if !inS && (ch === "(" || ch === "[") { d = d + 1; cur = cur + ch } else if !inS && (ch === ")" || ch === "]") { d = d - 1; cur = cur + ch } else if !inS && d === 0 && s.slice(i, i + 3) === " + " {
+                parts.push(cur.trim()); cur = ""; i = i + 2
+            } else { cur = cur + ch }
+        }
+        if cur.trim().length > 0 { parts.push(cur.trim()) }
+        if parts.length > 1 {
+            const vals = parts.map((p) => evalExpr(p, env))
+            if vals.some((v) => typeof v === "string") {
+                return vals.map((v) => String(v == null ? "" : v)).join("")
+            }
+            return vals.reduce((acc, v) => acc + Number(v || 0), 0)
+        }
+    }
+    // Simple arithmetic a / b
     const divIdx = s.indexOf(" / ")
     if divIdx > 0 {
         const a = Number(evalExpr(s.slice(0, divIdx), env))
@@ -601,6 +653,185 @@ func renderFigureToSvg(fig) {
                 pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1))
             }
             body = body + `<polygon points="${pts.join(" ")}" fill="${col}" fill-opacity="${si === 0 ? "0.14" : "0.06"}" stroke="${col}" stroke-width="${si === 0 ? "2.2" : "1.5"}" ${si > 0 ? 'stroke-dasharray="4 3"' : ""} />\n`
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5a-2. Stock OHLC + Volume
+    if kind === "stock" {
+        const opens = first.opens || []
+        const highs = first.highs || []
+        const lows = first.lows || []
+        const closes = first.closes || []
+        const vols = first.vols || []
+        const cats = first.categories && first.categories.length > 0 ? first.categories : opens.map((_, i) => "D" + (i + 1))
+        const n = Math.min(opens.length, highs.length, lows.length, closes.length)
+        const ml = 62; const mr = 28; const mt = 66; const mb = 44
+        const pw = W - ml - mr; const ph = H - mt - mb
+        const priceH = ph * 0.70; const volTop = mt + priceH + 14; const volH = ph - priceH - 14
+        let lo = Infinity; let hi = -Infinity; let maxV = 1
+        for (let i = 0; i < n; i = i + 1) {
+            if lows[i] < lo { lo = lows[i] }
+            if highs[i] > hi { hi = highs[i] }
+            if (vols[i] || 0) > maxV { maxV = vols[i] }
+        }
+        const nt = niceTicks(lo, hi, 5)
+        const yP = (v) => mt + priceH - ((v - nt.min) / Math.max(1e-9, nt.max - nt.min)) * priceH
+        body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="6" fill="${th.panelBg}" />\n`
+        for (let t = 0; t < nt.ticks.length; t = t + 1) {
+            const yy = yP(nt.ticks[t])
+            body = body + `<line x1="${ml}" y1="${yy.toFixed(1)}" x2="${ml + pw}" y2="${yy.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n`
+            body = body + `<text x="${ml - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="10.5">${fmtTick(nt.ticks[t])}</text>\n`
+        }
+        const stepX = pw / Math.max(1, n)
+        const cw = Math.max(5, Math.min(22, stepX * 0.56))
+        for (let i = 0; i < n; i = i + 1) {
+            const cx = ml + (i + 0.5) * stepX
+            const isBull = closes[i] >= opens[i]
+            const col = isBull ? th.positive : th.negative
+            const yH = yP(highs[i]); const yL = yP(lows[i])
+            const yO = yP(opens[i]); const yC = yP(closes[i])
+            const top = Math.min(yO, yC); const h = Math.max(2, Math.abs(yC - yO))
+            body = body + `<line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${col}" stroke-width="1.6" />\n`
+            body = body + `<rect x="${(cx - cw * 0.5).toFixed(1)}" y="${top.toFixed(1)}" width="${cw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}" />\n`
+            if vols.length > i {
+                const vh = Math.max(2, (vols[i] / maxV) * volH)
+                body = body + `<rect x="${(cx - cw * 0.45).toFixed(1)}" y="${(volTop + volH - vh).toFixed(1)}" width="${(cw * 0.9).toFixed(1)}" height="${vh.toFixed(1)}" rx="1.5" fill="${col}" fill-opacity="0.45" />\n`
+            }
+            if n <= 14 || i % 2 === 0 {
+                body = body + `<text x="${cx.toFixed(1)}" y="${H - 18}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="10.5">${escXml(cats[i] || "")}</text>\n`
+            }
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5a-3. Violin / Violin+Swarm / Box / Strip distributions
+    if kind === "violin" || kind === "box" {
+        const groups = fig.series.filter((s) => s.kind === "violin" || s.kind === "box")
+        const ml = 62; const mr = 28; const mt = 66; const mb = 46
+        const pw = W - ml - mr; const ph = H - mt - mb
+        const allVals = []
+        for (let g = 0; g < groups.length; g = g + 1) {
+            for (let i = 0; i < groups[g].ys.length; i = i + 1) { allVals.push(groups[g].ys[i]) }
+        }
+        const stAll = computeStats(allVals)
+        const nt = niceTicks(stAll.min - stAll.std * 0.4, stAll.max + stAll.std * 0.4, 5)
+        const yP = (v) => mt + ph - ((v - nt.min) / Math.max(1e-9, nt.max - nt.min)) * ph
+        body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="6" fill="${th.panelBg}" />\n`
+        for (let t = 0; t < nt.ticks.length; t = t + 1) {
+            const yy = yP(nt.ticks[t])
+            body = body + `<line x1="${ml}" y1="${yy.toFixed(1)}" x2="${ml + pw}" y2="${yy.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n`
+            body = body + `<text x="${ml - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="10.5">${fmtTick(nt.ticks[t])}</text>\n`
+        }
+        const colW = pw / Math.max(1, groups.length)
+        for (let g = 0; g < groups.length; g = g + 1) {
+            const grp = groups[g]
+            const cx = ml + (g + 0.5) * colW
+            const sorted = grp.ys.slice().sort((a, b) => a - b)
+            const n = sorted.length
+            if n === 0 { continue }
+            const q1 = sorted[Math.floor(n * 0.25)]
+            const med = sorted[Math.floor(n * 0.5)]
+            const q3 = sorted[Math.min(n - 1, Math.floor(n * 0.75))]
+            const halfW = Math.min(44, colW * 0.34)
+            if grp.kind === "violin" {
+                const stG = computeStats(sorted)
+                const bw = Math.max(0.2, 1.06 * (stG.std || 1) * Math.pow(n, -0.2))
+                const steps = 18
+                const dens = []
+                let maxD = 1e-9
+                for (let k = 0; k <= steps; k = k + 1) {
+                    const yv = sorted[0] + (sorted[n - 1] - sorted[0]) * (k / steps)
+                    let d = 0
+                    for (let i = 0; i < n; i = i + 1) {
+                        const u = (yv - sorted[i]) / bw
+                        d = d + Math.exp(-0.5 * u * u)
+                    }
+                    if d > maxD { maxD = d }
+                    dens.push({ yv: yv, d: d })
+                }
+                const rightPts = dens.map((pt) => `${(cx + (pt.d / maxD) * halfW).toFixed(1)},${yP(pt.yv).toFixed(1)}`)
+                const leftPts = dens.slice().reverse().map((pt) => `${(cx - (pt.d / maxD) * halfW).toFixed(1)},${yP(pt.yv).toFixed(1)}`)
+                body = body + `<polygon points="${rightPts.concat(leftPts).join(" ")}" fill="${grp.color}" fill-opacity="0.22" stroke="${grp.color}" stroke-width="1.6" />\n`
+            }
+            body = body + `<line x1="${cx.toFixed(1)}" y1="${yP(sorted[0]).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yP(sorted[n - 1]).toFixed(1)}" stroke="${grp.color}" stroke-width="1.4" />\n`
+            body = body + `<rect x="${(cx - 5).toFixed(1)}" y="${yP(q3).toFixed(1)}" width="10" height="${Math.max(2, yP(q1) - yP(q3)).toFixed(1)}" rx="2" fill="${grp.color}" />\n`
+            body = body + `<circle cx="${cx.toFixed(1)}" cy="${yP(med).toFixed(1)}" r="3.4" fill="${th.bg}" stroke="${grp.color}" stroke-width="1.8" />\n`
+            if grp.swarm {
+                for (let i = 0; i < n; i = i + 1) {
+                    const jitter = ((i % 5) - 2) * (halfW * 0.16)
+                    body = body + `<circle cx="${(cx + jitter).toFixed(1)}" cy="${yP(sorted[i]).toFixed(1)}" r="2.2" fill="${th.fg}" fill-opacity="0.82" />\n`
+                }
+            }
+            body = body + `<text x="${cx.toFixed(1)}" y="${H - 18}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="11">${escXml(grp.label)}</text>\n`
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5a-4. Contour / Filled Iso-Bands
+    if kind === "contour" {
+        const nx = first.nx || 14; const ny = first.ny || 10
+        const ml = 56; const mr = 28; const mt = 66; const mb = 44
+        const pw = W - ml - mr; const ph = H - mt - mb
+        const cw = pw / nx; const ch = ph / ny
+        let lo = Infinity; let hi = -Infinity
+        const z = first.ys || []
+        for (let i = 0; i < z.length; i = i + 1) {
+            if z[i] < lo { lo = z[i] }
+            if z[i] > hi { hi = z[i] }
+        }
+        const span = Math.max(1e-9, hi - lo)
+        for (let r = 0; r < ny; r = r + 1) {
+            for (let c = 0; c < nx; c = c + 1) {
+                const v = z[r * nx + c] || 0
+                const t = (v - lo) / span
+                const q = Math.floor(t * 7) / 6
+                const col = cmapColor(fig.colormap || "viridis", q, th.isDark)
+                body = body + `<rect x="${(ml + c * cw).toFixed(1)}" y="${(mt + (ny - 1 - r) * ch).toFixed(1)}" width="${(cw + 0.6).toFixed(1)}" height="${(ch + 0.6).toFixed(1)}" fill="${col}" fill-opacity="0.86" />\n`
+            }
+        }
+        body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="none" stroke="${th.axis}" stroke-width="1" />\n`
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5a-5. Gauge
+    if kind === "gauge" {
+        const val = Number(first.ys[0] || 0)
+        const lo = Number(first.extraA[0] || 0)
+        const hi = Number(first.extraA[1] || 100)
+        const frac = Math.max(0, Math.min(1, (val - lo) / Math.max(1e-9, hi - lo)))
+        const cx = W / 2; const cy = H * 0.64; const r = Math.min(W * 0.28, H * 0.42)
+        const ang = Math.PI + frac * Math.PI
+        const ex = cx + r * Math.cos(ang); const ey = cy + r * Math.sin(ang)
+        body = body + `<path d="M ${(cx - r).toFixed(1)} ${cy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${(cx + r).toFixed(1)} ${cy.toFixed(1)}" fill="none" stroke="${th.grid}" stroke-width="18" stroke-linecap="round" />\n`
+        body = body + `<path d="M ${(cx - r).toFixed(1)} ${cy.toFixed(1)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="${th.fg}" stroke-width="18" stroke-linecap="round" />\n`
+        body = body + `<text x="${cx.toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="28" font-weight="700">${fmtTick(val)}</text>\n`
+        body = body + `<text x="${cx.toFixed(1)}" y="${(cy + 16).toFixed(1)}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="12">${escXml(first.label)}</text>\n`
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5a-6. Multi-panel Subplots / FacetGrid preview
+    if kind === "grid_preview" {
+        const rows = first.rows || 2; const cols = first.cols || 2
+        const labels = first.categories || []
+        const pad = 16; const ml = 28; const mt = 68; const pw = W - 56; const ph = H - mt - 24
+        const cw = (pw - (cols - 1) * pad) / cols
+        const ch = (ph - (rows - 1) * pad) / rows
+        for (let r = 0; r < rows; r = r + 1) {
+            for (let c = 0; c < cols; c = c + 1) {
+                const idx = r * cols + c
+                const px = ml + c * (cw + pad); const py = mt + r * (ch + pad)
+                const col = th.palette[idx % th.palette.length]
+                body = body + `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" rx="8" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />\n`
+                body = body + `<text x="${(px + 12).toFixed(1)}" y="${(py + 22).toFixed(1)}" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="11.5" font-weight="600">${escXml(labels[idx] || ("Panel " + (idx + 1)))}</text>\n`
+                const pts = []
+                for (let k = 0; k < 6; k = k + 1) {
+                    const gx = px + 16 + (k / 5) * (cw - 32)
+                    const gy = py + ch - 20 - (0.25 + 0.55 * ((Math.sin(k * 0.9 + idx * 1.1) + 1) * 0.5)) * (ch - 52)
+                    pts.push(`${gx.toFixed(1)},${gy.toFixed(1)}`)
+                }
+                body = body + `<polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />\n`
+            }
         }
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
     }
@@ -1151,6 +1382,44 @@ export func runUpPlotCode(code, fallbackThemeName) {
         const clean = stripComments(code || "")
         const env = { __th: defaultTh }
 
+        // Bind helper function arguments when e.g. bulletChart("Title", 82.0, 90.0, 100.0, th) is called
+        const helperDefRe = /func\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/g
+        while true {
+            const hm = helperDefRe.exec(clean)
+            if !hm { break }
+            const fnName = hm[1]
+            if fnName === "main" { continue }
+            const paramNames = splitTopArgs(hm[2]).map((p) => p.split(":")[0].trim())
+            const callSiteRe = new RegExp("\\b" + fnName + "\\s*\\(")
+            const mainIdx = clean.indexOf("func main(")
+            const searchArea = mainIdx >= 0 ? clean.slice(mainIdx) : ""
+            const csm = callSiteRe.exec(searchArea)
+            if csm {
+                let cPos = csm.index + csm[0].length
+                let cDepth = 1
+                let cInStr = false
+                const argStart = cPos
+                while cPos < searchArea.length && cDepth > 0 {
+                    const ch = searchArea[cPos]
+                    if ch === "\"" && searchArea[cPos - 1] !== "\\" { cInStr = !cInStr } else if !cInStr && ch === "(" { cDepth = cDepth + 1 } else if !cInStr && ch === ")" { cDepth = cDepth - 1 }
+                    cPos = cPos + 1
+                }
+                const callVals = splitTopArgs(searchArea.slice(argStart, cPos - 1)).map((a) => evalExpr(a, env))
+                for (let pi = 0; pi < Math.min(paramNames.length, callVals.length); pi = pi + 1) {
+                    const v = callVals[pi]
+                    if v && v.__theme {
+                        env[paramNames[pi]] = THEMES[v.__theme] || defaultTh
+                        env.__th = env[paramNames[pi]]
+                    } else if v && v.__themeObj {
+                        env[paramNames[pi]] = v.__themeObj
+                        env.__th = v.__themeObj
+                    } else {
+                        env[paramNames[pi]] = v
+                    }
+                }
+            }
+        }
+
         // 1. Collect variable assignments (multiline brackets supported)
         let idx = 0
         while idx < clean.length {
@@ -1169,10 +1438,13 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 endPos = endPos + 1
             }
             const rhs = clean.slice(pos, endPos).trim()
-            if !rhs.startsWith("figure") && !rhs.startsWith("subplots") {
+            if !rhs.startsWith("figure") && !rhs.startsWith("subplots") && !rhs.startsWith("facetGrid") && !rhs.startsWith("facetWrap") {
                 const val = evalExpr(rhs, env)
                 if val && val.__theme {
                     env.__th = THEMES[val.__theme] || defaultTh
+                    env[varName] = env.__th
+                } else if val && val.__themeObj {
+                    env.__th = val.__themeObj
                     env[varName] = env.__th
                 } else {
                     env[varName] = val
@@ -1224,7 +1496,12 @@ export func runUpPlotCode(code, fallbackThemeName) {
             if name === "setTitle" { fig.title = String(args[0] || "") } else if name === "setSubtitle" { fig.subtitle = String(args[0] || "") } else if name === "setXLabel" { fig.xLabel = String(args[0] || "") } else if name === "setYLabel" { fig.yLabel = String(args[0] || "") } else if name === "setRightYLabel" { fig.rightYLabel = String(args[0] || "") } else if name === "setSize" {
                 if Number.isFinite(args[0]) { fig.width = args[0] }
                 if Number.isFinite(args[1]) { fig.height = args[1] }
-            } else if name === "setTheme" && args[0] && args[0].__theme { fig.theme = THEMES[args[0].__theme] || fig.theme; env.__th = fig.theme } else if name === "setThemeByName" {
+            } else if name === "setTheme" && args[0] && (args[0].__theme || args[0].__themeObj || args[0].palette) {
+                fig.theme = args[0].__themeObj ? args[0].__themeObj : (args[0].__theme ? (THEMES[args[0].__theme] || fig.theme) : args[0])
+                env.__th = fig.theme
+            } else if name === "setCategories" && Array.isArray(args[0]) {
+                fig.categories = args[0].map(String)
+            } else if name === "setThemeByName" {
                 const tn = String(args[0] || "dark")
                 const tKey = tn === "light" ? "light" : (tn === "editorial-dark" ? "editorialDark" : (tn === "editorial-light" ? "editorialLight" : (tn === "mono-dark" ? "monoDark" : (tn === "mono-light" ? "monoLight" : (tn === "okabe-ito-dark" || tn === "okabe-ito" ? "okabeItoDark" : (tn === "okabe-ito-light" ? "okabeItoLight" : "dark"))))))
                 fig.theme = THEMES[tKey] || fig.theme; env.__th = fig.theme
@@ -1284,6 +1561,26 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 fig.series.push({ kind: "line", label: String(args[0] || "KDE"), xs: xsK, ys: ysK, color: nextColor(args[3]) })
             } else if name === "addHeatmap" && Array.isArray(args[0]) && Array.isArray(args[1]) && Array.isArray(args[2]) {
                 fig.series.push({ kind: "heatmap", label: "Heatmap", rowLabels: args[0].map(String), categories: args[1].map(String), ys: args[2].map(Number) })
+            } else if name === "addStock" && Array.isArray(args[1]) && Array.isArray(args[2]) && Array.isArray(args[3]) && Array.isArray(args[4]) {
+                fig.series.push({ kind: "stock", label: String(args[0] || "STK"), categories: fig.categories, opens: args[1].map(Number), highs: args[2].map(Number), lows: args[3].map(Number), closes: args[4].map(Number), vols: Array.isArray(args[5]) ? args[5].map(Number) : [], ys: args[4].map(Number) })
+            } else if (name === "addViolin" || name === "addViolinSwarm" || name === "addBox" || name === "addStrip") && Array.isArray(args[1]) {
+                fig.series.push({ kind: name === "addBox" ? "box" : "violin", swarm: name === "addViolinSwarm" || name === "addStrip", label: String(args[0] || ""), ys: args[1].map(Number), color: nextColor(args[2]) })
+            } else if name === "addContour" {
+                const nxC = Array.isArray(args[0]) && args[0].length > 1 ? args[0].length : 14
+                const nyC = Array.isArray(args[1]) && args[1].length > 1 ? args[1].length : 10
+                let zVals = Array.isArray(args[2]) && args[2].length === nxC * nyC ? args[2].map(Number) : []
+                if zVals.length === 0 {
+                    for (let ry = 0; ry < nyC; ry = ry + 1) {
+                        for (let cx = 0; cx < nxC; cx = cx + 1) {
+                            const x = -2.0 + 4.0 * (cx / Math.max(1, nxC - 1))
+                            const y = -1.6 + 3.2 * (ry / Math.max(1, nyC - 1))
+                            zVals.push(Math.exp(-(x * x + y * y) * 0.7) + 0.55 * Math.exp(-((x - 1.1) * (x - 1.1) + (y + 0.7) * (y + 0.7)) * 1.4))
+                        }
+                    }
+                }
+                fig.series.push({ kind: "contour", label: "Contour", nx: nxC, ny: nyC, ys: zVals })
+            } else if name === "addGauge" {
+                fig.series.push({ kind: "gauge", label: String(args[0] || "KPI"), ys: [Number(args[1] || 0)], extraA: [Number(args[2] || 0), Number(args[3] || 100)] })
             } else if name === "addWaterfall" && Array.isArray(args[0]) && Array.isArray(args[1]) {
                 fig.series.push({ kind: "waterfall", label: "Waterfall", categories: args[0].map(String), ys: args[1].map(Number) })
             } else if name === "addScatter" && Array.isArray(args[1]) && Array.isArray(args[2]) {
@@ -1333,6 +1630,24 @@ export func runUpPlotCode(code, fallbackThemeName) {
             }
         }
 
+        // Fallback for subplots(...) or facetGrid(...) multi-panel scripts
+        const gridM = clean.match(/\b(?:subplots|facetGrid|facetWrap)\s*\(([^)]*)\)/)
+        if gridM {
+            const gArgs = splitTopArgs(gridM[1]).map((a) => evalExpr(a, env))
+            const isFacet = clean.indexOf("facetGrid(") >= 0 || clean.indexOf("facetWrap(") >= 0
+            const rowsG = isFacet ? (Array.isArray(gArgs[0]) ? gArgs[0].length : 2) : Math.max(1, Number(gArgs[0] || 2))
+            const colsG = isFacet ? (Array.isArray(gArgs[1]) ? gArgs[1].length : 2) : Math.max(1, Number(gArgs[1] || 2))
+            const panelTitles = []
+            if isFacet && Array.isArray(gArgs[0]) && Array.isArray(gArgs[1]) {
+                for (let r = 0; r < gArgs[0].length; r = r + 1) {
+                    for (let c = 0; c < gArgs[1].length; c = c + 1) {
+                        panelTitles.push(`${gArgs[0][r]} | ${gArgs[1][c]}`)
+                    }
+                }
+            }
+            fig.series = [{ kind: "grid_preview", label: "Panels", rows: rowsG, cols: colsG, categories: panelTitles, ys: [rowsG * colsG] }]
+        }
+
         const svg = renderFigureToSvg(fig)
         const logs = []
         const numVals = []
@@ -1354,11 +1669,15 @@ export func runUpPlotCode(code, fallbackThemeName) {
         const savePngM = clean.match(/savePng\s*\(\s*"([^"]+)"/)
         const savePngDpiM = clean.match(/savePngDpi\s*\(\s*"([^"]+)"\s*,[^,]+,\s*(\d+)/)
         const savePdfM = clean.match(/savePdf\s*\(\s*"([^"]+)"/)
+        const saveSubplotsM = clean.match(/saveSubplotsHtml\s*\(\s*"([^"]+)"/)
+        const saveFacetM = clean.match(/saveFacetHtml\s*\(\s*"([^"]+)"/)
         const hasShow = /show\s*\(/.test(clean)
 
         if saveSvgM { logs.push(`[saveSvg] rendered ${saveSvgM[1]} (${fig.width}x${fig.height}, ${svgKb} KB)`) }
         if saveEmbedM { logs.push(`[saveEmbed] wrote interactive widget ${saveEmbedM[1]} (zoom/pan + crosshair + CSV)`) }
         if saveHtmlM { logs.push(`[saveHtml] wrote standalone interactive HTML ${saveHtmlM[1]}`) }
+        if saveSubplotsM { logs.push(`[saveSubplotsHtml] wrote multi-panel dashboard ${saveSubplotsM[1]}`) }
+        if saveFacetM { logs.push(`[saveFacetHtml] wrote facet grid dashboard ${saveFacetM[1]}`) }
         if savePngM { logs.push(`[savePng] rasterized ${savePngM[1]} (${fig.width}x${fig.height} lossless PNG)`) }
         if savePngDpiM {
             const sc = Number(savePngDpiM[2] || 2)

@@ -153,7 +153,7 @@ def main():
     svg_panels = [
         {"title": "100k-point line SVG (lower is faster)", "unit": "ms", "rows": rows_for("line_100k_svg")},
         {"title": "25k-point scatter SVG (lower is faster)", "unit": "ms", "rows": rows_for("scatter_25k_svg")},
-        {"title": "Multi-series bar 12x4 SVG (lower is faster)", "unit": "ms", "rows": rows_for("bar_grouped_svg")},
+        {"title": "Multi-series bar 12x4 SVG (lower is faster)", "unit": "ms", "rows": rows_for("bar_multi_svg")},
         {"title": "2x2 dashboard subplots SVG (lower is faster)", "unit": "ms", "rows": rows_for("subplots_dashboard_svg")},
     ]
 

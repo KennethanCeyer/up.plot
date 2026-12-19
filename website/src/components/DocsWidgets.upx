@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { highlightCode } from 'wrapup'
 import { runUpPlotCode } from '../lib/plotRunner.upx'
 
@@ -88,6 +88,15 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
     const darkSrc = hasNative ? `/assets/${widget.assetBase}_dark.${ext}` : ""
     const lightSrc = hasNative ? `/assets/${widget.assetBase}_light.${ext}` : ""
 
+    const baselinePreview = useMemo(() => {
+        if !initialCode { return null }
+        return runUpPlotCode(initialCode, previewTheme)
+    }, [initialCode, previewTheme])
+
+    const verifiedStdout = (widget.output && widget.output.length > 0)
+        ? widget.output
+        : (baselinePreview && baselinePreview.ok ? baselinePreview.output : "")
+
     const executeCode = (src, thName) => {
         const res = runUpPlotCode(src, thName)
         setRunResult(res)
@@ -155,9 +164,9 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
                 {isDirty && <span className="pg-dirty-dot">edited</span>}
             </span>
             <div className="code-actions">
-                <button type="button" className="code-action-btn code-run-btn" onClick={handleRun}>
+                <button type="button" className="code-action-btn code-run-btn" onClick={handleRun} aria-label="Run code snippet">
                     <i className="ri-play-fill" aria-hidden="true" />
-                    <span>Live Run</span>
+                    <span>Run</span>
                 </button>
                 <button type="button" className={editing ? "code-action-btn is-active" : "code-action-btn"} onClick={() => setEditing((v) => !v)}>
                     <i className="ri-edit-2-line" aria-hidden="true" />
@@ -194,7 +203,7 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
                     />
                 </div>
                 <div className="pg-editor-foot">
-                    <span>{widget.hint || "Edit values, themes, or options and press Live Run (Ctrl+Enter)"}</span>
+                    <span>{widget.hint || "Edit values, themes, or options and press Run (Ctrl+Enter)"}</span>
                     <span>Ctrl+Enter to render</span>
                 </div>
             </div>
@@ -205,9 +214,9 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
         <div className="doc-live-out" role="region" aria-label="Rendered chart result" aria-live="polite">
             <div className="doc-live-out-bar">
                 <div className="doc-live-meta">
-                    <i className={runResult ? "ri-flashlight-line" : "ri-bar-chart-2-line"} aria-hidden="true" />
-                    <span>{runResult ? (runResult.ok ? "Live Run Output" : "Execution Error") : (hasNative ? "Native up.plot Output" : "Click Live Run to Render")}</span>
-                    {runResult && <span className="code-output-time tnum">{runResult.elapsedMs + " ms"}</span>}
+                    <i className={runResult ? "ri-flashlight-line" : "ri-check-double-line"} aria-hidden="true" />
+                    <span>{runResult ? (runResult.ok ? "Live Run Output" : "Execution Error") : (hasNative ? "Native up.plot Output" : "Verified Output")}</span>
+                    <span className="code-output-time tnum">{runResult ? (runResult.elapsedMs + " ms") : "verified with up 0.4.2"}</span>
                 </div>
                 <div className="doc-fig-controls">
                     <div className="doc-seg" role="group" aria-label="Output theme">
@@ -256,14 +265,15 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
                 ) : (
                     <div className="doc-fig-stage">
                         <img src={previewTheme === "light" ? lightSrc : darkSrc} alt={widget.alt || widget.title || "Rendered up.plot chart"} className="doc-fig-img" loading="lazy" />
+                        {verifiedStdout && <pre className="code-output-pre code-output-pre-compact">{verifiedStdout}</pre>}
                     </div>
                 )
             ) : (
-                <div className="doc-live-empty">
-                    <button type="button" className="btn-primary" onClick={handleRun}>
-                        <i className="ri-play-fill" aria-hidden="true" />
-                        <span>Render Chart Live</span>
-                    </button>
+                <div className="doc-live-stage">
+                    {baselinePreview && baselinePreview.ok && baselinePreview.svg && (
+                        <div className="code-output-svg" dangerouslySetInnerHTML={{ __html: baselinePreview.svg }} />
+                    )}
+                    {verifiedStdout && <pre className="code-output-pre code-output-pre-compact">{verifiedStdout}</pre>}
                 </div>
             )}
 

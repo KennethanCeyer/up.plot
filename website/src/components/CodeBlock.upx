@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { highlightCode } from 'wrapup'
 import { runUpPlotCode } from '../lib/plotRunner.upx'
 
-export func CodeBlock({ code, title, lang, runnable, theme, onOpenEditor }) {
+export func CodeBlock({ code, title, lang, runnable, output, theme, onOpenEditor }) {
     const [copied, setCopied] = useState(false)
     const [runResult, setRunResult] = useState(null)
     const [outTab, setOutTab] = useState("preview")
@@ -10,6 +10,18 @@ export func CodeBlock({ code, title, lang, runnable, theme, onOpenEditor }) {
     useEffect(() => {
         setRunResult(null)
     }, [code])
+
+    const resolvedLang = lang || "up"
+    const isShell = resolvedLang === "bash" || resolvedLang === "sh" || resolvedLang === "shell"
+
+    const verifiedOutput = useMemo(() => {
+        if typeof output === "string" && output.length > 0 { return output }
+        if runnable && resolvedLang === "up" && code {
+            const pre = runUpPlotCode(code, theme || "dark")
+            if pre.ok && pre.output { return pre.output }
+        }
+        return ""
+    }, [code, output, runnable, resolvedLang, theme])
 
     const handleCopy = () => {
         if typeof navigator !== "undefined" && navigator.clipboard {
@@ -25,29 +37,31 @@ export func CodeBlock({ code, title, lang, runnable, theme, onOpenEditor }) {
         setOutTab(res.ok && res.svg ? "preview" : "console")
     }
 
+    const hasVerifiedOutput = verifiedOutput.length > 0
+
     return <div className="code-block">
         <div className="code-header">
             <span className="code-title">
-                <i className={lang === "bash" ? "ri-terminal-line" : "ri-file-code-line"} aria-hidden="true" />
-                <span>{title || (lang === "bash" ? "shell" : "example.up")}</span>
+                <i className={isShell ? "ri-terminal-line" : "ri-file-code-line"} aria-hidden="true" />
+                <span>{title || (isShell ? "shell" : "example.up")}</span>
             </span>
             <div className="code-actions">
-                {runnable && <button type="button" className="code-action-btn code-run-btn" onClick={handleRun}>
+                {runnable && <button type="button" className="code-action-btn code-run-btn" onClick={handleRun} aria-label="Run code snippet">
                     <i className="ri-play-fill" aria-hidden="true" />
                     <span>Run</span>
                 </button>}
-                {onOpenEditor && <button type="button" className="code-action-btn" onClick={() => onOpenEditor(code)}>
+                {runnable && onOpenEditor && <button type="button" className="code-action-btn" onClick={() => onOpenEditor(code)} aria-label="Open snippet in Chart Editor">
                     <i className="ri-external-link-line" aria-hidden="true" />
                     <span>Editor</span>
                 </button>}
-                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy code">
+                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label={copied ? "Code copied" : "Copy code"}>
                     <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
                     <span>{copied ? "Copied" : "Copy"}</span>
                 </button>
             </div>
         </div>
-        <pre className="code-pre"><code>{highlightCode(code, lang || "up")}</code></pre>
-        {runResult != null && <div className="code-output" role="region" aria-label="Execution output">
+        <pre className="code-pre"><code>{highlightCode(code, resolvedLang)}</code></pre>
+        {runResult != null && <div className="code-output code-output-live" role="region" aria-label="Execution output" aria-live="polite">
             <div className="code-output-bar">
                 <div className="code-output-meta">
                     <i className={runResult.ok ? "ri-terminal-line" : "ri-error-warning-line"} aria-hidden="true" />
@@ -69,9 +83,9 @@ export func CodeBlock({ code, title, lang, runnable, theme, onOpenEditor }) {
                     >
                         <span>Console</span>
                     </button>
-                    <button type="button" className="code-action-btn" onClick={() => setRunResult(null)} aria-label="Clear output">
+                    <button type="button" className="code-action-btn" onClick={() => setRunResult(null)} aria-label={hasVerifiedOutput ? "Reset to verified output" : "Clear output"}>
                         <i className="ri-close-line" aria-hidden="true" />
-                        <span>Clear</span>
+                        <span>{hasVerifiedOutput ? "Reset" : "Clear"}</span>
                     </button>
                 </div>
             </div>
@@ -86,6 +100,22 @@ export func CodeBlock({ code, title, lang, runnable, theme, onOpenEditor }) {
                     {!runResult.ok && <div className="pg-error">{runResult.output ? "\n" : ""}Error: {runResult.error}</div>}
                 </pre>
             )}
+        </div>}
+        {runResult == null && hasVerifiedOutput && <div className="code-output code-output-verified" role="region" aria-label="Verified compiler output">
+            <div className="code-output-bar">
+                <div className="code-output-meta">
+                    <i className="ri-check-double-line" aria-hidden="true" />
+                    <span>Output</span>
+                    <span className="code-output-time tnum">verified with up 0.4.2</span>
+                </div>
+                {runnable && <div className="code-actions">
+                    <button type="button" className="code-action-btn" onClick={handleRun} aria-label="Run code snippet">
+                        <i className="ri-play-line" aria-hidden="true" />
+                        <span>Run</span>
+                    </button>
+                </div>}
+            </div>
+            <pre className="code-output-pre">{verifiedOutput}</pre>
         </div>}
     </div>
 }

@@ -413,9 +413,13 @@ func main() {
                 id: "violin-code",
                 heading: "4. Multi-Group Violin & Boxplot Code",
                 body: "Add one `addViolin`, `addViolinSwarm`, `addBox`, or `addStrip` call per cohort; `up.plot` shares a single Y axis across all groups and draws internal IQR bars and median markers automatically.",
-                codeTitle: "violin_swarm.up",
-                codeLang: "up",
-                code: `import { figure, saveSvg, themeDark } from up.plot
+                widget: {
+                    type: "live-plot",
+                    title: "violin_swarm.up",
+                    assetBase: "doc_violin_swarm",
+                    alt: "Multi-cohort Latency Distributions rendered as Violin + Beeswarm overlay",
+                    hint: "Edit sample cohorts or change addViolinSwarm to addBox and press Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
     fig = figure()
@@ -428,6 +432,7 @@ func main() {
 
     saveSvg("violin_swarm.svg", fig)
 }`
+                }
             },
             {
                 id: "dist-pitfall",

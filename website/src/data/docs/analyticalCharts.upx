@@ -74,21 +74,32 @@ func main() {
                 id: "contour-code",
                 heading: "4. Authoring Contour, Hexbin & 2D KDE Layers",
                 body: "Pass `filled = true` for shaded iso-bands beneath contour strokes, or `filled = false` for crisp topographic contour lines.",
-                codeTitle: "contour_hexbin.up",
-                codeLang: "up",
-                code: `import math
+                widget: {
+                    type: "live-plot",
+                    title: "contour_hexbin.up",
+                    assetBase: "doc_contour",
+                    alt: "Filled Contour loss landscape using Viridis colormap",
+                    hint: "Switch setColormap(\"viridis\") to \"cividis\" or \"plasma\" and press Run.",
+                    code: `import math
 import { figure, saveSvg, themeDark } from up.plot
 
 func main() {
-    nx = 18; ny = 14
-    xs = listFill(nx, 0.0); ys = listFill(ny, 0.0)
-    for i in range(nx) { xs[i] = -3.0 + 6.0 * float(i) / float(nx - 1) }
-    for j in range(ny) { ys[j] = -2.5 + 5.0 * float(j) / float(ny - 1) }
+    nx = 18
+    ny = 14
+    xs = listFill(nx, 0.0)
+    ys = listFill(ny, 0.0)
+    for i in range(nx) {
+        xs[i] = -3.0 + 6.0 * float(i) / float(nx - 1)
+    }
+    for j in range(ny) {
+        ys[j] = -2.5 + 5.0 * float(j) / float(ny - 1)
+    }
     z = listFill(nx * ny, 0.0)
     for j in range(ny) {
         for i in range(nx) {
-            x = xs[i]; y = ys[j]
-            z[j * nx + i] = math.exp(-((x - 0.9)*(x - 0.9) + (y - 0.5)*(y - 0.5)) * 0.9)
+            x = xs[i]
+            y = ys[j]
+            z[j * nx + i] = math.exp(-((x - 0.9) * (x - 0.9) + (y - 0.5) * (y - 0.5)) * 0.9)
         }
     }
 
@@ -101,6 +112,7 @@ func main() {
 
     saveSvg("contour.svg", fig)
 }`
+                }
             },
             {
                 id: "matrix-pitfall",

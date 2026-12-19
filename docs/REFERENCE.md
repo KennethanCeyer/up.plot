@@ -309,6 +309,14 @@ Return the default dark theme locked to wrapup v0.2.4 and blog.sungmin.me flat m
 
 Returns: Dark PlotTheme with pure black canvas, soft dark plot surface, focal white ink, and calm slate/editorial tones.
 
+```up
+import { figure, saveSvg, themeDark } from up.plot
+func main() {
+    fig = figure().setTitle("Dark Theme").setTheme(themeDark()).addLine("Jobs", [1.0, 2.0, 3.0], [42.0, 58.0, 74.0], "")
+    saveSvg("dark.svg", fig)
+}
+```
+
 ### `themeLight`
 
 ```up
@@ -409,6 +417,14 @@ func themeOkabeItoDark() -> PlotTheme
 Return a dark theme configured with the colorblind-safe Okabe-Ito categorical palette.
 
 Returns: Okabe-Ito dark PlotTheme.
+
+```up
+import { figure, saveSvg, themeOkabeItoDark } from up.plot
+func main() {
+    fig = figure().setTitle("Okabe-Ito Safe Palette").setTheme(themeOkabeItoDark()).addBar("Q4", ["Web", "API", "CLI"], [84.0, 72.0, 61.0], "")
+    saveSvg("okabe.svg", fig)
+}
+```
 
 ### `themeOkabeItoLight`
 
@@ -4218,6 +4234,14 @@ Create a new Figure with standard 820x460 dimensions.
 
 Returns: Fresh Figure instance.
 
+```up
+import { figure, saveSvg, themeDark } from up.plot
+func main() {
+    fig = figure().setTitle("Weekly Throughput").setTheme(themeDark()).addArea("Jobs", [1.0, 2.0, 3.0, 4.0], [32.0, 44.0, 51.0, 68.0], "")
+    saveSvg("figure.svg", fig)
+}
+```
+
 ### `figureSize`
 
 ```up
@@ -4247,6 +4271,17 @@ Parameters:
 - `height`: Total height in pixels.
 
 Returns: Fresh Subplots container.
+
+```up
+import { figureSize, saveSubplotsHtml, subplots, themeDark } from up.plot
+func main() {
+    th = themeDark()
+    p1 = figureSize(420, 260).setTitle("Trend").setTheme(th).addLine("A", [1.0, 2.0, 3.0], [10.0, 24.0, 38.0], "")
+    p2 = figureSize(420, 260).setTitle("Share").setTheme(th).addBar("B", ["Q1", "Q2"], [40.0, 62.0], "")
+    sp = subplots(1, 2, 880, 320).setTitle("Overview").setTheme(th).addPanel(p1).addPanel(p2)
+    saveSubplotsHtml("overview.html", sp)
+}
+```
 
 ### `facetWrap`
 
@@ -5626,6 +5661,14 @@ Parameters:
 - `outPath`: Output .svg path.
 - `fig`: Figure to export.
 
+```up
+import { figure, saveSvg, themeDark } from up.plot
+func main() {
+    fig = figure().setTitle("Latency Scatter").setTheme(themeDark()).addScatter("Runs", [1.0, 2.0, 3.0, 4.0], [12.0, 18.0, 15.0, 24.0], "").setTrendline(true)
+    saveSvg("scatter.svg", fig)
+}
+```
+
 ### `savePng`
 
 ```up
@@ -5650,6 +5693,14 @@ Parameters:
 - `outPath`: Output .png path.
 - `fig`: Figure to export.
 - `scale`: Integer DPI scale multiplier (2 for @2x, 3 for @3x).
+
+```up
+import { figure, savePngDpi, themeDark } from up.plot
+func main() {
+    fig = figure().setTitle("Retina PNG").setTheme(themeDark()).addBar("Score", ["A", "B", "C"], [42.0, 68.0, 85.0], "")
+    savePngDpi("chart_2x.png", fig, 2)
+}
+```
 
 ### `plotJsonEscape`
 
@@ -5729,6 +5780,14 @@ Save a self-contained interactive HTML embed snippet for web pages or docs.
 Parameters:
 - `outPath`: Output .html path.
 - `fig`: Figure to export.
+
+```up
+import { figure, saveEmbed, themeDark } from up.plot
+func main() {
+    fig = figure().setTitle("Interactive Funnel").setTheme(themeDark()).addFunnel(["Visit", "Install", "Build"], [1000.0, 520.0, 310.0])
+    saveEmbed("funnel_embed.html", fig)
+}
+```
 
 ### `renderHtml`
 

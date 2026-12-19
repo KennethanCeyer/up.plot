@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BENCH_ENV, BENCH_META, BENCH_SUITES } from '../data/benchmarks.upx'
 
 func fmtMetric(val, unit) {
@@ -8,9 +8,27 @@ func fmtMetric(val, unit) {
     return val.toFixed(1) + " ms"
 }
 
-export func BenchmarkChart() {
+export func BenchmarkChart({ compact }) {
     const [activeId, setActiveId] = useState(BENCH_SUITES[0].id)
+    const [scope, setScope] = useState("all")
     const [showEnv, setShowEnv] = useState(false)
+
+    useEffect(() => {
+        if typeof window === "undefined" { return }
+        const syncFromHash = () => {
+            const raw = window.location.hash ? window.location.hash.slice(1) : ""
+            if raw === "" { return }
+            for (let i = 0; i < BENCH_SUITES.length; i = i + 1) {
+                if BENCH_SUITES[i].id === raw {
+                    setActiveId(raw)
+                    break
+                }
+            }
+        }
+        syncFromHash()
+        window.addEventListener("hashchange", syncFromHash)
+        return () => window.removeEventListener("hashchange", syncFromHash)
+    }, [])
 
     let suite = BENCH_SUITES[0]
     for (let i = 0; i < BENCH_SUITES.length; i = i + 1) {
@@ -20,7 +38,18 @@ export func BenchmarkChart() {
         }
     }
 
-    const sorted = suite.rows.slice().sort((a, b) => a.value - b.value)
+    const filtered = suite.rows.filter((r) => {
+        if scope === "native" {
+            return Boolean(r.highlight || r.lang.indexOf("Rust") === 0)
+        }
+        if scope === "python" {
+            return Boolean(r.highlight || r.lang.indexOf("Rust") !== 0)
+        }
+        return true
+    })
+    const rowsToShow = filtered.length > 0 ? filtered : suite.rows
+    const sorted = rowsToShow.slice().sort((a, b) => a.value - b.value)
+
     let maxVal = 0.0001
     let upVal = 0
     for (let i = 0; i < sorted.length; i = i + 1) {
@@ -28,77 +57,103 @@ export func BenchmarkChart() {
         if sorted[i].highlight { upVal = sorted[i].value }
     }
 
-    return (
-        <div className="bench-panel-wrap">
-            <div className="up-tab-strip" role="tablist" aria-label="Benchmark workloads">
-                {BENCH_SUITES.map((s) => (
-                    <button
-                        key={s.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={s.id === suite.id}
-                        className={s.id === suite.id ? "up-tab-btn is-active" : "up-tab-btn"}
-                        onClick={() => setActiveId(s.id)}
-                    >
-                        {s.label}
-                    </button>
-                ))}
+    return <div>
+        <div className="chart-toolbar">
+            <div className="tab-strip" role="tablist" aria-label="Benchmark workloads">
+                {BENCH_SUITES.map((s) => <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={s.id === suite.id}
+                    className={s.id === suite.id ? "tab-btn is-active" : "tab-btn"}
+                    onClick={() => setActiveId(s.id)}
+                >
+                    {s.label}
+                </button>)}
             </div>
-
-            <div className="card bench-card">
-                <div className="bench-head">
-                    <div>
-                        <h3 className="bench-title">{suite.title}</h3>
-                        <p className="bench-sub">
-                            Lower is better ({suite.unit}), Isolated GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.vcpus} vCPU)
-                        </p>
-                    </div>
-                    <div className="bench-actions">
-                        <a href={BENCH_META.sourceUrl} target="_blank" rel="noopener noreferrer" className="studio-pill" style={{ textDecoration: "none" }}>
-                            View Source
-                        </a>
-                    </div>
-                </div>
-
-                <div className="bench-rows">
-                    {sorted.map((row) => {
-                        const pct = Math.max(2, Math.round((row.value / maxVal) * 1000) / 10)
-                        let ratioText = ""
-                        if !row.highlight && upVal > 0 {
-                            const rel = row.value / upVal
-                            ratioText = rel >= 10 ? Math.round(rel) + "x" : rel.toFixed(1) + "x"
-                        }
-                        return (
-                            <div key={row.lang} className={row.highlight ? "bench-row is-highlight" : "bench-row"}>
-                                <span className="bench-lang">{row.lang}</span>
-                                <div className="bench-track">
-                                    <div className={row.highlight ? "bench-fill is-up" : "bench-fill"} style={{ width: pct + "%" }} />
-                                </div>
-                                <span className="bench-val">
-                                    {fmtMetric(row.value, suite.unit)}
-                                    {ratioText !== "" && <span className="bench-ratio">{ratioText}</span>}
-                                </span>
-                            </div>
-                        )
-                    })}
-                </div>
-
-                <div className="bench-foot">
-                    <p className="bench-note">{suite.note}</p>
-                    <button type="button" className="studio-pill" onClick={() => setShowEnv((v) => !v)}>
-                        {showEnv ? "Hide test environment & caveats" : "Test environment & fairness caveats"}
-                    </button>
-                </div>
-
-                {showEnv && (
-                    <div className="bench-env-box">
-                        <div>Hardware: GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone}, {BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</div>
-                        <div>CPU / OS: {BENCH_ENV.cpu}, {BENCH_ENV.os}, Linux {BENCH_ENV.kernel}</div>
-                        <div>Toolchains: {BENCH_ENV.versions.up}; {BENCH_ENV.versions.rust}; {BENCH_ENV.versions.matplotlib}; {BENCH_ENV.versions.seaborn}; {BENCH_ENV.versions.plotly}</div>
-                        <div>Methodology: {BENCH_ENV.methodology}</div>
-                    </div>
-                )}
+            <div className="tab-strip" role="group" aria-label="Comparison scope">
+                <button
+                    type="button"
+                    className={scope === "all" ? "tab-btn is-active" : "tab-btn"}
+                    onClick={() => setScope("all")}
+                >
+                    All Peers
+                </button>
+                <button
+                    type="button"
+                    className={scope === "native" ? "tab-btn is-active" : "tab-btn"}
+                    onClick={() => setScope("native")}
+                >
+                    Native (up / Rust)
+                </button>
+                <button
+                    type="button"
+                    className={scope === "python" ? "tab-btn is-active" : "tab-btn"}
+                    onClick={() => setScope("python")}
+                >
+                    Python
+                </button>
             </div>
         </div>
-    )
+
+        <div className="eco-chart-panel">
+            <div className="eco-chart-meta">
+                <div>
+                    <h3 className="eco-chart-heading">{suite.title}</h3>
+                    <span className="eco-chart-unit tnum">
+                        Lower is better ({suite.unit}) | Isolated GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.vcpus} vCPU)
+                    </span>
+                </div>
+                <div className="eco-chart-actions">
+                    <a
+                        href={BENCH_META.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="eco-chart-link"
+                    >
+                        <i className="ri-code-s-slash-line" aria-hidden="true" />
+                        <span>View Source</span>
+                        <i className="ri-arrow-right-up-line" aria-hidden="true" />
+                    </a>
+                </div>
+            </div>
+
+            <div className="eco-chart-rows">
+                {sorted.map((row) => {
+                    const pct = Math.max(2, Math.round((row.value / maxVal) * 1000) / 10)
+                    let ratioText = ""
+                    if !row.highlight && upVal > 0 {
+                        const rel = row.value / upVal
+                        ratioText = rel >= 10 ? Math.round(rel) + "x" : rel.toFixed(1) + "x"
+                    }
+                    return <div key={row.lang} className={row.highlight ? "eco-chart-row is-highlight" : "eco-chart-row"}>
+                        <span className="eco-chart-lang">{row.lang}</span>
+                        <div className="eco-chart-track" aria-hidden="true">
+                            <div className="eco-chart-fill" style={{ width: pct + "%" }} />
+                        </div>
+                        <span className="eco-chart-val tnum">
+                            {fmtMetric(row.value, suite.unit)}
+                            {ratioText !== "" && !compact && <span className="eco-chart-ratio">({ratioText})</span>}
+                        </span>
+                    </div>
+                })}
+            </div>
+
+            <div className="eco-chart-note">
+                <span>{suite.note}</span>
+                <div>
+                    <button type="button" className="code-action-btn" onClick={() => setShowEnv((v) => !v)}>
+                        <i className={showEnv ? "ri-arrow-up-s-line" : "ri-arrow-down-s-line"} aria-hidden="true" />
+                        <span>{showEnv ? "Hide test environment & caveats" : "Test environment & fairness caveats"}</span>
+                    </button>
+                </div>
+                {showEnv && <div className="eco-env-box">
+                    <div className="tnum">Hardware: GCP {BENCH_ENV.machineType} ({BENCH_ENV.cpuPlatform}, {BENCH_ENV.zone}, {BENCH_ENV.vcpus} vCPU, {BENCH_ENV.memoryGb} GB RAM)</div>
+                    <div>CPU / OS: {BENCH_ENV.cpu}, {BENCH_ENV.os}, Linux {BENCH_ENV.kernel}</div>
+                    <div>Toolchains: {BENCH_ENV.versions.up}; {BENCH_ENV.versions.rust}; {BENCH_ENV.versions.matplotlib}; {BENCH_ENV.versions.seaborn}; {BENCH_ENV.versions.plotly}</div>
+                    <div>Methodology: {BENCH_ENV.methodology}</div>
+                </div>}
+            </div>
+        </div>
+    </div>
 }

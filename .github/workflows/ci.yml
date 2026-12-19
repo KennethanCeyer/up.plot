@@ -100,6 +100,7 @@ jobs:
           up test --coverage --min-coverage 95 tests/
           up build -O3 --no-cache -o "${RUNNER_TEMP:-/tmp}/plot_test_o3" tests/plot_test.up
           "${RUNNER_TEMP:-/tmp}/plot_test_o3"
+          VERIFY_WORKERS=4 node scripts/verify-snippets.mjs
 
       - name: Install Zig 0.13.0 for 0-byte memory leak check (Linux)
         if: matrix.linux_gate
@@ -150,17 +151,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - name: Install website deps & uptrans
+      - name: Install website deps, uptrans & up v0.4.2
         run: |
+          set -euo pipefail
           mkdir -p "$HOME/.local/bin"
           curl -fsSL "https://github.com/KennethanCeyer/uptrans/releases/download/v0.2.2/uptrans-linux-x86_64" -o "$HOME/.local/bin/uptrans"
           chmod +x "$HOME/.local/bin/uptrans"
+          curl -fsSL https://raw.githubusercontent.com/KennethanCeyer/up/v0.4.2/install.sh | UP_VERSION=v0.4.2 sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           echo "UPTRANS_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
           echo "UPX_BIN=$HOME/.local/bin/uptrans" >> "$GITHUB_ENV"
           cd website && npm install --no-audit --no-fund
-      - name: Build static SSR site
-        working-directory: website
+      - name: Build static SSR site & verify 100% of snippets
         run: |
+          set -euo pipefail
+          cd website
           npm run build
           test -f dist/index.html
           test -f dist/docs/quick-start/index.html
@@ -172,3 +177,5 @@ jobs:
           test -f dist/playground/index.html
           test -f dist/benchmarks/index.html
           test -f dist/guide/index.html
+          cd ..
+          VERIFY_WORKERS=4 node scripts/verify-snippets.mjs --require-web

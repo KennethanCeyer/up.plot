@@ -258,6 +258,12 @@ func renderPng(fig: Figure) -> Bytes {
 ##
 ## @param outPath Output .svg path.
 ## @param fig Figure to export.
+## Example:
+##   import { figure, saveSvg, themeDark } from up.plot
+##   func main() {
+##       fig = figure().setTitle("Latency Scatter").setTheme(themeDark()).addScatter("Runs", [1.0, 2.0, 3.0, 4.0], [12.0, 18.0, 15.0, 24.0], "").setTrendline(true)
+##       saveSvg("scatter.svg", fig)
+##   }
 func saveSvg(outPath: str, fig: Figure) {
     _ = file.writeAll(outPath, renderSvg(fig))
 }
@@ -275,6 +281,12 @@ func savePng(outPath: str, fig: Figure) {
 ## @param outPath Output .png path.
 ## @param fig Figure to export.
 ## @param scale Integer DPI scale multiplier (2 for @2x, 3 for @3x).
+## Example:
+##   import { figure, savePngDpi, themeDark } from up.plot
+##   func main() {
+##       fig = figure().setTitle("Retina PNG").setTheme(themeDark()).addBar("Score", ["A", "B", "C"], [42.0, 68.0, 85.0], "")
+##       savePngDpi("chart_2x.png", fig, 2)
+##   }
 func savePngDpi(outPath: str, fig: Figure, scale: int) {
     _ = file.writeBytes(outPath, renderPngDpi(fig, scale))
 }
@@ -509,6 +521,12 @@ func renderEmbed(fig: Figure) -> str {
 ##
 ## @param outPath Output .html path.
 ## @param fig Figure to export.
+## Example:
+##   import { figure, saveEmbed, themeDark } from up.plot
+##   func main() {
+##       fig = figure().setTitle("Interactive Funnel").setTheme(themeDark()).addFunnel(["Visit", "Install", "Build"], [1000.0, 520.0, 310.0])
+##       saveEmbed("funnel_embed.html", fig)
+##   }
 func saveEmbed(outPath: str, fig: Figure) {
     _ = file.writeAll(outPath, renderEmbed(fig))
 }

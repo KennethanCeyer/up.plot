@@ -25,14 +25,30 @@ Customize colors to match your brand, control curves and annotations, or build b
 ### Quick Theme Customization
 
 ```up
-# 1. Swap only the series palette while keeping flat wrapup surfaces & typography
-brand = themeWithPalette(themeDark(), ["#ffffff", "#8590a2", "#7593b5", "#68a88b"])
+import { figure, saveSvg, themeCustom, themeDark, themeEditorialLight, themeWithPalette } from up.plot
 
-# 2. Override canvas background, ink, and palette together
-paper = themeCustom(themeEditorialLight(), "paper", "#fbfaf7", "#141416", ["#141416", "#485e82", "#357268"])
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    ys = [42.0, 49.0, 54.0, 63.0, 76.0, 88.0]
+    ema = [42.0, 44.8, 48.5, 54.3, 62.9, 71.2]
 
-# 3. Override a single layer's color directly (last parameter of addLine/addBar/addArea/...)
-fig = figure().setTheme(brand).addArea("Throughput", xs, ys, "#ffffff").addDashedLine("EMA", xs, ema, "#8590a2")
+    # 1. Swap only the series palette while keeping flat wrapup surfaces & typography
+    brand = themeWithPalette(themeDark(), ["#ffffff", "#8590a2", "#7593b5", "#68a88b"])
+
+    # 2. Override canvas background, ink, and palette together
+    paper = themeCustom(themeEditorialLight(), "paper", "#fbfaf7", "#141416", ["#141416", "#485e82", "#357268"])
+
+    # 3. Override a single layer's color directly (last parameter of addLine/addBar/addArea/...)
+    fig = figure()
+        .setTitle("Brand Throughput")
+        .setTheme(brand)
+        .addArea("Throughput", xs, ys, "#ffffff")
+        .addDashedLine("EMA", xs, ema, "#8590a2")
+    saveSvg("brand.svg", fig)
+
+    paperFig = figure().setTitle("Editorial Paper").setTheme(paper).addLine("EMA", xs, ema, "")
+    saveSvg("paper.svg", paperFig)
+}
 ```
 
 <details>
@@ -87,7 +103,7 @@ Pass `th: PlotTheme` into a plain `up` function so your custom chart automatical
 </p>
 
 ```up
-import { Figure, PlotTheme, figureSize } from up.plot
+import { Figure, PlotTheme, figureSize, saveSvg, themeDark } from up.plot
 
 func bulletChart(title: str, actual: float, target: float, maxVal: float, th: PlotTheme) -> Figure {
     aFrac = actual / maxVal
@@ -103,6 +119,11 @@ func bulletChart(title: str, actual: float, target: float, maxVal: float, th: Pl
         .addCustomText(0.02, 0.15, "Actual: " + formatFloat(actual, 1) + "%", th.fg)
         .addCustomText(0.84, 0.15, "Target " + formatFloat(target, 1) + "%", th.positive)
 }
+
+func main() {
+    fig = bulletChart("Service SLA Attainment (%)", 94.2, 96.0, 100.0, themeDark())
+    saveSvg("bullet.svg", fig)
+}
 ```
 
 ### Recipe 2: Multi-Panel Dashboard (`Subplots`)
@@ -116,10 +137,16 @@ Combine any built-in charts, tables, or custom charts into a single synchronized
 
 ```up
 import file
-import { renderSubplotsSvg, saveSubplotsHtml, subplots, themeDark } from up.plot
+import { figureSize, renderSubplotsSvg, saveSubplotsHtml, subplots, themeDark } from up.plot
 
 func main() {
     th = themeDark()
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    trendFig = figureSize(460, 280).setTitle("Throughput").setTheme(th).setSmooth(true).addArea("Jobs", xs, [42.0, 49.0, 56.0, 64.0, 74.0, 86.0], "")
+    gaugeFig = figureSize(460, 280).setTitle("Uptime").setTheme(th).addGauge("SLO %", 99.6, 95.0, 100.0, 99.0)
+    worldMapFig = figureSize(460, 280).setTitle("Edge Nodes").setTheme(th).addWorldMap(["NA", "SA", "EU", "AF", "AS", "OC"], [84.0, 38.0, 76.0, 22.0, 92.0, 51.0])
+    waterfallFig = figureSize(460, 280).setTitle("Margin Bridge").setTheme(th).addWaterfall(["Q1", "New", "Infra", "Q2"], [120.0, 48.0, -19.0, 149.0])
+
     dash = subplots(2, 2, 960, 650)
         .setTitle("Executive Telemetry Dashboard (Subplots)")
         .setTheme(th)

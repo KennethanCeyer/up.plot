@@ -126,9 +126,13 @@ func main() {
                 id: "facet-grid-code",
                 heading: "3. Authoring `facetGrid` & `facetWrap`",
                 body: "Build lightweight panel `Figure` objects (typically with `.setLegend(false)` to reduce visual repetition) and pass them row-major into `facetGrid` or `facetWrap`.",
-                codeTitle: "facet_grid.up",
-                codeLang: "up",
-                code: `import file
+                widget: {
+                    type: "live-plot",
+                    title: "facet_grid.up",
+                    assetBase: "doc_facet_grid",
+                    alt: "Regional Throughput small multiples FacetGrid with shared Y axis",
+                    hint: "Adjust facet row/column labels or setShareY(true) and press Run.",
+                    code: `import file
 import { facetGrid, figureSize, renderFacetSvg, saveFacetHtml, themeDark } from up.plot
 
 func main() {
@@ -148,6 +152,7 @@ func main() {
     _ = file.writeAll("facets.svg", renderFacetSvg(fg))
     saveFacetHtml("facets.html", fg)
 }`
+                }
             },
             {
                 id: "facet-panel-live",
@@ -447,9 +452,11 @@ func main() {
                 id: "custom-theme-api",
                 heading: "4. Creating Custom Brand Themes",
                 body: "Override just the palette via `themeWithPalette(themeLight(), [...])`, or customize canvas, foreground ink, and series colors together with `themeCustom(base, name, bg, fg, palette)`.",
-                codeTitle: "custom_brand_theme.up",
-                codeLang: "up",
-                code: `import { figure, saveSvg, themeLight, themeWithPalette } from up.plot
+                widget: {
+                    type: "live-plot",
+                    title: "custom_brand_theme.up",
+                    hint: "Edit the brand hex palette or switch themeLight() to themeDark() and press Run.",
+                    code: `import { figure, saveSvg, themeLight, themeWithPalette } from up.plot
 
 func main() {
     brand = themeWithPalette(themeLight(), ["#111827", "#2563eb", "#0f766e", "#b45309"])
@@ -459,6 +466,7 @@ func main() {
         .addBar("Q4", ["Web", "API", "SDK", "CLI"], [88.0, 74.0, 62.0, 54.0], "")
     saveSvg("brand.svg", fig)
 }`
+                }
             },
             {
                 id: "theme-pitfall",

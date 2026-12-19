@@ -1,0 +1,492 @@
+// Documentation Chapters 7-11: Specialized & Analytical Charts
+// (Heatmaps/Contours/Matrix, Choropleth & Geo Maps, Statistical Guides & Error Bars, Diff/Waterfall/Comparison, Styled Data Tables)
+
+export const ANALYTICAL_CHARTS_CHAPTERS = [
+    {
+        slug: "heatmaps-contours",
+        group: "Analytical Charts",
+        title: "Heatmaps, Contours & Matrix Plots",
+        subtitle: "Correlation matrices, Marching Squares contours, 2D hexbin density, and perceptual colormaps",
+        description: "Encode 2D scalar fields, correlation matrices, confusion matrices, and dense point clouds using `addHeatmap`, Marching Squares `addContour`, `addHexbin`, and `addKde2d`.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Use Heatmaps, Contours & Hexbins",
+                body: "Two-dimensional color encoding reveals spatial structure across two axes simultaneously — whether discrete categories (feature × feature correlations) or continuous coordinates (loss landscapes and 2D sample density).",
+                table: {
+                    headers: ["Geometry", "Input Data", "Recommended Colormap"],
+                    rows: [
+                        ["addHeatmap(rows, cols, mat)", "Discrete M × N matrix (correlation, confusion, cohort retention)", "`diverging` for signed [-1, +1]; `slate` / `viridis` for non-negative"],
+                        ["addContour(xs, ys, z, levels, filled)", "Regular 2D scalar grid `z[r * cols + c]`", "`viridis`, `cividis`, or `plasma` (perceptually uniform)"],
+                        ["addHexbin(label, xs, ys, gridSize)", "Large `(xs, ys)` scatter cloud (5k-200k points)", "`cividis` or `slate` sequential ramp"],
+                        ["addKde2d(label, xs, ys, gridSize)", "Continuous `(xs, ys)` observations needing smooth density iso-lines", "`viridis` or `sage`"]
+                    ]
+                }
+            },
+            {
+                id: "heatmap-live",
+                heading: "2. Correlation Heatmap with Auto-Contrast Cell Labels (Live Run)",
+                body: "`addHeatmap` uses a precomputed 256-entry color lookup table (`0.12 ms` for a 20×20 matrix) and automatically runs Rec. 709 luminance contrast checks (`contrastTextColor`) on every cell so text stays legible across every colormap.",
+                widget: {
+                    type: "live-plot",
+                    title: "correlation_heatmap.up",
+                    assetBase: "chart_heatmap",
+                    alt: "Telemetry Correlation Matrix diverging heatmap with auto-contrast cell readouts",
+                    caption: "Real native up.plot diverging correlation heatmap (Dark/Light). Edit colormap to \"viridis\" or \"cividis\" and press Live Run.",
+                    hint: "Try changing setColormap(\"diverging\") to \"viridis\", \"cividis\", or \"plasma\" and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    labels = ["Latency", "CPU", "Memory", "Cache", "Queue", "Errors"]
+    vals = [
+        1.00,  0.76,  0.42, -0.68,  0.84,  0.59,
+        0.76,  1.00,  0.54, -0.49,  0.63,  0.41,
+        0.42,  0.54,  1.00, -0.22,  0.38,  0.19,
+       -0.68, -0.49, -0.22,  1.00, -0.71, -0.52,
+        0.84,  0.63,  0.38, -0.71,  1.00,  0.67,
+        0.59,  0.41,  0.19, -0.52,  0.67,  1.00
+    ]
+
+    fig = figure()
+        .setTitle("Telemetry Correlation Matrix")
+        .setTheme(themeDark())
+        .setColormap("diverging")
+        .setCellLabels(true)
+        .addHeatmap(labels, labels, vals)
+
+    saveSvg("heatmap.svg", fig)
+}`
+                }
+            },
+            {
+                id: "marching-squares-contour",
+                heading: "3. Marching Squares Filled Contour (`addContour`)",
+                body: "For continuous 2D surfaces such as hyperparameter loss landscapes or elevation grids, `addContour(xs, ys, zGrid, levels, filled)` executes a full 16-case Marching Squares algorithm with linear edge interpolation and saddle disambiguation.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "doc_contour",
+                    alt: "Hyperparameter Loss Landscape filled Marching Squares contour chart with viridis colormap",
+                    caption: "Real native up.plot Marching Squares filled contour SVG rendered over an 18×14 scalar grid using the perceptual viridis ramp.",
+                    badge: "Native up.plot Contour SVG"
+                }
+            },
+            {
+                id: "contour-code",
+                heading: "4. Authoring Contour, Hexbin & 2D KDE Layers",
+                body: "Pass `filled = true` for shaded iso-bands beneath contour strokes, or `filled = false` for crisp topographic contour lines.",
+                codeTitle: "contour_hexbin.up",
+                codeLang: "up",
+                code: `import math
+import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    nx = 18; ny = 14
+    xs = listFill(nx, 0.0); ys = listFill(ny, 0.0)
+    for i in range(nx) { xs[i] = -3.0 + 6.0 * float(i) / float(nx - 1) }
+    for j in range(ny) { ys[j] = -2.5 + 5.0 * float(j) / float(ny - 1) }
+    z = listFill(nx * ny, 0.0)
+    for j in range(ny) {
+        for i in range(nx) {
+            x = xs[i]; y = ys[j]
+            z[j * nx + i] = math.exp(-((x - 0.9)*(x - 0.9) + (y - 0.5)*(y - 0.5)) * 0.9)
+        }
+    }
+
+    fig = figure()
+        .setTitle("Hyperparameter Loss Landscape (Filled Contour)")
+        .setXLabel("Learning Rate").setYLabel("Weight Decay")
+        .setTheme(themeDark())
+        .setColormap("viridis")
+        .addContour(xs, ys, z, 7, true)
+
+    saveSvg("contour.svg", fig)
+}`
+            },
+            {
+                id: "matrix-pitfall",
+                heading: "Common Pitfall: Rainbow Colormaps & Uncentered Diverging Scales",
+                callout: {
+                    tone: "warning",
+                    title: "Never use rainbow/jet colormaps for quantitative fields",
+                    body: "Rainbow ramps create artificial luminance bands (bright yellow/cyan stripes) that invent false edges in smooth data and break completely for colorblind viewers. Always choose perceptually uniform monotonic ramps (`viridis`, `cividis`, `plasma`, `slate`) for sequential data, and reserve `diverging` strictly for signed data with a meaningful zero midpoint."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["geo-maps", "themes-palettes", "scatter-regression", "distributions"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "geo-maps",
+        group: "Analytical Charts",
+        title: "Choropleth & Geo Maps",
+        subtitle: "Natural Earth 50m Robinson vector world maps with 174 country borders and 6-continent aggregation",
+        description: "Build publication-grade world choropleths via `addWorldMap(codes, values)` powered by public-domain Natural Earth 50m TopoJSON geometry projected into compromise Robinson coordinates.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Use World Choropleth Maps",
+                body: "Choropleth maps communicate geographic clustering — regional edge latency, country-level adoption rates, or continent traffic share — at a single glance.",
+                bullets: [
+                    "**174-Country ISO-A2 Mode**: Pass uppercase ISO 3166-1 alpha-2 country codes (`\"US\"`, `\"KR\"`, `\"JP\"`, `\"DE\"`, `\"GB\"`, `\"FR\"`, `\"BR\"`, `\"AU\"`, ...). Shared TopoJSON arcs prevent gaps or overlapping borders.",
+                    "**6-Continent Rollup Mode**: Pass continent codes (`\"NA\"`, `\"SA\"`, `\"EU\"`, `\"AF\"`, `\"AS\"`, `\"OC\"`) to color every country in each region while preserving clean national borders and non-overlapping focal region badges.",
+                    "**Zero External GeoJSON Downloads**: The simplified Robinson vector paths are compiled directly into `src/world_data.up` so maps work offline in CI, air-gapped servers, and single binaries."
+                ]
+            },
+            {
+                id: "world-iso-live",
+                heading: "2. ISO-A2 Country-Level Choropleth (Live Run)",
+                body: "Pass any subset of the 174 supported ISO-A2 country codes; unmapped countries automatically render in a calm neutral surface tone so focal countries stand out clearly.",
+                widget: {
+                    type: "live-plot",
+                    title: "world_iso_a2.up",
+                    assetBase: "doc_world_iso",
+                    alt: "ISO-A2 Country Adoption Index Natural Earth 50m Robinson choropleth map",
+                    caption: "Real native up.plot ISO-A2 country choropleth (Dark/Light) using the colorblind-safe cividis ramp. Edit country codes or values and press Live Run.",
+                    hint: "Add \"MX\", \"ES\", or \"NZ\" to codes/vals, or switch colormap to \"viridis\" or \"slate\", then press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    codes = ["US", "CA", "BR", "GB", "FR", "DE", "SE", "NL", "IN", "KR", "JP", "SG", "AU", "ZA"]
+    vals  = [94.0, 72.0, 48.0, 82.0, 76.0, 88.0, 79.0, 84.0, 68.0, 96.0, 91.0, 93.0, 74.0, 38.0]
+
+    fig = figure()
+        .setTitle("ISO-A2 Country Adoption Index (Natural Earth 50m)")
+        .setTheme(themeDark())
+        .setColormap("cividis")
+        .addWorldMap(codes, vals)
+
+    saveSvg("world_iso.svg", fig)
+}`
+                }
+            },
+            {
+                id: "world-continent",
+                heading: "3. Six-Continent Executive Rollup Mode",
+                body: "When reporting macro regional telemetry, continent codes (`NA`, `SA`, `EU`, `AF`, `AS`, `OC`) automatically highlight the leading region with a high-contrast inverted focal badge.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "chart_world",
+                    alt: "Global Edge Node Distribution 6-continent Robinson world choropleth",
+                    caption: "Real native up.plot 6-continent choropleth with crisp country boundaries and focal region callout badges.",
+                    badge: "Native up.plot World Map SVG",
+                    editorType: "world",
+                    demoId: "world"
+                }
+            },
+            {
+                id: "geo-pitfall",
+                heading: "Common Pitfall: Raw Totals vs Per-Capita Rates & Area Bias",
+                callout: {
+                    tone: "warning",
+                    title: "Normalize geographic metrics by rate or density — and pair maps with rankings",
+                    body: "Encoding raw counts (total users or total requests) on a world map almost always produces a population map dominated by large countries. Prefer normalized rates (requests per capita, P95 latency ms, conversion %). Also note that tiny high-performing nations like Singapore (`SG`) have minimal pixel area — pair your choropleth with a horizontal bar chart or `addTable` inside `subplots` for exact numeric lookup."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["heatmaps-contours", "themes-palettes", "subplots-facets", "data-tables"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "stat-guides",
+        group: "Analytical Charts",
+        title: "Statistical Guides & Error Bars",
+        subtitle: "Min/Max/Mean/Median reference lines, +/-1 sigma bands, symmetric/asymmetric error bars, and fillBetween",
+        description: "Communicate uncertainty and summary statistics directly on any chart using `setStatGuides`, `addStatSummary`, `setStatBand`, `addErrorBar`, `addAsymErrorBar`, and `addFillBetween`.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Layer Statistical Guides & Uncertainty",
+                body: "Point estimates without dispersion mislead decision-makers. `up.plot` offers two complementary statistical mechanisms:",
+                bullets: [
+                    "**Fleet Summary Overlays (`setStatGuides` / `setStatBand`)**: Chain onto *any* Scatter, Line, Area, Bar, StackedBar, Range, or Diff chart to compute `min`, `max`, `mean`, `median`, and `±1σ` automatically with collision-avoiding mono badges.",
+                    "**Per-Point Uncertainty (`addErrorBar`, `addAsymErrorBar`, `addFillBetween`)**: Render measured trial variance, asymmetric quantile ranges (`p10`/`p90`), or shaded 95% confidence envelopes at every X coordinate."
+                ]
+            },
+            {
+                id: "errorbar-live",
+                heading: "2. Confidence Envelope (`fillBetween`) + Asymmetric Error Bars (Live Run)",
+                body: "Layer `addFillBetween` first as a soft translucent envelope, then draw `addAsymErrorBar` on top so exact asymmetric whiskers (`errLow`, `errHigh`) remain crisp and legible.",
+                widget: {
+                    type: "live-plot",
+                    title: "errorbar_ci.up",
+                    assetBase: "doc_errorbar_ci",
+                    alt: "Benchmark Latency with 95% Confidence Band and asymmetric p10/p90 error bars",
+                    caption: "Real native up.plot SVG combining addFillBetween() 95% CI band, addAsymErrorBar() whiskers, and mean guide.",
+                    hint: "Enable min/max guides via setStatGuides(true, true, true, false) or widen eHigh and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs    = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    ys    = [12.4, 15.8, 19.2, 23.6, 28.1, 32.5]
+    lo    = [10.8, 13.9, 17.0, 20.9, 25.0, 28.8]
+    hi    = [14.2, 18.1, 21.8, 26.8, 31.9, 36.8]
+    eLow  = [1.2, 1.5, 1.8, 2.1, 2.4, 2.7]
+    eHigh = [1.6, 2.1, 2.4, 2.9, 3.4, 3.9]
+
+    fig = figure()
+        .setTitle("Benchmark Latency with 95% CI & Asymmetric Error Bars")
+        .setXLabel("Concurrency Level")
+        .setYLabel("Latency (ms)")
+        .setTheme(themeDark())
+        .addFillBetween("95% CI", xs, lo, hi, "")
+        .addAsymErrorBar("Median + p10/p90", xs, ys, eLow, eHigh, "")
+        .setStatGuides(false, false, true, false)
+
+    saveSvg("errorbar_ci.svg", fig)
+}`
+                }
+            },
+            {
+                id: "stat-api-table",
+                heading: "3. Complete Statistical Layer API",
+                body: "Every statistical overlay works identically across vertical and horizontal orientations (`setHorizontal(true)` automatically switches horizontal Y-guides into vertical X-guides with top/bottom badge alternation).",
+                table: {
+                    headers: ["Method", "Parameters", "Visual Element"],
+                    rows: [
+                        ["setStatGuides(min, max, mean, med)", "4 booleans", "Dashed threshold lines + non-overlapping mono badges"],
+                        ["addStatSummary()", "none", "Shortcut for `setStatGuides(true, true, true, false)`"],
+                        ["setStatBand(true)", "bool", "Flat translucent `mean ± 1σ` standard-deviation band"],
+                        ["setTrendline(true)", "bool", "OLS linear regression line + `trend R²=0.xx` badge"],
+                        ["setConfidenceBand(true)", "bool", "Analytical 95% OLS regression confidence band + trendline"],
+                        ["addErrorBar(lbl, xs, ys, err, col)", "Symmetric `±err`", "Connected curve with vertical whisker caps"],
+                        ["addAsymErrorBar(lbl, xs, ys, lo, hi, col)", "Separate `lo`/`hi`", "Skewed quantile / asymmetric confidence whiskers"],
+                        ["addFillBetween(lbl, xs, yLo, yHi, col)", "Lower & upper arrays", "Shaded ribbon envelope between two curves"]
+                    ]
+                }
+            },
+            {
+                id: "stat-pitfall",
+                heading: "Common Pitfall: Ambiguous Error Bars (SD vs SE vs 95% CI)",
+                callout: {
+                    tone: "warning",
+                    title: "Always state explicitly in the subtitle or legend what your error bars represent",
+                    body: "An unlabeled error bar could mean sample standard deviation (SD), standard error of the mean (SEM, which shrinks with `1/sqrt(N)`), a 95% confidence interval, or `p10-p90` quantiles. Never leave readers guessing — spell out the exact definition (`95% CI`, `±1σ`, or `p10/p90`) in `setSubtitle(...)` and the series label."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["scatter-regression", "distributions", "diff-waterfall", "annotations-callouts"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "diff-waterfall",
+        group: "Analytical Charts",
+        title: "Diff, Waterfall & Comparison Charts",
+        subtitle: "Diverging v2-vs-v1 diffs, financial bridges, range dumbbells, funnels, Sankey flows, and radar profiles",
+        description: "Highlight change, spread, conversion drop-off, and multi-stage flows with `addDiff`, `addWaterfall`, `addRange`, `addFunnel`, `addSankey`, and `addRadar`.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. Picking the Right Comparison Geometry",
+                body: "Standard grouped bars force readers to mentally subtract two adjacent columns. Dedicated comparison charts encode the *difference or flow itself* directly:",
+                table: {
+                    headers: ["Comparison Need", "Geometry", "Key Strength"],
+                    rows: [
+                        ["Before vs After signed deltas (`v2 - v1`)", "`addDiff` / `addDiffDelta`", "Zero-centered semantic positive/negative bars + `Net / Mean` summary badge"],
+                        ["Cumulative sequential bridge (ARR, Margin)", "`addWaterfall`", "Floating step blocks connecting opening baseline to closing total"],
+                        ["Interval spread (`p10` to `p99`, min to max)", "`addRange` (H or V)", "Auto-highlights widest bottleneck spread + aligned right `SPREAD` column"],
+                        ["Stage-by-stage retention drop-off", "`addFunnel`", "Proportional columns with smooth Bezier transition connectors"],
+                        ["Many-to-many volume flow across stages", "`addSankey`", "Multi-column directed ribbons sized by transition weight"],
+                        ["Multi-attribute profile comparison", "`addRadar` / `addPolar`", "Solid focal polygon vs dashed baseline across 5-8 normalized axes"]
+                    ]
+                }
+            },
+            {
+                id: "diff-live",
+                heading: "2. Diverging Diff Chart (`addDiff`, Horizontal & Vertical Live Run)",
+                body: "`addDiff(label, cats, baseline, current)` automatically computes `current - baseline`, colors improvements/regressions semantically, prints a `Net / Mean` summary badge, and switches seamlessly between vertical and horizontal via `.setHorizontal(true)`.",
+                widget: {
+                    type: "live-plot",
+                    title: "diverging_diff.up",
+                    assetBase: "chart_diff",
+                    alt: "Engine Latency Diff v2 vs v1 diverging chart around zero baseline",
+                    caption: "Real native up.plot diverging diff SVG (Dark/Light). Toggle setHorizontal(true) in Edit Code and press Live Run.",
+                    hint: "Add .setHorizontal(true) or change v2 values and press Live Run to watch Net and Mean recalculate.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    cats = ["Parser", "Planner", "Cache", "Codec", "Vector", "Network"]
+    v1   = [18.4, 24.0, 9.5, 31.2, 42.0, 14.8]
+    v2   = [12.2, 27.6, 6.1, 21.8, 29.4, 17.2]
+
+    fig = figure()
+        .setTitle("Engine Latency Diff (v2 vs v1)")
+        .setXLabel("Subsystem")
+        .setYLabel("Delta (ms)")
+        .setTheme(themeDark())
+        .addDiff("v2 vs v1", cats, v1, v2)
+        .setHorizontal(false)
+        .setStatGuides(false, false, true, false)
+
+    saveSvg("diff.svg", fig)
+}`
+                }
+            },
+            {
+                id: "range-waterfall-gallery",
+                heading: "3. Range Dumbbell, Waterfall Bridge & Sankey Flow",
+                body: "Range charts (`addRange`) automatically detect and bold the widest spread row (`Vector Search: 11.5-34, +22.5`), while `addWaterfall` bridges cumulative revenue/cost steps and `addSankey` tracks branching user journeys.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "chart_range",
+                    alt: "Service Tail Latency Spread horizontal dumbbell range chart with SPREAD column",
+                    caption: "Real native up.plot horizontal dumbbell range chart highlighting Vector Search (+22.5 ms spread) with aligned SPREAD column and mean guide.",
+                    badge: "Native up.plot Range SVG",
+                    editorType: "range",
+                    demoId: "range"
+                }
+            },
+            {
+                id: "waterfall-live",
+                heading: "4. Quarterly Margin Bridge Waterfall (Live Run)",
+                body: "First and final entries render as grounded total bars in focal ink; intermediate steps float cumulatively in restrained positive/negative tones.",
+                widget: {
+                    type: "live-plot",
+                    title: "margin_waterfall.up",
+                    assetBase: "chart_waterfall",
+                    alt: "Quarterly Operating Margin Bridge waterfall chart",
+                    caption: "Real native up.plot waterfall bridge SVG (Dark/Light). Edit step deltas and press Live Run.",
+                    hint: "Adjust Infra (-19.0) or New ARR (48.0) and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    labels = ["Q1 Base", "New ARR", "Expansion", "Infra", "Churn", "Q2 Net"]
+    deltas = [120.0, 48.0, 22.0, -19.0, -14.0, 157.0]
+
+    fig = figure()
+        .setTitle("Quarterly Operating Margin Bridge")
+        .setTheme(themeDark())
+        .addWaterfall(labels, deltas)
+
+    saveSvg("waterfall.svg", fig)
+}`
+                }
+            },
+            {
+                id: "sankey-showcase",
+                heading: "5. Multi-Column Sankey / Alluvial Flow (`addSankey`)",
+                body: "Map multi-source acquisition or budget allocations with smooth cubic Bezier flow ribbons sized proportionally to volume.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "doc_sankey",
+                    alt: "Developer Acquisition Flow Sankey diagram",
+                    caption: "Real native up.plot addSankey() multi-column flow diagram rendered in Dark and Light themes.",
+                    badge: "Native up.plot Sankey SVG"
+                }
+            },
+            {
+                id: "diff-pitfall",
+                heading: "Common Pitfall: Ambiguous Sign Conventions & Unsorted Dumbbells",
+                callout: {
+                    tone: "warning",
+                    title: "Clarify whether negative deltas are good (latency) or bad (revenue)",
+                    body: "For latency, `-12.6 ms` is a huge speedup, whereas for ARR, `-$12.6k` is a contraction. Always state the direction in the subtitle (`Delta = v2 - v1; lower is faster`) and sort dumbbell or horizontal bar categories by spread or magnitude so the bottleneck lands cleanly at the top."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["bar-charts", "stat-guides", "subplots-facets", "data-tables"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "data-tables",
+        group: "Analytical Charts",
+        title: "Styled Data Tables",
+        subtitle: "Vector SVG and PNG metric tables with tabular numerals, semantic +/- deltas, and Subplots embedding",
+        description: "Render publication-grade tables directly via `addTable(headers, rows)` with automatic tabular alignment, gain/loss semantic coloring, and full compatibility with SVG, PNG, PDF, and Subplots dashboards.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When a Styled Table Beats a Chart",
+                body: "Not every dataset should be squeezed into bars or pies. Reach for `addTable` whenever readers need to look up exact multi-unit values across heterogeneous columns (requests in millions, latency in ms, uptime %, and QoQ growth % side by side).",
+                bullets: [
+                    "**Exact lookup**: Readers can scan a specific region or service row and read four different units without hovering.",
+                    "**Automatic semantic styling**: Cells beginning with `+` automatically render in `theme.positive`, cells beginning with `-` render in `theme.negative`, and numeric columns align cleanly using monospace tabular numerals (`font-variant-numeric: tabular-nums`).",
+                    "**Composable in Dashboards**: Because a table is a first-class `Figure`, you can drop it into any cell of `subplots(2, 2, ...)` alongside trendlines and world maps."
+                ]
+            },
+            {
+                id: "table-live",
+                heading: "2. Regional Telemetry Summary Table (Live Run)",
+                body: "Customize table width and height via `figureSize(820, 340)` so row padding matches your row count cleanly without wasted whitespace.",
+                widget: {
+                    type: "live-plot",
+                    title: "telemetry_table.up",
+                    assetBase: "chart_table",
+                    alt: "Regional Telemetry Summary styled vector data table",
+                    caption: "Real native up.plot addTable() SVG (Dark/Light). Click Edit Code to add a row or change a QoQ delta and press Live Run.",
+                    hint: "Edit South America's \"-2.1%\" to \"+4.5%\" or add a new region row and press Live Run.",
+                    code: `import { figureSize, saveSvg, themeDark } from up.plot
+
+func main() {
+    fig = figureSize(820, 340)
+        .setTitle("Regional Telemetry Summary")
+        .setSubtitle("Tabular numerals with automatic semantic +/- delta coloring")
+        .setTheme(themeDark())
+        .addTable(
+            ["Region", "Requests", "P95 Latency", "Availability", "QoQ Delta"],
+            [
+                ["North America", "4.82M", "11.4 ms", "99.98%", "+14.2%"],
+                ["Europe",        "3.41M", "13.8 ms", "99.95%", "+9.6%"],
+                ["Asia Pacific",  "5.19M", "10.2 ms", "99.99%", "+21.8%"],
+                ["South America", "1.14M", "19.5 ms", "99.87%", "-2.1%"],
+                ["Oceania",       "0.78M", "14.1 ms", "99.94%", "+6.4%"]
+            ]
+        )
+
+    saveSvg("telemetry_table.svg", fig)
+}`
+                }
+            },
+            {
+                id: "table-design-tips",
+                heading: "3. Formatting Best Practices",
+                body: "Keep vector tables crisp and scannable in both web articles and static reports:",
+                bullets: [
+                    "**Consistent decimal precision**: Format all values in a column to the same decimal places (`11.4 ms`, `13.8 ms`, `10.2 ms`) so decimal points align vertically.",
+                    "**Compact units**: Use `4.82M` instead of `4,820,000` to keep column widths balanced and avoid horizontal wrapping.",
+                    "**Limit to 4-7 columns and 4-10 rows**: If a table grows past 10 rows, highlight the top summary rows and provide CSV export via `saveEmbed`."
+                ]
+            },
+            {
+                id: "table-pitfall",
+                heading: "Common Pitfall: Encoding Trends Only in Tables",
+                callout: {
+                    tone: "warning",
+                    title: "Tables excel at exact lookup; charts excel at shape and trend",
+                    body: "If you need readers to spot a seasonal trend across 24 months, a 24-row table hides the pattern. Put the trajectory in a Line/Area panel and place a compact 5-row summary table right beneath it using `subplots`."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["subplots-facets", "bar-charts", "geo-maps", "exporting-svg-png"]
+                }
+            }
+        ]
+    }
+]

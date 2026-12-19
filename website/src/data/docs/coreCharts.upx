@@ -1,0 +1,451 @@
+// Documentation Chapters 3-6: Core Charts (Line & Area, Bar/Grouped/Stacked, Scatter/Bubble/Regression, Distributions)
+
+export const CORE_CHARTS_CHAPTERS = [
+    {
+        slug: "line-area",
+        group: "Core Charts",
+        title: "Line & Area Charts",
+        subtitle: "Time-series trends, smooth splines, filled areas, dual-axis combos, and LTTB downsampling",
+        description: "Visualize ordered continuous series and time-based trajectories with `addLine`, `addDashedLine`, `addArea`, dual-axis `addRightLine`, automatic `SCALE_DATETIME` ticks, and 50k+ point LTTB downsampling.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Use Line & Area Charts",
+                body: "Line charts excel whenever the X axis represents an ordered continuum — timestamps, build versions, training epochs, or concurrency levels — and the reader cares primarily about slope, inflection points, and trend comparisons.",
+                bullets: [
+                    "Use **`addLine`** for 1 to 5 series where rate-of-change and trajectory crossovers matter.",
+                    "Use **`addDashedLine`** to visually subordinate baselines, forecasts, or moving averages beneath the focal solid ink line.",
+                    "Use **`addArea`** for a single focal volume metric anchored cleanly at zero (`opacity = 0.05-0.07` flat fill, zero noisy gradients).",
+                    "Use **`addRightLine`** (`twinx`) sparingly when pairing a primary volume metric with a closely coupled rate (such as throughput vs conversion %)."
+                ]
+            },
+            {
+                id: "options-progression",
+                heading: "2. Step-by-Step Options & Visual Effects",
+                body: "Each chained option progressively refines hierarchy and readability without writing manual SVG coordinates.",
+                table: {
+                    headers: ["Option", "Visual Effect", "Recommended Setting"],
+                    rows: [
+                        ["setSmooth(true)", "Catmull-Rom cubic Bezier curve through data vertices", "Enable for smooth signals; keep `false` for spiky metrics or financial ticks"],
+                        ["setPoints(true)", "Haloed vertex markers at each observation", "Enable when N <= 25 so readers see exact sample spacing"],
+                        ["addDashedLine(...)", "Dashed secondary stroke (`5 4`) for baselines/EMA", "Pair with solid primary ink to establish clear focal hierarchy"],
+                        ["addRightLine(...)", "Activates `twinx` right-side Y axis and independent ticks", "Always label both `setYLabel` and `setRightYLabel` clearly"],
+                        ["setDatetimeX(true)", "Formats Unix-epoch seconds into auto Year/Month/Day/HH:MM ticks", "Use for production telemetry and log timelines"],
+                        ["setDownsample(600)", "O(N) LTTB vertex reduction preserving local extrema", "Enable for 10k-500k point series exported to SVG"]
+                    ]
+                }
+            },
+            {
+                id: "line-live",
+                heading: "3. Dual-Axis Smooth Area + EMA Combo (Live Run)",
+                body: "Below is the real native `up.plot` SVG output alongside an editable Live Run snippet. Notice how the primary series uses high-contrast focal ink while the moving average uses a subdued dashed stroke.",
+                widget: {
+                    type: "live-plot",
+                    title: "line_combo.up",
+                    assetBase: "chart_line",
+                    alt: "Monthly Throughput and Conversion dual-axis smooth area and line chart",
+                    caption: "Real native up.plot SVG (Dark/Light switchable). Click Edit Code to toggle setSmooth(false) or move the Target reference line.",
+                    hint: "Try setting setSmooth(false), toggling setPoints(false), or editing actual values.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    actual = [42.0, 49.0, 54.0, 63.0, 76.0, 82.0, 91.0, 98.0]
+    smooth = [42.0, 44.8, 48.5, 54.3, 62.9, 70.6, 78.7, 86.4]
+    rate = [2.1, 2.4, 2.6, 3.0, 3.4, 3.6, 3.9, 4.3]
+
+    fig = figure()
+        .setTitle("Monthly Throughput and Conversion")
+        .setSubtitle("Dual-axis smooth area, moving average, target line, and conversion rate")
+        .setXLabel("Month")
+        .setYLabel("Jobs (k)")
+        .setRightYLabel("Rate (%)")
+        .setTheme(themeDark())
+        .setSmooth(true)
+        .setPoints(true)
+        .addArea("Actual", xs, actual, "")
+        .addDashedLine("EMA", xs, smooth, "")
+        .addRightLine("Rate", xs, rate, "")
+        .addReferenceLine(80.0, "Target 80k", "")
+        .addAnnotation(8.0, 98.0, "98k peak")
+
+    saveSvg("throughput.svg", fig)
+}`
+                }
+            },
+            {
+                id: "scale-density-tips",
+                heading: "4. Scales, Missing Gaps & High-Density Time-Series Tips",
+                body: "Real telemetry streams contain gaps (`NaN`), huge dynamic ranges, and tens of thousands of samples. `up.plot` handles all three natively:",
+                bullets: [
+                    "**Missing data (`NaN` / `±Inf`)**: `up.plot` automatically splits SVG polylines into disconnected `M ...` subpaths instead of drawing deceptive bridges across outage gaps.",
+                    "**Dense 50k+ point series**: Call `.setDownsample(800)` to apply Largest-Triangle-Three-Buckets (LTTB) downsampling, preserving sharp spikes while shrinking SVG file size by 50x.",
+                    "**Multi-order growth**: Switch to `.setYScale(SCALE_LOG10).setYFormat(FMT_SI)` when exponential curves flatten early periods against the bottom axis."
+                ]
+            },
+            {
+                id: "line-pitfall",
+                heading: "Common Pitfalls: Distorted Dual Axes & Over-Smoothing",
+                callout: {
+                    tone: "warning",
+                    title: "Dual Y axes can manufacture fake correlations",
+                    body: "Because left and right Y axes have independent scales, arbitrary domain choices can make two series appear to cross at any date. Whenever possible, lock meaningful domains (`setYDomain` / `setRightYDomain`), or place the two series in stacked `subplots(2, 1, ...).setShareX(true)`. Likewise, disable `setSmooth(true)` on sparse step data where cubic splines can overshoot real bounds."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["scales-axes", "annotations-callouts", "subplots-facets", "interactive-embeds"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "bar-charts",
+        group: "Core Charts",
+        title: "Bar, Grouped & Stacked Charts",
+        subtitle: "Vertical grouped bars, horizontal rankings, stacked compositions, and direct value labels",
+        description: "Compare discrete categories accurately with `addBar`, `addStackedBar`, unified `.setHorizontal(true)` / `.setVertical(true)` orientation toggles, direct value labels, and statistical guides.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Use Bar, Grouped & Stacked Charts",
+                body: "Bar charts encode magnitude by length from a shared zero baseline — the most accurate visual channel for human comparison across discrete categories.",
+                bullets: [
+                    "**Vertical Grouped Bar (`addBar`)**: Best for 3-8 short-label categories (such as quarters `Q1-Q4`) compared across 2-4 series.",
+                    "**Horizontal Bar (`addBar(...).setHorizontal(true)`)**: Best whenever category names are long (service names, SQL queries, countries) or when ranking items from highest to lowest.",
+                    "**Stacked Bar (`addStackedBar`)**: Best when both the *total magnitude* of each category and the *part-to-whole breakdown* of the bottom anchor segment matter."
+                ]
+            },
+            {
+                id: "grouped-live",
+                heading: "2. Grouped Multi-Series Vertical Bar (Live Run)",
+                body: "Call `addBar` repeatedly with the same category list to automatically cluster bars side by side with uniform slot spacing and zero-anchored Y ticks.",
+                widget: {
+                    type: "live-plot",
+                    title: "grouped_bar.up",
+                    assetBase: "chart_bar",
+                    alt: "Quarterly Pipeline Throughput grouped vertical bar chart",
+                    caption: "Real native up.plot grouped bar SVG (Dark/Light). Click Edit Code to add .setValueLabels(true) or .setHorizontal(true).",
+                    hint: "Add .setValueLabels(true) or .setHorizontal(true) and press Live Run to switch layout instantly.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    cats = ["Q1", "Q2", "Q3", "Q4"]
+    fig = figure()
+        .setTitle("Quarterly Pipeline Throughput")
+        .setSubtitle("Grouped multi-series vertical bars anchored at zero")
+        .setXLabel("Quarter")
+        .setYLabel("Jobs (k)")
+        .setTheme(themeDark())
+        .addBar("Core", cats, [42.0, 56.0, 68.0, 84.0], "")
+        .addBar("Edge", cats, [28.0, 39.0, 51.0, 66.0], "")
+        .addBar("Batch", cats, [19.0, 24.0, 29.0, 35.0], "")
+
+    saveSvg("bar_grouped.svg", fig)
+}`
+                }
+            },
+            {
+                id: "horizontal-stats",
+                heading: "3. Horizontal Ranking Bars + Statistical Guides",
+                body: "One line — `.setHorizontal(true)` — flips any `addBar` or `addStackedBar` chart to horizontal orientation so long service names stay horizontal and effortless to scan. Pair with `.addStatSummary()` and `.setStatBand(true)` to immediately expose outliers relative to the fleet mean.",
+                widget: {
+                    type: "live-plot",
+                    title: "hbar_stats.up",
+                    assetBase: "chart_hbar_stats",
+                    alt: "Service P99 Latency horizontal bar chart with min, mean, max statistical guides",
+                    caption: "Real native up.plot horizontal bar chart with min/mean/max guides and +/-1 sigma band.",
+                    hint: "Switch setHorizontal(false) to compare vertical orientation, or adjust values to see guides recalculate live.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    cats = ["Vector Search", "SQL Read", "API Gateway", "Auth Verify", "Edge Cache"]
+    vals = [34.0, 26.8, 18.6, 11.2, 3.6]
+
+    fig = figure()
+        .setTitle("Service P99 Latency (Horizontal Bar + Stats)")
+        .setXLabel("P99 Latency (ms)")
+        .setTheme(themeDark())
+        .addBar("P99", cats, vals, "")
+        .setHorizontal(true)
+        .addStatSummary()
+        .setStatBand(true)
+
+    saveSvg("hbar_stats.svg", fig)
+}`
+                }
+            },
+            {
+                id: "stacked-bars",
+                heading: "4. Stacked Composition Bars with Direct Value Labels",
+                body: "Use `addStackedBar` with `.setValueLabels(true)` when total column height is the primary takeaway and readers also want to see which tier drives growth.",
+                widget: {
+                    type: "live-plot",
+                    title: "stacked_bar.up",
+                    assetBase: "doc_stacked_bar",
+                    alt: "Cloud Compute Cost Breakdown stacked vertical bar chart with direct value labels",
+                    caption: "Real native up.plot stacked bar SVG with direct total labels above every column.",
+                    hint: "Edit the Inference or Training arrays and press Live Run to watch stack totals update.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    cats = ["Q1", "Q2", "Q3", "Q4"]
+    fig = figure()
+        .setTitle("Cloud Compute Cost Breakdown by Tier")
+        .setXLabel("Quarter")
+        .setYLabel("Spend ($k)")
+        .setTheme(themeDark())
+        .setValueLabels(true)
+        .addStackedBar("Inference", cats, [34.0, 42.0, 51.0, 62.0], "")
+        .addStackedBar("Training", cats, [22.0, 28.0, 26.0, 31.0], "")
+        .addStackedBar("Storage", cats, [12.0, 14.0, 16.0, 18.0], "")
+
+    saveSvg("stacked_bar.svg", fig)
+}`
+                }
+            },
+            {
+                id: "bar-options",
+                heading: "5. Key Bar Chart Options & Label Protection",
+                body: "When vertical bar charts receive long category strings, `up.plot` automatically rotates X-axis labels (`-35°`) and truncates overly long labels while preserving full text inside SVG `<title>` tooltips.",
+                table: {
+                    headers: ["Method", "Purpose", "Notes"],
+                    rows: [
+                        ["setHorizontal(true)", "Flip Bar / StackedBar to horizontal bars", "Auto-expands left margin for long labels"],
+                        ["setValueLabels(true)", "Render exact numeric labels on bars", "Eliminates mental estimation against gridlines"],
+                        ["addStatSummary()", "Overlay min, mean, and max dashed guides", "Works identically on vertical and horizontal bars"],
+                        ["setTheme(themeOkabeItoDark())", "Colorblind-safe series separation", "Recommended when stacking 3+ segments"]
+                    ]
+                }
+            },
+            {
+                id: "bar-pitfall",
+                heading: "Common Pitfall: Truncated Y-Axis Baselines",
+                callout: {
+                    tone: "warning",
+                    title: "Never truncate the zero baseline of a bar chart",
+                    body: "Readers visually judge bar ratios by total area and length. Starting a bar chart Y-axis at `90` instead of `0` makes `94` look twice as tall as `92`. `up.plot` forces `yMin <= 0` on bar charts by default — if your differences are small around a high baseline (such as 99.1% vs 99.8% uptime), switch to a **Range Dumbbell** (`addRange`) or **Diverging Diff** (`addDiff`) instead of truncating bars."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["diff-waterfall", "stat-guides", "data-tables", "themes-palettes"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "scatter-regression",
+        group: "Core Charts",
+        title: "Scatter, Bubble & Regression Charts",
+        subtitle: "Bivariate relationships, OLS regression trendlines, 95% confidence bands, and area-scaled bubbles",
+        description: "Uncover correlations, clusters, and Pareto frontiers with `addScatter`, `addBubble`, `.setTrendline(true)` (OLS + R²), `.setConfidenceBand(true)`, and dense streaming support.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Use Scatter & Bubble Plots",
+                body: "Scatter plots display raw paired observations `(x, y)` without aggregating away variance, clusters, or non-linear curves.",
+                bullets: [
+                    "**Scatter + Trendline (`addScatter` + `setTrendline(true)`)**: Best when checking linear scaling, throughput vs latency, or model accuracy vs compute cost.",
+                    "**95% Confidence Band (`setConfidenceBand(true)`)**: Adds the exact analytical OLS regression 95% confidence envelope around the fitted line so readers see uncertainty widening at extreme X values.",
+                    "**Bubble Frontier (`addBubble`)**: Encodes a third positive magnitude (parameter count, revenue, market cap) using **circle area** (`sqrt(size)` radius scaling), never raw radius."
+                ]
+            },
+            {
+                id: "scatter-live",
+                heading: "2. Scatter + Statistical Guides + OLS Trendline (Live Run)",
+                body: "Combine `addScatter`, `setStatGuides`, `setStatBand(true)`, and `setTrendline(true)` to show both marginal distribution bounds (`min`/`mean`/`max`/`±1σ`) and bivariate fit (`R²`) in one cohesive graphic.",
+                widget: {
+                    type: "live-plot",
+                    title: "scatter_regression.up",
+                    assetBase: "chart_scatter_stats",
+                    alt: "Batch Size vs Tail Latency scatter plot with statistical guides and OLS regression line",
+                    caption: "Real native up.plot scatter SVG showing min/mean/max guides, +/-1 sigma band, and OLS R² trendline.",
+                    hint: "Change one point to an outlier (e.g. 49.0 -> 95.0) and press Live Run to observe R² and mean shift immediately.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
+    ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8, 34.5, 41.2, 46.5, 49.0]
+
+    fig = figure()
+        .setTitle("Batch Size vs Tail Latency (OLS Regression)")
+        .setXLabel("Batch Size (k)")
+        .setYLabel("Latency (ms)")
+        .setTheme(themeDark())
+        .addScatter("Observations", xs, ys, "")
+        .setStatGuides(true, true, true, false)
+        .setStatBand(true)
+        .setTrendline(true)
+        .setConfidenceBand(true)
+
+    saveSvg("scatter_ols.svg", fig)
+}`
+                }
+            },
+            {
+                id: "bubble-frontier",
+                heading: "3. Multi-Series Bubble Frontier (Live Run)",
+                body: "Bubble plots are ideal for comparing efficiency frontiers across two systems — such as latency (X) vs accuracy score (Y) sized by active parameter footprint.",
+                widget: {
+                    type: "live-plot",
+                    title: "bubble_frontier.up",
+                    assetBase: "chart_bubble",
+                    alt: "Inference Efficiency Frontier bubble chart comparing Native up vs Runtime B",
+                    caption: "Real native up.plot bubble frontier SVG with area-proportional markers and quality threshold line.",
+                    hint: "Modify the size array [18.0, 42.0, 78.0, 124.0] or add a new point and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    fig = figure()
+        .setTitle("Inference Efficiency Frontier")
+        .setXLabel("Median Latency (ms)")
+        .setYLabel("Benchmark Score")
+        .setTheme(themeDark())
+        .addBubble("Native up", [4.2, 7.8, 12.4, 18.0], [82.0, 88.5, 93.2, 96.4], [18.0, 42.0, 78.0, 124.0], "")
+        .addBubble("Runtime B", [9.5, 15.2, 22.8, 31.0], [76.0, 83.0, 89.4, 93.8], [32.0, 64.0, 110.0, 160.0], "")
+        .axhline(90.0, "Quality Bar 90", "")
+
+    saveSvg("bubble_frontier.svg", fig)
+}`
+                }
+            },
+            {
+                id: "overplotting-tips",
+                heading: "4. Solving Overplotting & Log-Log Scaling",
+                body: "When a scatter dataset exceeds a few thousand points, individual circles overlap into an unreadable solid blob. Use these built-in remedies:",
+                bullets: [
+                    "**2,000 to 25,000 points**: `up.plot` automatically switches its SVG scatter engine to a zero-allocation dense coordinate stream (`1.01 ms` for 25k points on GCP `n2-standard-8`).",
+                    "**25,000+ overlapping points**: Switch from `addScatter` to **`addHexbin(label, xs, ys, 24)`** or **`addKde2d(label, xs, ys, 32)`** to encode local point density perceptually.",
+                    "**Power-law / heavy-tailed axes**: Apply `.setLogX(true).setLogY(true)` so multiplicative relationships straighten into clean linear trends."
+                ]
+            },
+            {
+                id: "scatter-pitfall",
+                heading: "Common Pitfall: Area vs Radius Distortion & Extrapolation",
+                callout: {
+                    tone: "warning",
+                    title: "Size bubbles by area, never by radius — and inspect residuals before trusting R²",
+                    body: "Doubling a bubble's radius quadruples its visual area and wildly exaggerates differences; `addBubble` always scales by `sqrt(value)` to preserve honest area ratios. Similarly, an OLS trendline (`setTrendline(true)`) can report high `R²` even on curved data or single-outlier leverage points — always inspect the raw scatter alongside the line."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["stat-guides", "heatmaps-contours", "scales-axes", "distributions"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "distributions",
+        group: "Core Charts",
+        title: "Distributions (Histogram, KDE, Box & Violin)",
+        subtitle: "Inspect spread, skewness, quantiles, outliers, and multimodal latency distributions",
+        description: "Explore sample distributions accurately using `addHistogram`, Silverman Gaussian `addKde`, Tukey `addBox`, mirrored `addViolin`, and composite `addViolinSwarm` / `addStrip` plots.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. Choosing Between Histogram, KDE, Box & Violin",
+                body: "Averages alone hide tail latency, bimodal caching regimes, and heavy skew. Pick the distribution view matched to your sample size and comparison count:",
+                table: {
+                    headers: ["Geometry", "Best Sample Size", "What It Reveals Best"],
+                    rows: [
+                        ["addHistogram + addKde", "N >= 20 (single cohort)", "Exact bin counts + smooth continuous probability density"],
+                        ["addBox", "3 to 12 groups", "Compact Tukey Q1/median/Q3, 1.5x IQR whiskers, explicit outlier dots"],
+                        ["addViolin", "2 to 6 groups, N >= 30", "Bimodal humps and asymmetric tails hidden inside boxplots"],
+                        ["addViolinSwarm", "2 to 5 groups, N = 10..80", "Both continuous density silhouette AND every individual sample dot"],
+                        ["addStrip", "Small samples (N < 30)", "Honest jittered individual observations without over-interpreting smooth curves"]
+                    ]
+                }
+            },
+            {
+                id: "hist-kde-live",
+                heading: "2. Density Histogram + Silverman Gaussian KDE (Live Run)",
+                body: "Pass `density = true` to `addHistogram` so the bar heights integrate to `1.0` on the exact same vertical axis as `addKde` (which uses Silverman's rule-of-thumb bandwidth automatically).",
+                widget: {
+                    type: "live-plot",
+                    title: "hist_kde.up",
+                    assetBase: "chart_hist",
+                    alt: "Request Latency Distribution histogram with smooth Silverman Gaussian KDE overlay",
+                    caption: "Real native up.plot density histogram + KDE curve (Dark/Light). Edit bin count or sample values and press Live Run.",
+                    hint: "Try changing bins from 8 to 5 or 12 in addHistogram(...) and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    vals = [1.2, 1.5, 1.8, 2.0, 2.1, 2.2, 2.4, 2.5, 2.6, 2.8, 2.9, 3.0, 3.1, 3.3, 3.5, 3.8, 4.1, 4.5, 4.9, 5.4]
+
+    fig = figure()
+        .setTitle("Request Latency Distribution")
+        .setSubtitle("Density histogram with smooth Silverman Gaussian KDE overlay")
+        .setXLabel("Latency (ms)")
+        .setYLabel("Density")
+        .setTheme(themeDark())
+        .setSmooth(true)
+        .addHistogram("Samples", vals, 8, true, "")
+        .addKde("KDE", vals, 48, "")
+
+    saveSvg("latency_hist.svg", fig)
+}`
+                }
+            },
+            {
+                id: "violin-swarm",
+                heading: "3. Comparing Cohorts: Violin + Beeswarm Overlay",
+                body: "A standard boxplot cannot distinguish a unimodal bell curve from a bimodal cache-hit / cache-miss split with the same median and IQR. `addViolinSwarm` pairs the mirrored KDE envelope with deterministic beeswarm/strip points so bimodal clusters stand out immediately.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "doc_violin_swarm",
+                    alt: "Latency Distributions Violin + Beeswarm composite chart showing bimodal Hybrid cluster",
+                    caption: "Real native up.plot addViolinSwarm() output: notice how the Hybrid column immediately exposes two distinct latency clusters (cache hit ~2.3 ms vs cache miss ~5.3 ms).",
+                    badge: "Native up.plot Violin + Swarm SVG"
+                }
+            },
+            {
+                id: "violin-code",
+                heading: "4. Multi-Group Violin & Boxplot Code",
+                body: "Add one `addViolin`, `addViolinSwarm`, `addBox`, or `addStrip` call per cohort; `up.plot` shares a single Y axis across all groups and draws internal IQR bars and median markers automatically.",
+                codeTitle: "violin_swarm.up",
+                codeLang: "up",
+                code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    fig = figure()
+        .setTitle("Latency Distributions (Violin + Beeswarm Overlay)")
+        .setYLabel("Response Time (ms)")
+        .setTheme(themeDark())
+        .addViolinSwarm("Edge Cache", [1.1, 1.3, 1.4, 1.5, 1.6, 1.8, 1.9, 2.0, 2.2, 2.4], "")
+        .addViolinSwarm("Hybrid", [2.0, 2.2, 2.4, 2.6, 4.8, 5.0, 5.2, 5.4, 5.7, 6.0], "")
+        .addViolinSwarm("Cold Origin", [5.2, 5.8, 6.1, 6.4, 6.9, 7.2, 7.5, 8.1, 8.6, 9.2], "")
+
+    saveSvg("violin_swarm.svg", fig)
+}`
+            },
+            {
+                id: "dist-pitfall",
+                heading: "Common Pitfall: Hiding Bimodality or Choosing Extreme Bin Counts",
+                callout: {
+                    tone: "warning",
+                    title: "Always verify sample size before showing only a KDE or Boxplot",
+                    body: "With fewer than 15 observations, a smooth KDE or Violin implies false precision — prefer `addStrip` or `addViolinSwarm` so readers see the exact sample count. On histograms, test two bin counts (`bins = 8` vs `bins = 16`): too few bins erase secondary modes, while too many bins create jagged sampling noise."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["stat-guides", "scatter-regression", "heatmaps-contours", "diff-waterfall"]
+                }
+            }
+        ]
+    }
+]

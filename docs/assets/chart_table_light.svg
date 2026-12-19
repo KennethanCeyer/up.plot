@@ -1,63 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" role="img" aria-label="Regional Telemetry Summary">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="340" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" />
-<text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Regional Telemetry Summary</text>
-<text x="28" y="52" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Styled data table with tabular numerals and QoQ deltas</text>
-<rect x="28.0" y="74.0" width="764.0" height="228.0" rx="8" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" />
-<rect x="28.5" y="74.5" width="763.0" height="37.5" rx="7" fill="#f6f7f9" />
-<line x1="28.0" y1="112.0" x2="792.0" y2="112.0" stroke="#e5e7eb" stroke-width="1" />
-<text x="42.0" y="97.0" text-anchor="start" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="0.04em">REGION</text>
-<text x="317.4" y="97.0" text-anchor="end" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="0.04em">REQUESTS</text>
-<text x="474.6" y="97.0" text-anchor="end" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="0.04em">P95 LATENCY</text>
-<text x="643.2" y="97.0" text-anchor="end" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="0.04em">AVAILABILITY</text>
-<text x="778.0" y="97.0" text-anchor="end" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="0.04em">QOQ DELTA</text>
-<g class="up-mark up-table-row" data-row="0" data-series="Table" data-label="North America" data-value="North America · 4.82M · 11.4 ms · 99.98% · +14.2%">
-<title>North America · 4.82M · 11.4 ms · 99.98% · +14.2%</title>
-<rect x="29.0" y="112.0" width="762.0" height="38.0" fill="transparent" />
-<line x1="28.0" y1="150.0" x2="792.0" y2="150.0" stroke="#e7ebf1" stroke-width="1" />
-<text x="42.0" y="135.0" text-anchor="start" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">North America</text>
-<text x="317.4" y="135.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">4.82M</text>
-<text x="474.6" y="135.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">11.4 ms</text>
-<text x="643.2" y="135.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">99.98%</text>
-<text x="778.0" y="135.0" text-anchor="end" fill="#2e6e54" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">+14.2%</text>
-</g>
-<g class="up-mark up-table-row" data-row="1" data-series="Table" data-label="Europe" data-value="Europe · 3.41M · 13.8 ms · 99.95% · +9.6%">
-<title>Europe · 3.41M · 13.8 ms · 99.95% · +9.6%</title>
-<rect x="29.0" y="150.0" width="762.0" height="38.0" fill="#f6f7f9" fill-opacity="0.55" />
-<line x1="28.0" y1="188.0" x2="792.0" y2="188.0" stroke="#e7ebf1" stroke-width="1" />
-<text x="42.0" y="173.0" text-anchor="start" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Europe</text>
-<text x="317.4" y="173.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">3.41M</text>
-<text x="474.6" y="173.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">13.8 ms</text>
-<text x="643.2" y="173.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">99.95%</text>
-<text x="778.0" y="173.0" text-anchor="end" fill="#2e6e54" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">+9.6%</text>
-</g>
-<g class="up-mark up-table-row" data-row="2" data-series="Table" data-label="Asia Pacific" data-value="Asia Pacific · 5.19M · 10.2 ms · 99.99% · +21.8%">
-<title>Asia Pacific · 5.19M · 10.2 ms · 99.99% · +21.8%</title>
-<rect x="29.0" y="188.0" width="762.0" height="38.0" fill="transparent" />
-<line x1="28.0" y1="226.0" x2="792.0" y2="226.0" stroke="#e7ebf1" stroke-width="1" />
-<text x="42.0" y="211.0" text-anchor="start" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Asia Pacific</text>
-<text x="317.4" y="211.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">5.19M</text>
-<text x="474.6" y="211.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">10.2 ms</text>
-<text x="643.2" y="211.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">99.99%</text>
-<text x="778.0" y="211.0" text-anchor="end" fill="#2e6e54" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">+21.8%</text>
-</g>
-<g class="up-mark up-table-row" data-row="3" data-series="Table" data-label="South America" data-value="South America · 1.14M · 19.5 ms · 99.87% · -2.1%">
-<title>South America · 1.14M · 19.5 ms · 99.87% · -2.1%</title>
-<rect x="29.0" y="226.0" width="762.0" height="38.0" fill="#f6f7f9" fill-opacity="0.55" />
-<line x1="28.0" y1="264.0" x2="792.0" y2="264.0" stroke="#e7ebf1" stroke-width="1" />
-<text x="42.0" y="249.0" text-anchor="start" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">South America</text>
-<text x="317.4" y="249.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">1.14M</text>
-<text x="474.6" y="249.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">19.5 ms</text>
-<text x="643.2" y="249.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">99.87%</text>
-<text x="778.0" y="249.0" text-anchor="end" fill="#a8464c" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">-2.1%</text>
-</g>
-<g class="up-mark up-table-row" data-row="4" data-series="Table" data-label="Oceania" data-value="Oceania · 0.78M · 14.1 ms · 99.94% · +6.4%">
-<title>Oceania · 0.78M · 14.1 ms · 99.94% · +6.4%</title>
-<rect x="29.0" y="264.0" width="762.0" height="38.0" fill="transparent" />
-<text x="42.0" y="287.0" text-anchor="start" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Oceania</text>
-<text x="317.4" y="287.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">0.78M</text>
-<text x="474.6" y="287.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">14.1 ms</text>
-<text x="643.2" y="287.0" text-anchor="end" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="500">99.94%</text>
-<text x="778.0" y="287.0" text-anchor="end" fill="#2e6e54" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600">+6.4%</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="340" viewBox="0 0 820 340" role="img" aria-label="Regional Telemetry Summary">
+  <title>Regional Telemetry Summary</title>
+  <desc>Native styled data table with tabular numerals and semantic QoQ deltas. Vector chart with 1 series: Table.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="340.0" fill="#ffffff"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#101216">Regional Telemetry Summary</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#6b7280">Native styled data table with tabular numerals and semantic QoQ deltas</text>
+  <rect x="24.0" y="80.0" width="772.0" height="30.0" rx="4" fill="#f6f7f9" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="34.0" y="99.0" text-anchor="start" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#101216">Region</text>
+  <text x="322.8" y="99.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#101216">Requests</text>
+  <text x="477.2" y="99.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#101216">P95 Latency</text>
+  <text x="631.6" y="99.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#101216">Availability</text>
+  <text x="786.0" y="99.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700" fill="#101216">QoQ Delta</text>
+  <g class="up-table-row">
+    <line x1="24.0" y1="144.0" x2="796.0" y2="144.0" stroke="#e7ebf1" stroke-width="0.9"/>
+    <text class="up-mark" data-series="Table" data-label="r0c0" data-value="North America" x="34.0" y="131.1" text-anchor="start" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#101216">North America</text>
+    <text class="up-mark" data-series="Table" data-label="r0c1" data-value="4.82M" x="322.8" y="131.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">4.82M</text>
+    <text class="up-mark" data-series="Table" data-label="r0c2" data-value="11.4 ms" x="477.2" y="131.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">11.4 ms</text>
+    <text class="up-mark" data-series="Table" data-label="r0c3" data-value="99.98%" x="631.6" y="131.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">99.98%</text>
+    <text class="up-mark" data-series="Table" data-label="r0c4" data-value="+14.2%" x="786.0" y="131.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#2e6e54">+14.2%</text>
+  </g>
+  <g class="up-table-row">
+    <rect x="24.0" y="144.0" width="772.0" height="34.0" fill="#f6f7f9" opacity="0.55"/>
+    <line x1="24.0" y1="178.0" x2="796.0" y2="178.0" stroke="#e7ebf1" stroke-width="0.9"/>
+    <text class="up-mark" data-series="Table" data-label="r1c0" data-value="Europe" x="34.0" y="165.1" text-anchor="start" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#101216">Europe</text>
+    <text class="up-mark" data-series="Table" data-label="r1c1" data-value="3.41M" x="322.8" y="165.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">3.41M</text>
+    <text class="up-mark" data-series="Table" data-label="r1c2" data-value="13.8 ms" x="477.2" y="165.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">13.8 ms</text>
+    <text class="up-mark" data-series="Table" data-label="r1c3" data-value="99.95%" x="631.6" y="165.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">99.95%</text>
+    <text class="up-mark" data-series="Table" data-label="r1c4" data-value="+9.6%" x="786.0" y="165.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#2e6e54">+9.6%</text>
+  </g>
+  <g class="up-table-row">
+    <line x1="24.0" y1="212.0" x2="796.0" y2="212.0" stroke="#e7ebf1" stroke-width="0.9"/>
+    <text class="up-mark" data-series="Table" data-label="r2c0" data-value="Asia Pacific" x="34.0" y="199.1" text-anchor="start" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#101216">Asia Pacific</text>
+    <text class="up-mark" data-series="Table" data-label="r2c1" data-value="5.19M" x="322.8" y="199.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">5.19M</text>
+    <text class="up-mark" data-series="Table" data-label="r2c2" data-value="10.2 ms" x="477.2" y="199.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">10.2 ms</text>
+    <text class="up-mark" data-series="Table" data-label="r2c3" data-value="99.99%" x="631.6" y="199.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">99.99%</text>
+    <text class="up-mark" data-series="Table" data-label="r2c4" data-value="+21.8%" x="786.0" y="199.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#2e6e54">+21.8%</text>
+  </g>
+  <g class="up-table-row">
+    <rect x="24.0" y="212.0" width="772.0" height="34.0" fill="#f6f7f9" opacity="0.55"/>
+    <line x1="24.0" y1="246.0" x2="796.0" y2="246.0" stroke="#e7ebf1" stroke-width="0.9"/>
+    <text class="up-mark" data-series="Table" data-label="r3c0" data-value="South America" x="34.0" y="233.1" text-anchor="start" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#101216">South America</text>
+    <text class="up-mark" data-series="Table" data-label="r3c1" data-value="1.14M" x="322.8" y="233.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">1.14M</text>
+    <text class="up-mark" data-series="Table" data-label="r3c2" data-value="19.5 ms" x="477.2" y="233.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">19.5 ms</text>
+    <text class="up-mark" data-series="Table" data-label="r3c3" data-value="99.87%" x="631.6" y="233.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">99.87%</text>
+    <text class="up-mark" data-series="Table" data-label="r3c4" data-value="-2.1%" x="786.0" y="233.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#a8464c">-2.1%</text>
+  </g>
+  <g class="up-table-row">
+    <line x1="24.0" y1="280.0" x2="796.0" y2="280.0" stroke="#e7ebf1" stroke-width="0.9"/>
+    <text class="up-mark" data-series="Table" data-label="r4c0" data-value="Oceania" x="34.0" y="267.1" text-anchor="start" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" fill="#101216">Oceania</text>
+    <text class="up-mark" data-series="Table" data-label="r4c1" data-value="0.78M" x="322.8" y="267.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">0.78M</text>
+    <text class="up-mark" data-series="Table" data-label="r4c2" data-value="14.1 ms" x="477.2" y="267.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">14.1 ms</text>
+    <text class="up-mark" data-series="Table" data-label="r4c3" data-value="99.94%" x="631.6" y="267.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#101216">99.94%</text>
+    <text class="up-mark" data-series="Table" data-label="r4c4" data-value="+6.4%" x="786.0" y="267.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#2e6e54">+6.4%</text>
+  </g>
 </svg>

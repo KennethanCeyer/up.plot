@@ -40,6 +40,18 @@ const THEMES = {
         grid: "#e6e7eb", border: "#e2e3e8", axis: "#8c9099",
         positive: "#101216", negative: "#71717a", isDark: false,
         palette: ["#101216", "#6b7280", "#9ca3af", "#374151", "#d1d5db", "#4b5563"]
+    },
+    okabeItoDark: {
+        bg: "#000000", panelBg: "#0e0f12", fg: "#ffffff", muted: "#8b92a1",
+        grid: "#1c1e24", border: "#262626", axis: "#3f434e",
+        positive: "#009e73", negative: "#d55e00", isDark: true,
+        palette: ["#0072b2", "#e69f00", "#009e73", "#cc79a7", "#56b4e9", "#d55e00", "#f0e442", "#7f7f7f"]
+    },
+    okabeItoLight: {
+        bg: "#ffffff", panelBg: "#f6f7f9", fg: "#101216", muted: "#6b7280",
+        grid: "#e7ebf1", border: "#e5e7eb", axis: "#101216",
+        positive: "#009e73", negative: "#d55e00", isDark: false,
+        palette: ["#0072b2", "#e69f00", "#009e73", "#cc79a7", "#56b4e9", "#d55e00", "#f0e442", "#7f7f7f"]
     }
 }
 
@@ -155,15 +167,23 @@ func lerpHex(a, b, t) {
 func cmapColor(name, t, isDark) {
     const u = Math.max(0, Math.min(1, t))
     const m = name || "slate"
-    const stops = m === "diverging"
-        ? (isDark ? ["#c9767b", "#5c3b40", "#22252d", "#375c4b", "#68a88b"] : ["#a8464c", "#d6a4a7", "#f2f4f7", "#9bbfb0", "#2e6e54"])
-        : (m === "sage" || m === "emerald"
-            ? (isDark ? ["#121816", "#233930", "#3d6654", "#68a88b"] : ["#edf4f0", "#bdd6c9", "#6ba088", "#2e6e54"])
-            : (m === "amber"
-                ? (isDark ? ["#191612", "#473926", "#886c43", "#c4a36d"] : ["#f7f2ea", "#e2cfa8", "#ba9555", "#8a6627"])
-                : (m === "ink"
-                    ? (isDark ? ["#16181c", "#424650", "#8d93a1", "#ffffff"] : ["#f0f2f5", "#b7bec9", "#5c6472", "#101216"])
-                    : (isDark ? ["#141820", "#2a3548", "#596a85", "#9bb0cc", "#e6ecf5"] : ["#eef1f6", "#cfd7e3", "#8b98ae", "#435066", "#101216"]))))
+    const stops = m === "viridis"
+        ? ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"]
+        : (m === "cividis"
+            ? ["#00224e", "#424e6c", "#7c7b78", "#bcaf6f", "#fee838"]
+            : (m === "plasma"
+                ? ["#0d0887", "#7e03a8", "#cc4778", "#f89540", "#f0f921"]
+                : (m === "okabe-ito"
+                    ? ["#0072b2", "#56b4e9", "#009e73", "#f0e442", "#e69f00", "#d55e00"]
+                    : (m === "diverging"
+                        ? (isDark ? ["#6d8eb5", "#2d3c4f", "#181a20", "#4d2f33", "#bf7378"] : ["#3b5c82", "#acc0d6", "#f2f3f5", "#dfb9bc", "#9c474e"])
+                        : (m === "sage" || m === "emerald"
+                            ? (isDark ? ["#121816", "#233930", "#3d6654", "#68a88b"] : ["#edf4f0", "#bdd6c9", "#6ba088", "#2e6e54"])
+                            : (m === "amber"
+                                ? (isDark ? ["#191612", "#473926", "#886c43", "#c4a36d"] : ["#f7f2ea", "#e2cfa8", "#ba9555", "#8a6627"])
+                                : (m === "ink"
+                                    ? (isDark ? ["#16181c", "#424650", "#8d93a1", "#ffffff"] : ["#f0f2f5", "#b7bec9", "#5c6472", "#101216"])
+                                    : (isDark ? ["#141820", "#2a3548", "#596a85", "#9bb0cc", "#e6ecf5"] : ["#eef1f6", "#cfd7e3", "#8b98ae", "#435066", "#101216"]))))))))
     const scaled = u * (stops.length - 1)
     const idx = Math.min(stops.length - 2, Math.floor(scaled))
     return lerpHex(stops[idx], stops[idx + 1], scaled - idx)
@@ -220,6 +240,17 @@ func evalExpr(raw, env) {
     if s === "ORIENT_HORIZONTAL" { return "horizontal" }
     if s === "ORIENT_VERTICAL" { return "vertical" }
     if s === "ORIENT_AUTO" { return "auto" }
+    if s === "SCALE_LINEAR" { return "linear" }
+    if s === "SCALE_LOG10" { return "log10" }
+    if s === "SCALE_LOG2" { return "log2" }
+    if s === "SCALE_SYMLOG" { return "symlog" }
+    if s === "SCALE_SQRT" { return "sqrt" }
+    if s === "SCALE_DATETIME" { return "datetime" }
+    if s === "FMT_SI" { return "si" }
+    if s === "FMT_PERCENT" { return "percent" }
+    if s === "FMT_CURRENCY" { return "currency" }
+    if s === "FMT_AUTO" { return "auto" }
+    if s === "LEGEND_TOP" || s === "LEGEND_BOTTOM" || s === "LEGEND_RIGHT" || s === "LEGEND_AUTO" { return s }
     if s.startsWith("\"") && s.endsWith("\"") {
         return s.slice(1, -1).replace(/\\"/g, "\"").replace(/\\n/g, "\n")
     }
@@ -240,6 +271,8 @@ func evalExpr(raw, env) {
     if s.startsWith("themeEditorialLight") { return { __theme: "editorialLight" } }
     if s.startsWith("themeMonochromeDark") { return { __theme: "monoDark" } }
     if s.startsWith("themeMonochromeLight") { return { __theme: "monoLight" } }
+    if s.startsWith("themeOkabeItoDark") { return { __theme: "okabeItoDark" } }
+    if s.startsWith("themeOkabeItoLight") { return { __theme: "okabeItoLight" } }
     if s.startsWith("th.") {
         const field = s.slice(3)
         if env.__th && env.__th[field] { return env.__th[field] }
@@ -572,6 +605,84 @@ func renderFigureToSvg(fig) {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
     }
 
+    // 5b. Heatmap
+    if kind === "heatmap" {
+        const rows = first.rowLabels || []
+        const cols = first.categories || []
+        const vals = first.ys || []
+        const nR = Math.max(1, rows.length)
+        const nC = Math.max(1, cols.length)
+        let lo = Infinity; let hi = -Infinity
+        for (let i = 0; i < vals.length; i = i + 1) {
+            if vals[i] < lo { lo = vals[i] }
+            if vals[i] > hi { hi = vals[i] }
+        }
+        if !Number.isFinite(lo) { lo = 0; hi = 1 }
+        if hi - lo < 1e-9 { hi = lo + 1 }
+        const ml = 92; const mr = 32; const mt = 76; const mb = 56
+        const pw = W - ml - mr; const ph = H - mt - mb
+        const cw = pw / nC; const ch = ph / nR
+        for (let r = 0; r < nR; r = r + 1) {
+            body = body + `<text x="${ml - 10}" y="${(mt + (r + 0.56) * ch).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(rows[r])}</text>\n`
+            for (let c = 0; c < nC; c = c + 1) {
+                const v = vals[r * nC + c] != null ? vals[r * nC + c] : 0
+                const t = (v - lo) / (hi - lo)
+                const fill = cmapColor(fig.colormap || "diverging", t, th.isDark)
+                const cx = ml + c * cw; const cy = mt + r * ch
+                const lum = (parseInt(fill.slice(1, 3), 16) * 0.2126 + parseInt(fill.slice(3, 5), 16) * 0.7152 + parseInt(fill.slice(5, 7), 16) * 0.0722) / 255
+                const ink = lum > 0.52 ? "#101216" : "#ffffff"
+                body = body + `<rect x="${(cx + 1.5).toFixed(1)}" y="${(cy + 1.5).toFixed(1)}" width="${Math.max(2, cw - 3).toFixed(1)}" height="${Math.max(2, ch - 3).toFixed(1)}" rx="3" fill="${fill}"><title>${escXml(rows[r] + " / " + cols[c] + ": " + fmtTick(v))}</title></rect>`
+                if fig.showCellLabels !== false && cw >= 38 && ch >= 24 {
+                    body = body + `<text x="${(cx + cw * 0.5).toFixed(1)}" y="${(cy + ch * 0.58).toFixed(1)}" text-anchor="middle" fill="${ink}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(v.toFixed(2))}</text>\n`
+                }
+            }
+        }
+        for (let c = 0; c < nC; c = c + 1) {
+            body = body + `<text x="${(ml + (c + 0.5) * cw).toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(cols[c])}</text>\n`
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
+    // 5c. Waterfall
+    if kind === "waterfall" {
+        const cats = first.categories || []
+        const deltas = first.ys || []
+        const n = Math.min(cats.length, deltas.length)
+        const starts = []; const ends = []
+        let cur = 0; let lo = 0; let hi = 0
+        for (let i = 0; i < n; i = i + 1) {
+            const isTotal = i === 0 || i === n - 1
+            const s0 = isTotal ? 0 : cur
+            const s1 = isTotal ? deltas[i] : cur + deltas[i]
+            starts.push(s0); ends.push(s1)
+            cur = s1
+            if s0 < lo { lo = s0 }; if s1 < lo { lo = s1 }
+            if s0 > hi { hi = s0 }; if s1 > hi { hi = s1 }
+        }
+        const tks = niceTicks(lo, hi, 5)
+        const ml = 64; const mr = 32; const mt = 78; const mb = 56
+        const pw = W - ml - mr; const ph = H - mt - mb
+        body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+        for (let i = 0; i < tks.ticks.length; i = i + 1) {
+            const tv = tks.ticks[i]; const ty = mt + ph - ((tv - tks.min) / (tks.max - tks.min)) * ph
+            if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
+            body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+        }
+        const colW = pw / Math.max(1, n); const bw = Math.min(54, colW * 0.56)
+        for (let i = 0; i < n; i = i + 1) {
+            const cx = ml + (i + 0.5) * colW
+            const y0 = mt + ph - ((starts[i] - tks.min) / (tks.max - tks.min)) * ph
+            const y1 = mt + ph - ((ends[i] - tks.min) / (tks.max - tks.min)) * ph
+            const isTotal = i === 0 || i === n - 1
+            const col = isTotal ? th.fg : (deltas[i] >= 0 ? th.positive : th.negative)
+            body = body + `<rect x="${(cx - bw * 0.5).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, Math.abs(y1 - y0)).toFixed(1)}" rx="3" fill="${col}"><title>${escXml(cats[i] + ": " + fmtTick(deltas[i]))}</title></rect>`
+            const lbl = isTotal ? fmtTick(deltas[i]) : ((deltas[i] >= 0 ? "+" : "") + fmtTick(deltas[i]))
+            body = body + `<text x="${cx.toFixed(1)}" y="${(Math.min(y0, y1) - 7).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(lbl)}</text>`
+            body = body + `<text x="${cx.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Gilroy, sans-serif" font-size="11.5">${escXml(cats[i])}</text>\n`
+        }
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
+    }
+
     // 6. Diff Chart (Vertical & Horizontal)
     if kind === "diff" {
         const cats = first.categories || fig.categories || []
@@ -752,37 +863,84 @@ func renderFigureToSvg(fig) {
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
     }
 
-    // 9. Cartesian Charts: Line, Area, Scatter, Bubble, Vertical Bar, Stacked Bar
+    // 9. Cartesian Charts: Line, Area, Scatter, Bubble, Vertical Bar, Stacked Bar, Histogram, ErrorBar, FillBetween
     const isCat = kind === "bar" || kind === "hbar" || kind === "stacked_bar"
     let xMin = Infinity; let xMax = -Infinity; let yMin = Infinity; let yMax = -Infinity
     const allYs = []; const trendXs = []; const trendYs = []
-    for (let si = 0; si < fig.series.length; si = si + 1) {
-        const s = fig.series[si]
-        if s.useRightAxis { continue }
-        for (let i = 0; i < s.ys.length; i = i + 1) {
-            const xv = s.xs && s.xs[i] != null ? s.xs[i] : i
-            const yv = s.ys[i]
-            allYs.push(yv); trendXs.push(xv); trendYs.push(yv)
-            if xv < xMin { xMin = xv }
-            if xv > xMax { xMax = xv }
-            if yv < yMin { yMin = yv }
-            if yv > yMax { yMax = yv }
+    const isStacked = fig.series.some((s) => s.kind === "stacked_bar")
+    if isStacked {
+        const nC = Math.max(1, (first.ys || []).length)
+        xMin = -0.5; xMax = nC - 0.5; yMin = 0; yMax = 1
+        for (let ci = 0; ci < nC; ci = ci + 1) {
+            let sum = 0
+            for (let si = 0; si < fig.series.length; si = si + 1) {
+                const v = Number(fig.series[si].ys[ci] || 0)
+                sum = sum + v
+                allYs.push(v)
+            }
+            if sum > yMax { yMax = sum }
+        }
+    } else {
+        for (let si = 0; si < fig.series.length; si = si + 1) {
+            const s = fig.series[si]
+            if s.useRightAxis { continue }
+            for (let i = 0; i < s.ys.length; i = i + 1) {
+                const xv = s.xs && s.xs[i] != null ? s.xs[i] : i
+                const yv = s.ys[i]
+                allYs.push(yv); trendXs.push(xv); trendYs.push(yv)
+                if xv < xMin { xMin = xv }
+                if xv > xMax { xMax = xv }
+                if yv < yMin { yMin = yv }
+                if yv > yMax { yMax = yv }
+                if s.kind === "errorbar" {
+                    const el = (s.extraA && s.extraA[i]) || 0
+                    const eh = (s.extraB && s.extraB[i]) || el
+                    if yv - el < yMin { yMin = yv - el }
+                    if yv + eh > yMax { yMax = yv + eh }
+                } else if s.kind === "fill_between" && s.extraA && s.extraA[i] != null {
+                    if s.extraA[i] < yMin { yMin = s.extraA[i] }
+                    if s.extraA[i] > yMax { yMax = s.extraA[i] }
+                }
+            }
         }
     }
     if !Number.isFinite(xMin) { xMin = 0; xMax = 1 }
     if !Number.isFinite(yMin) { yMin = 0; yMax = 1 }
-    if isCat || kind === "area" { if yMin > 0 { yMin = 0 } }
-    if isCat { xMin = -0.5; xMax = xMax + 0.5 }
+    if isCat || kind === "area" || kind === "hist" { if yMin > 0 { yMin = 0 } }
+    if isCat && !isStacked { xMin = -0.5; xMax = xMax + 0.5 }
+    if fig.hasXDomain { xMin = fig.xDomainMin; xMax = fig.xDomainMax }
+    if fig.hasYDomain { yMin = fig.yDomainMin; yMax = fig.yDomainMax }
     const yt = niceTicks(yMin, yMax, 5)
     const xt = isCat ? { min: xMin, max: xMax, ticks: [] } : niceTicks(xMin, xMax, 6)
     const ml = 64; const mr = 32; const mt = 78; const mb = 56
     const pw = W - ml - mr; const ph = H - mt - mb
 
     body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
+    // Span highlights (axvspan / axhspan)
+    for (let spi = 0; spi < fig.spans.length; spi = spi + 1) {
+        const sp = fig.spans[spi]
+        const col = sp.color || th.muted
+        if sp.vertical {
+            const x0 = ml + ((Math.max(xt.min, sp.a) - xt.min) / (xt.max - xt.min)) * pw
+            const x1 = ml + ((Math.min(xt.max, sp.b) - xt.min) / (xt.max - xt.min)) * pw
+            if x1 > x0 {
+                body = body + `<rect x="${x0.toFixed(1)}" y="${mt}" width="${(x1 - x0).toFixed(1)}" height="${ph}" fill="${col}" fill-opacity="0.12" />`
+                if sp.label { body = body + `<text x="${((x0 + x1) * 0.5).toFixed(1)}" y="${mt + 16}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(sp.label)}</text>\n` }
+            }
+        } else {
+            const y0 = mt + ph - ((Math.min(yt.max, sp.b) - yt.min) / (yt.max - yt.min)) * ph
+            const y1 = mt + ph - ((Math.max(yt.min, sp.a) - yt.min) / (yt.max - yt.min)) * ph
+            if y1 > y0 {
+                body = body + `<rect x="${ml}" y="${y0.toFixed(1)}" width="${pw}" height="${(y1 - y0).toFixed(1)}" fill="${col}" fill-opacity="0.12" />`
+                if sp.label { body = body + `<text x="${ml + pw - 10}" y="${(y0 + 14).toFixed(1)}" text-anchor="end" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(sp.label)}</text>\n` }
+            }
+        }
+    }
     for (let i = 0; i < yt.ticks.length; i = i + 1) {
         const tv = yt.ticks[i]; const ty = mt + ph - ((tv - yt.min) / (yt.max - yt.min)) * ph
         if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
-        body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
+        const tStr = fig.yFormat === "percent" ? (tv * 100).toFixed(0) + "%" : (fig.yFormat === "currency" ? (fig.currency || "$") + fmtTick(tv) : fmtTick(tv))
+        body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(tStr)}</text>\n`
     }
     body = body + `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${mt + ph}" stroke="${th.axis}" stroke-width="1.2" />`
     body = body + `<line x1="${ml}" y1="${mt + ph}" x2="${ml + pw}" y2="${mt + ph}" stroke="${th.axis}" stroke-width="1.2" />\n`
@@ -800,17 +958,30 @@ func renderFigureToSvg(fig) {
         }
     }
 
-    // Reference lines
+    // Reference lines (horizontal & vertical)
     for (let ri = 0; ri < fig.refLines.length; ri = ri + 1) {
         const rl = fig.refLines[ri]
-        const py = mt + ph - ((rl.y - yt.min) / (yt.max - yt.min)) * ph
-        if py >= mt && py <= mt + ph {
-            const col = rl.color || th.muted
-            body = body + `<line x1="${ml}" y1="${py.toFixed(1)}" x2="${ml + pw}" y2="${py.toFixed(1)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 4" />`
-            if rl.label {
-                const bw = rl.label.length * 6.4 + 14
-                body = body + `<rect x="${ml + 10}" y="${(py - 19).toFixed(1)}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="0.9" />`
-                body = body + `<text x="${(ml + 10 + bw * 0.5).toFixed(1)}" y="${(py - 8).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(rl.label)}</text>\n`
+        const col = rl.color || th.muted
+        if rl.vertical {
+            const px = ml + ((rl.x - xt.min) / (xt.max - xt.min)) * pw
+            if px >= ml && px <= ml + pw {
+                body = body + `<line x1="${px.toFixed(1)}" y1="${mt}" x2="${px.toFixed(1)}" y2="${mt + ph}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 4" />`
+                if rl.label {
+                    const bw = rl.label.length * 6.4 + 14
+                    const bx = Math.max(ml + 4, Math.min(ml + pw - bw - 4, px - bw * 0.5))
+                    body = body + `<rect x="${bx.toFixed(1)}" y="${mt + 6}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="0.9" />`
+                    body = body + `<text x="${(bx + bw * 0.5).toFixed(1)}" y="${mt + 17}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(rl.label)}</text>\n`
+                }
+            }
+        } else {
+            const py = mt + ph - ((rl.y - yt.min) / (yt.max - yt.min)) * ph
+            if py >= mt && py <= mt + ph {
+                body = body + `<line x1="${ml}" y1="${py.toFixed(1)}" x2="${ml + pw}" y2="${py.toFixed(1)}" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 4" />`
+                if rl.label {
+                    const bw = rl.label.length * 6.4 + 14
+                    body = body + `<rect x="${ml + 10}" y="${(py - 19).toFixed(1)}" width="${bw.toFixed(1)}" height="16" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="0.9" />`
+                    body = body + `<text x="${(ml + 10 + bw * 0.5).toFixed(1)}" y="${(py - 8).toFixed(1)}" text-anchor="middle" fill="${col}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">${escXml(rl.label)}</text>\n`
+                }
             }
         }
     }
@@ -836,10 +1007,56 @@ func renderFigureToSvg(fig) {
     // Render series
     const nBars = fig.series.filter((s) => s.kind === "bar" || s.kind === "hbar").length
     let bIdx = 0
+    const stackAccum = isStacked ? new Array((first.ys || []).length).fill(0) : []
     for (let si = 0; si < fig.series.length; si = si + 1) {
         const s = fig.series[si]
         const col = s.color || th.palette[si % th.palette.length]
-        if s.kind === "bar" || s.kind === "hbar" {
+        if s.kind === "stacked_bar" {
+            const n = s.ys.length
+            const slotW = pw / Math.max(1, n)
+            const bw = Math.min(54, slotW * 0.56)
+            for (let i = 0; i < n; i = i + 1) {
+                const v = Math.max(0, s.ys[i] || 0)
+                const loV = stackAccum[i] || 0
+                const hiV = loV + v
+                stackAccum[i] = hiV
+                const cx = ml + ((i - xt.min) / (xt.max - xt.min)) * pw
+                const yTop = mt + ph - ((hiV - yt.min) / (yt.max - yt.min)) * ph
+                const yBot = mt + ph - ((loV - yt.min) / (yt.max - yt.min)) * ph
+                body = body + `<rect x="${(cx - bw * 0.5).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(2, yBot - yTop).toFixed(1)}" rx="2" fill="${col}"><title>${escXml(s.label + ": " + fmtTick(v))}</title></rect>\n`
+                if fig.showValueLabels && si === fig.series.length - 1 {
+                    body = body + `<text x="${cx.toFixed(1)}" y="${(yTop - 7).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10.5" font-weight="600">${escXml(fmtTick(hiV))}</text>\n`
+                }
+            }
+        } else if s.kind === "hist" {
+            const n = s.ys.length
+            const barW = (pw / Math.max(1, n)) * 0.86
+            const baseY = mt + ph
+            for (let i = 0; i < n; i = i + 1) {
+                const cx = ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw
+                const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
+                body = body + `<rect x="${(cx - barW * 0.5).toFixed(1)}" y="${py.toFixed(1)}" width="${Math.max(4, barW).toFixed(1)}" height="${Math.max(2, baseY - py).toFixed(1)}" rx="3" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1.2" />\n`
+            }
+        } else if s.kind === "fill_between" {
+            const upper = s.ys.map((yv, i) => [ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw, mt + ph - ((yv - yt.min) / (yt.max - yt.min)) * ph])
+            const lower = (s.extraA || []).map((yv, i) => [ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw, mt + ph - ((yv - yt.min) / (yt.max - yt.min)) * ph]).reverse()
+            const poly = upper.concat(lower).map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")
+            body = body + `<polygon points="${poly}" fill="${col}" fill-opacity="0.16" stroke="none" />\n`
+        } else if s.kind === "errorbar" {
+            const pts = s.ys.map((yv, i) => [ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw, mt + ph - ((yv - yt.min) / (yt.max - yt.min)) * ph])
+            body = body + `<path d="${buildCurvePath(pts, false)}" fill="none" stroke="${col}" stroke-width="2" />\n`
+            for (let i = 0; i < s.ys.length; i = i + 1) {
+                const px = pts[i][0]; const py = pts[i][1]
+                const el = (s.extraA && s.extraA[i]) || 0
+                const eh = (s.extraB && s.extraB[i]) || el
+                const yHi = mt + ph - ((s.ys[i] + eh - yt.min) / (yt.max - yt.min)) * ph
+                const yLo = mt + ph - ((s.ys[i] - el - yt.min) / (yt.max - yt.min)) * ph
+                body = body + `<line x1="${px.toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${px.toFixed(1)}" y2="${yLo.toFixed(1)}" stroke="${col}" stroke-width="1.6" />`
+                body = body + `<line x1="${(px - 5).toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${(px + 5).toFixed(1)}" y2="${yHi.toFixed(1)}" stroke="${col}" stroke-width="1.6" />`
+                body = body + `<line x1="${(px - 5).toFixed(1)}" y1="${yLo.toFixed(1)}" x2="${(px + 5).toFixed(1)}" y2="${yLo.toFixed(1)}" stroke="${col}" stroke-width="1.6" />`
+                body = body + `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="${col}" stroke="${th.panelBg}" stroke-width="1.5" />\n`
+            }
+        } else if s.kind === "bar" || s.kind === "hbar" {
             const n = s.ys.length
             const slotW = pw / Math.max(1, n)
             const bw = (slotW * 0.64) / Math.max(1, nBars)
@@ -850,6 +1067,9 @@ func renderFigureToSvg(fig) {
                 const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
                 const bh = Math.max(2, Math.abs(baseY - py))
                 body = body + `<rect x="${(bx + 2).toFixed(1)}" y="${Math.min(py, baseY).toFixed(1)}" width="${Math.max(2, bw - 4).toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${col}"><title>${escXml(s.label + ": " + fmtTick(s.ys[i]))}</title></rect>\n`
+                if fig.showValueLabels {
+                    body = body + `<text x="${(bx + bw * 0.5).toFixed(1)}" y="${(Math.min(py, baseY) - 6).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10">${escXml(fmtTick(s.ys[i]))}</text>\n`
+                }
             }
             bIdx = bIdx + 1
         } else if s.kind === "scatter" || s.kind === "bubble" {
@@ -881,6 +1101,22 @@ func renderFigureToSvg(fig) {
                 }
             }
         }
+    }
+
+    // Annotations & arrowed callouts
+    for (let ai = 0; ai < fig.annotations.length; ai = ai + 1) {
+        const an = fig.annotations[ai]
+        const tx = ml + ((an.x - xt.min) / (xt.max - xt.min)) * pw
+        const ty = mt + ph - ((an.y - yt.min) / (yt.max - yt.min)) * ph
+        const bw = an.text.length * 6.5 + 16
+        const lx = Math.max(ml + 6, Math.min(ml + pw - bw - 6, tx + (an.dx || 0) - bw * 0.5))
+        const ly = Math.max(mt + 6, Math.min(mt + ph - 26, ty + (an.dy || -28)))
+        if an.arrow {
+            body = body + `<line x1="${(lx + bw * 0.5).toFixed(1)}" y1="${(ly + 10).toFixed(1)}" x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}" stroke="${th.fg}" stroke-width="1.2" opacity="0.8" />`
+            body = body + `<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="3.2" fill="${th.fg}" />`
+        }
+        body = body + `<rect x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" width="${bw.toFixed(1)}" height="20" rx="4" fill="${th.bg}" stroke="${th.border}" stroke-width="1" />`
+        body = body + `<text x="${(lx + bw * 0.5).toFixed(1)}" y="${(ly + 13.5).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10" font-weight="600">${escXml(an.text)}</text>\n`
     }
 
     // Legend
@@ -949,10 +1185,14 @@ export func runUpPlotCode(code, fallbackThemeName) {
             width: 820, height: 460, title: "", subtitle: "", xLabel: "", yLabel: "", rightYLabel: "",
             theme: env.__th || defaultTh, colormap: "slate",
             showGrid: true, showLegend: true, smooth: false, showPoints: false,
+            showValueLabels: false, showCellLabels: true,
+            yFormat: "auto", currency: "$",
+            hasXDomain: false, xDomainMin: 0, xDomainMax: 1,
+            hasYDomain: false, yDomainMin: 0, yDomainMax: 1,
             orientation: "auto", donutRatio: 0,
             showStatMin: false, showStatMax: false, showStatMean: false, showStatMedian: false,
             showStatBand: false, showTrendline: false,
-            categories: [], series: [], refLines: [], customMarks: []
+            categories: [], series: [], refLines: [], spans: [], annotations: [], customMarks: []
         }
 
         // Check figureSize(w, h)
@@ -981,10 +1221,21 @@ export func runUpPlotCode(code, fallbackThemeName) {
             const args = splitTopArgs(rawArgs).map((a) => evalExpr(a, env))
             const nextColor = (c) => (typeof c === "string" && c.length > 0 && c.startsWith("#")) ? c : fig.theme.palette[fig.series.length % fig.theme.palette.length]
 
-            if name === "setTitle" { fig.title = String(args[0] || "") } else if name === "setSubtitle" { fig.subtitle = String(args[0] || "") } else if name === "setXLabel" { fig.xLabel = String(args[0] || "") } else if name === "setYLabel" { fig.yLabel = String(args[0] || "") } else if name === "setRightYLabel" { fig.rightYLabel = String(args[0] || "") } else if name === "setTheme" && args[0] && args[0].__theme { fig.theme = THEMES[args[0].__theme] || fig.theme; env.__th = fig.theme } else if name === "setColormap" { fig.colormap = String(args[0] || "slate") } else if name === "setSmooth" { fig.smooth = !!args[0] } else if name === "setPoints" { fig.showPoints = !!args[0] } else if name === "setGrid" { fig.showGrid = !!args[0] } else if name === "setLegend" { fig.showLegend = !!args[0] } else if name === "setHorizontal" { fig.orientation = args[0] ? "horizontal" : "vertical" } else if name === "setVertical" { fig.orientation = args[0] ? "vertical" : "horizontal" } else if name === "setOrientation" { fig.orientation = String(args[0] || "auto") } else if name === "setStatGuides" {
+            if name === "setTitle" { fig.title = String(args[0] || "") } else if name === "setSubtitle" { fig.subtitle = String(args[0] || "") } else if name === "setXLabel" { fig.xLabel = String(args[0] || "") } else if name === "setYLabel" { fig.yLabel = String(args[0] || "") } else if name === "setRightYLabel" { fig.rightYLabel = String(args[0] || "") } else if name === "setSize" {
+                if Number.isFinite(args[0]) { fig.width = args[0] }
+                if Number.isFinite(args[1]) { fig.height = args[1] }
+            } else if name === "setTheme" && args[0] && args[0].__theme { fig.theme = THEMES[args[0].__theme] || fig.theme; env.__th = fig.theme } else if name === "setThemeByName" {
+                const tn = String(args[0] || "dark")
+                const tKey = tn === "light" ? "light" : (tn === "editorial-dark" ? "editorialDark" : (tn === "editorial-light" ? "editorialLight" : (tn === "mono-dark" ? "monoDark" : (tn === "mono-light" ? "monoLight" : (tn === "okabe-ito-dark" || tn === "okabe-ito" ? "okabeItoDark" : (tn === "okabe-ito-light" ? "okabeItoLight" : "dark"))))))
+                fig.theme = THEMES[tKey] || fig.theme; env.__th = fig.theme
+            } else if name === "setColormap" { fig.colormap = String(args[0] || "slate") } else if name === "setSmooth" { fig.smooth = !!args[0] } else if name === "setPoints" { fig.showPoints = !!args[0] } else if name === "setGrid" { fig.showGrid = !!args[0] } else if name === "setLegend" { fig.showLegend = !!args[0] } else if name === "setValueLabels" { fig.showValueLabels = !!args[0] } else if name === "setCellLabels" { fig.showCellLabels = !!args[0] } else if name === "setYFormat" { fig.yFormat = String(args[0] || "auto") } else if name === "setCurrencySymbol" { fig.currency = String(args[0] || "$") } else if name === "setXDomain" {
+                fig.hasXDomain = true; fig.xDomainMin = Number(args[0] || 0); fig.xDomainMax = Number(args[1] || 1)
+            } else if name === "setYDomain" {
+                fig.hasYDomain = true; fig.yDomainMin = Number(args[0] || 0); fig.yDomainMax = Number(args[1] || 1)
+            } else if name === "setHorizontal" { fig.orientation = args[0] ? "horizontal" : "vertical" } else if name === "setVertical" { fig.orientation = args[0] ? "vertical" : "horizontal" } else if name === "setOrientation" { fig.orientation = String(args[0] || "auto") } else if name === "setStatGuides" {
                 fig.showStatMin = !!args[0]; fig.showStatMax = !!args[1]
                 fig.showStatMean = !!args[2]; fig.showStatMedian = !!args[3]
-            } else if name === "addStatSummary" { fig.showStatMin = true; fig.showStatMax = true; fig.showStatMean = true } else if name === "setStatBand" { fig.showStatBand = !!args[0] } else if name === "setTrendline" { fig.showTrendline = !!args[0] } else if name === "addReferenceLine" { fig.refLines.push({ y: Number(args[0] || 0), label: String(args[1] || ""), color: typeof args[2] === "string" ? args[2] : "" }) } else if name === "addLine" && Array.isArray(args[1]) && Array.isArray(args[2]) {
+            } else if name === "addStatSummary" { fig.showStatMin = true; fig.showStatMax = true; fig.showStatMean = true } else if name === "setStatBand" { fig.showStatBand = !!args[0] } else if name === "setTrendline" { fig.showTrendline = !!args[0] } else if name === "setConfidenceBand" { if args[0] { fig.showTrendline = true } } else if name === "addReferenceLine" || name === "axhline" { fig.refLines.push({ vertical: false, y: Number(args[0] || 0), label: String(args[1] || ""), color: typeof args[2] === "string" ? args[2] : "" }) } else if name === "axvline" { fig.refLines.push({ vertical: true, x: Number(args[0] || 0), label: String(args[1] || ""), color: typeof args[2] === "string" ? args[2] : "" }) } else if name === "axvspan" { fig.spans.push({ vertical: true, a: Number(args[0] || 0), b: Number(args[1] || 0), label: String(args[2] || ""), color: typeof args[3] === "string" ? args[3] : "" }) } else if name === "axhspan" { fig.spans.push({ vertical: false, a: Number(args[0] || 0), b: Number(args[1] || 0), label: String(args[2] || ""), color: typeof args[3] === "string" ? args[3] : "" }) } else if name === "addAnnotation" { fig.annotations.push({ x: Number(args[0] || 0), y: Number(args[1] || 0), dx: 0, dy: -26, text: String(args[2] || ""), arrow: false }) } else if name === "addCallout" { fig.annotations.push({ x: Number(args[0] || 0), y: Number(args[1] || 0), dx: Number(args[2] || 36), dy: Number(args[3] || -26), text: String(args[4] || ""), arrow: true }) } else if name === "addLine" && Array.isArray(args[1]) && Array.isArray(args[2]) {
                 fig.series.push({ kind: "line", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
             } else if name === "addDashedLine" && Array.isArray(args[1]) && Array.isArray(args[2]) {
                 fig.series.push({ kind: "line", dashed: true, label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
@@ -992,6 +1243,49 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 fig.series.push({ kind: "line", useRightAxis: true, label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
             } else if name === "addArea" && Array.isArray(args[1]) && Array.isArray(args[2]) {
                 fig.series.push({ kind: "area", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
+            } else if name === "addFillBetween" && Array.isArray(args[1]) && Array.isArray(args[2]) && Array.isArray(args[3]) {
+                fig.series.push({ kind: "fill_between", label: String(args[0] || ""), xs: args[1].map(Number), extraA: args[2].map(Number), ys: args[3].map(Number), color: nextColor(args[4]) })
+            } else if name === "addErrorBar" && Array.isArray(args[1]) && Array.isArray(args[2]) && Array.isArray(args[3]) {
+                const errs = args[3].map(Number)
+                fig.series.push({ kind: "errorbar", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), extraA: errs, extraB: errs, color: nextColor(args[4]) })
+            } else if name === "addAsymErrorBar" && Array.isArray(args[1]) && Array.isArray(args[2]) && Array.isArray(args[3]) && Array.isArray(args[4]) {
+                fig.series.push({ kind: "errorbar", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), extraA: args[3].map(Number), extraB: args[4].map(Number), color: nextColor(args[5]) })
+            } else if name === "addHistogram" && Array.isArray(args[1]) {
+                const raw = args[1].map(Number).filter((x) => Number.isFinite(x))
+                const bins = Math.max(2, Number(args[2] || 8))
+                const loH = Math.min(...raw); const hiH = Math.max(...raw)
+                const step = Math.max(1e-6, (hiH - loH) / bins)
+                const counts = new Array(bins).fill(0)
+                const centers = []
+                for (let bi = 0; bi < bins; bi = bi + 1) { centers.push(loH + (bi + 0.5) * step) }
+                for (let ri = 0; ri < raw.length; ri = ri + 1) {
+                    const b = Math.min(bins - 1, Math.max(0, Math.floor((raw[ri] - loH) / step)))
+                    counts[b] = counts[b] + 1
+                }
+                const density = !!args[3]
+                const ysH = density ? counts.map((c) => c / (raw.length * step)) : counts
+                fig.series.push({ kind: "hist", label: String(args[0] || ""), xs: centers, ys: ysH, color: nextColor(args[4]) })
+            } else if name === "addKde" && Array.isArray(args[1]) {
+                const raw = args[1].map(Number).filter((x) => Number.isFinite(x))
+                const ptsN = Math.max(12, Math.min(80, Number(args[2] || 40)))
+                const stK = computeStats(raw)
+                const bw = Math.max(0.1, 1.06 * (stK.std || 1) * Math.pow(Math.max(1, raw.length), -0.2))
+                const loK = stK.min - bw; const hiK = stK.max + bw
+                const xsK = []; const ysK = []
+                for (let ki = 0; ki < ptsN; ki = ki + 1) {
+                    const x = loK + (hiK - loK) * (ki / (ptsN - 1))
+                    let d = 0
+                    for (let ri = 0; ri < raw.length; ri = ri + 1) {
+                        const u = (x - raw[ri]) / bw
+                        d = d + Math.exp(-0.5 * u * u) / Math.sqrt(2 * Math.PI)
+                    }
+                    xsK.push(x); ysK.push(d / (Math.max(1, raw.length) * bw))
+                }
+                fig.series.push({ kind: "line", label: String(args[0] || "KDE"), xs: xsK, ys: ysK, color: nextColor(args[3]) })
+            } else if name === "addHeatmap" && Array.isArray(args[0]) && Array.isArray(args[1]) && Array.isArray(args[2]) {
+                fig.series.push({ kind: "heatmap", label: "Heatmap", rowLabels: args[0].map(String), categories: args[1].map(String), ys: args[2].map(Number) })
+            } else if name === "addWaterfall" && Array.isArray(args[0]) && Array.isArray(args[1]) {
+                fig.series.push({ kind: "waterfall", label: "Waterfall", categories: args[0].map(String), ys: args[1].map(Number) })
             } else if name === "addScatter" && Array.isArray(args[1]) && Array.isArray(args[2]) {
                 fig.series.push({ kind: "scatter", label: String(args[0] || ""), xs: args[1].map(Number), ys: args[2].map(Number), color: nextColor(args[3]) })
             } else if name === "addBubble" && Array.isArray(args[1]) && Array.isArray(args[2]) {
@@ -1056,12 +1350,21 @@ export func runUpPlotCode(code, fallbackThemeName) {
 
         const saveSvgM = clean.match(/saveSvg\s*\(\s*"([^"]+)"/)
         const saveEmbedM = clean.match(/saveEmbed\s*\(\s*"([^"]+)"/)
+        const saveHtmlM = clean.match(/saveHtml\s*\(\s*"([^"]+)"/)
         const savePngM = clean.match(/savePng\s*\(\s*"([^"]+)"/)
+        const savePngDpiM = clean.match(/savePngDpi\s*\(\s*"([^"]+)"\s*,[^,]+,\s*(\d+)/)
+        const savePdfM = clean.match(/savePdf\s*\(\s*"([^"]+)"/)
         const hasShow = /show\s*\(/.test(clean)
 
         if saveSvgM { logs.push(`[saveSvg] rendered ${saveSvgM[1]} (${fig.width}x${fig.height}, ${svgKb} KB)`) }
-        if saveEmbedM { logs.push(`[saveEmbed] wrote interactive widget ${saveEmbedM[1]} (zoom/pan + tooltips)`) }
-        if savePngM { logs.push(`[savePng] rasterized ${savePngM[1]} (${fig.width}x${fig.height} RGBA)`) }
+        if saveEmbedM { logs.push(`[saveEmbed] wrote interactive widget ${saveEmbedM[1]} (zoom/pan + crosshair + CSV)`) }
+        if saveHtmlM { logs.push(`[saveHtml] wrote standalone interactive HTML ${saveHtmlM[1]}`) }
+        if savePngM { logs.push(`[savePng] rasterized ${savePngM[1]} (${fig.width}x${fig.height} lossless PNG)`) }
+        if savePngDpiM {
+            const sc = Number(savePngDpiM[2] || 2)
+            logs.push(`[savePngDpi] rasterized ${savePngDpiM[1]} (@${sc}x ${fig.width * sc}x${fig.height * sc} high-DPI PNG)`)
+        }
+        if savePdfM { logs.push(`[savePdf] emitted Vector PDF 1.4 ${savePdfM[1]} (${fig.width}x${fig.height} pt)`) }
         if hasShow { logs.push(`UPNOTE_MIME:application/vnd.up.plot+json {"interactive":true,"series":${fig.series.length},"bytes":${svg.length}}`) }
         if st.count > 0 {
             logs.push(`[stats] n=${st.count}  min=${fmtTick(st.min)}  mean=${fmtTick(st.mean)}  median=${fmtTick(st.median)}  max=${fmtTick(st.max)}  std=${fmtTick(st.std)}`)

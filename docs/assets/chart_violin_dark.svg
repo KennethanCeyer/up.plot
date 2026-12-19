@@ -1,41 +1,56 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Frame Time Distribution by Engine">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Frame Time Distribution by Engine</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Mirrored kernel-density violins with IQR bar and median dot</text>
-<rect class="up-plot-area" data-ml="68.0" data-mt="78.0" data-pw="720.0" data-ph="326.0" x="68.0" y="78.0" width="720.0" height="326.0" rx="10" fill="#0e0f12" />
-<line x1="64.0" y1="404.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="408.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="68.0" y1="295.3" x2="788.0" y2="295.3" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="295.3" x2="68.0" y2="295.3" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="299.3" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">5</text>
-<line x1="68.0" y1="186.7" x2="788.0" y2="186.7" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="186.7" x2="68.0" y2="186.7" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="190.7" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
-<line x1="64.0" y1="78.0" x2="68.0" y2="78.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="82.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">15</text>
-<line x1="68.0" y1="78.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<line x1="68.0" y1="404.0" x2="788.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<text x="188.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">up</text>
-<text x="428.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">WASM</text>
-<text x="668.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Interpreted</text>
-<g data-series-group="0">
-<polygon class="up-mark up-violin-body" data-series="Violin" data-cx="188.0" data-label="up native" data-value="med=1.95" points="189.3,385.4 190.3,384.0 191.6,382.5 193.5,381.0 196.0,379.5 199.1,378.0 202.8,376.5 207.0,375.0 211.4,373.6 216.0,372.1 220.4,370.6 224.4,369.1 227.7,367.6 230.2,366.1 231.6,364.6 232.0,363.2 231.4,361.7 230.0,360.2 228.0,358.7 225.6,357.2 223.0,355.7 220.5,354.2 218.1,352.8 215.7,351.3 213.4,349.8 211.0,348.3 208.5,346.8 205.8,345.3 202.9,343.8 200.1,342.4 197.4,340.9 195.0,339.4 192.9,337.9 191.3,336.4 190.1,334.9 189.3,333.5 186.7,333.5 185.9,334.9 184.7,336.4 183.1,337.9 181.0,339.4 178.6,340.9 175.9,342.4 173.1,343.8 170.2,345.3 167.5,346.8 165.0,348.3 162.6,349.8 160.3,351.3 157.9,352.8 155.5,354.2 153.0,355.7 150.4,357.2 148.0,358.7 146.0,360.2 144.6,361.7 144.0,363.2 144.4,364.6 145.8,366.1 148.3,367.6 151.6,369.1 155.6,370.6 160.0,372.1 164.6,373.6 169.0,375.0 173.2,376.5 176.9,378.0 180.0,379.5 182.5,381.0 184.4,382.5 185.7,384.0 186.7,385.4" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"><title>up native med=1.95</title></polygon>
-<line class="up-violin-iqr" x1="188.0" y1="355.1" x2="188.0" y2="366.5" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
-<circle class="up-violin-med" cx="188.0" cy="361.6" r="3.2" fill="#0e0f12" />
-<text class="up-focal-lbl" x="218.5" y="365.1" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">1.95</text>
-</g>
-<g data-series-group="1">
-<polygon class="up-mark up-violin-body" data-series="Violin" data-cx="428.0" data-label="WASM" data-value="med=3.8" points="429.5,371.5 430.5,368.5 432.0,365.5 434.0,362.5 436.7,359.5 439.9,356.5 443.5,353.6 447.5,350.6 451.6,347.6 455.6,344.6 459.4,341.6 462.8,338.6 465.8,335.7 468.2,332.7 470.2,329.7 471.4,326.7 472.0,323.7 471.8,320.7 470.9,317.7 469.4,314.8 467.3,311.8 464.9,308.8 462.2,305.8 459.3,302.8 456.4,299.8 453.4,296.9 450.3,293.9 447.1,290.9 443.9,287.9 440.7,284.9 437.8,281.9 435.3,278.9 433.1,276.0 431.4,273.0 430.2,270.0 429.3,267.0 426.7,267.0 425.8,270.0 424.6,273.0 422.9,276.0 420.7,278.9 418.2,281.9 415.3,284.9 412.1,287.9 408.9,290.9 405.7,293.9 402.6,296.9 399.6,299.8 396.7,302.8 393.8,305.8 391.1,308.8 388.7,311.8 386.6,314.8 385.1,317.7 384.2,320.7 384.0,323.7 384.6,326.7 385.8,329.7 387.8,332.7 390.2,335.7 393.2,338.6 396.6,341.6 400.4,344.6 404.4,347.6 408.5,350.6 412.5,353.6 416.1,356.5 419.3,359.5 422.0,362.5 424.0,365.5 425.5,368.5 426.5,371.5" fill="#8590a2" fill-opacity="0.14" stroke="#8590a2" stroke-width="1.8"><title>WASM med=3.8</title></polygon>
-<line class="up-violin-iqr" x1="428.0" y1="310.0" x2="428.0" y2="332.8" stroke="#8590a2" stroke-width="4.5" stroke-linecap="round" />
-<circle class="up-violin-med" cx="428.0" cy="321.4" r="3.2" fill="#0e0f12" />
-<text class="up-focal-lbl" x="458.5" y="324.9" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">3.8</text>
-</g>
-<g data-series-group="2">
-<polygon class="up-mark up-violin-body" data-series="Violin" data-cx="668.0" data-label="Interpreted" data-value="med=7.05" points="669.4,343.6 670.4,338.1 671.8,332.6 673.8,327.1 676.2,321.6 679.3,316.1 682.7,310.7 686.5,305.2 690.5,299.7 694.4,294.2 698.1,288.7 701.6,283.2 704.8,277.7 707.5,272.2 709.7,266.7 711.2,261.2 712.0,255.8 712.0,250.3 711.2,244.8 709.6,239.3 707.5,233.8 704.9,228.3 702.2,222.8 699.3,217.3 696.3,211.8 693.3,206.3 690.2,200.9 687.1,195.4 683.9,189.9 680.8,184.4 677.9,178.9 675.3,173.4 673.2,167.9 671.5,162.4 670.2,156.9 669.3,151.4 666.7,151.4 665.8,156.9 664.5,162.4 662.8,167.9 660.7,173.4 658.1,178.9 655.2,184.4 652.1,189.9 648.9,195.4 645.8,200.9 642.7,206.3 639.7,211.8 636.7,217.3 633.8,222.8 631.1,228.3 628.5,233.8 626.4,239.3 624.8,244.8 624.0,250.3 624.0,255.8 624.8,261.2 626.3,266.7 628.5,272.2 631.2,277.7 634.4,283.2 637.9,288.7 641.6,294.2 645.5,299.7 649.5,305.2 653.3,310.7 656.7,316.1 659.8,321.6 662.2,327.1 664.2,332.6 665.6,338.1 666.6,343.6" fill="#7593b5" fill-opacity="0.14" stroke="#7593b5" stroke-width="1.8"><title>Interpreted med=7.05</title></polygon>
-<line class="up-violin-iqr" x1="668.0" y1="230.7" x2="668.0" y2="270.9" stroke="#7593b5" stroke-width="4.5" stroke-linecap="round" />
-<circle class="up-violin-med" cx="668.0" cy="250.8" r="3.2" fill="#0e0f12" />
-<text class="up-focal-lbl" x="698.5" y="254.3" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">7.05</text>
-</g>
-<text x="18" y="241.0" text-anchor="middle" transform="rotate(-90 18 241.0)" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Frame Time (ms)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Frame Time Distribution by Engine">
+  <title>Frame Time Distribution by Engine</title>
+  <desc>Mirrored kernel-density violins with IQR bar and median dot. Vector chart with 3 series: up native, WASM, Interpreted.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Frame Time Distribution by Engine</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Mirrored kernel-density violins with IQR bar and median dot</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="76.0" data-pw="728.2" data-ph="336.0" x="65.8" y="76.0" width="728.2" height="336.0" fill="#0e0f12"/>
+  <line x1="61.8" y1="412.0" x2="65.8" y2="412.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="415.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0</text>
+  <line x1="65.8" y1="300.0" x2="794.0" y2="300.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="300.0" x2="65.8" y2="300.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="303.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">5</text>
+  <line x1="65.8" y1="188.0" x2="794.0" y2="188.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="188.0" x2="65.8" y2="188.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="191.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">10</text>
+  <line x1="61.8" y1="76.0" x2="65.8" y2="76.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="79.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">15</text>
+  <line x1="65.8" y1="76.0" x2="65.8" y2="412.0" stroke="#3f434e" stroke-width="1"/>
+  <line x1="65.8" y1="412.0" x2="794.0" y2="412.0" stroke="#3f434e" stroke-width="1.2"/>
+  <line x1="187.2" y1="412.0" x2="187.2" y2="416.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="187.2" y="430.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">up native</text>
+  <line x1="429.9" y1="412.0" x2="429.9" y2="416.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="429.9" y="430.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">WASM</text>
+  <line x1="672.6" y1="412.0" x2="672.6" y2="416.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="672.6" y="430.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">Interpreted</text>
+  <text x="16" y="244.0" text-anchor="middle" transform="rotate(-90 16 244.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Frame Time (ms)</text>
+  <polygon class="up-mark up-violin-body" data-series="Violin" data-label="up native" data-value="density" points="187.2,402.0 187.2,400.0 187.3,397.9 187.5,395.9 188.0,393.8 188.9,391.8 190.4,389.7 192.8,387.7 196.1,385.6 200.3,383.5 205.3,381.5 210.6,379.4 215.7,377.4 220.1,375.3 223.4,373.3 225.1,371.2 225.2,369.2 223.8,367.1 221.5,365.1 218.6,363.0 215.7,360.9 212.8,358.9 210.1,356.8 207.4,354.8 204.4,352.7 201.2,350.7 197.9,348.6 194.8,346.6 192.1,344.5 190.1,342.4 188.8,340.4 188.0,338.3 187.5,336.3 187.3,334.2 187.2,332.2 187.2,330.1 187.2,330.1 187.1,332.2 187.0,334.2 186.8,336.3 186.4,338.3 185.6,340.4 184.2,342.4 182.2,344.5 179.6,346.6 176.5,348.6 173.1,350.7 169.9,352.7 167.0,354.8 164.2,356.8 161.5,358.9 158.7,360.9 155.7,363.0 152.9,365.1 150.5,367.1 149.2,369.2 149.3,371.2 151.0,373.3 154.2,375.3 158.6,377.4 163.8,379.4 169.1,381.5 174.0,383.5 178.3,385.6 181.6,387.7 183.9,389.7 185.5,391.8 186.3,393.8 186.8,395.9 187.0,397.9 187.1,400.0 187.2,402.0" fill="#ffffff" fill-opacity="0.18" stroke="#ffffff" stroke-width="1.5"/>
+  <line class="up-violin-iqr" x1="187.2" y1="373.4" x2="187.2" y2="361.6" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle class="up-violin-med" cx="187.2" cy="368.3" r="3" fill="#000000" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="229.2" y="371.8" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">1.95</text>
+  <polygon class="up-mark up-violin-body" data-series="Violin" data-label="WASM" data-value="density" points="429.9,397.0 430.0,392.9 430.1,388.7 430.3,384.6 430.8,380.5 431.8,376.3 433.4,372.2 436.0,368.1 439.4,363.9 443.6,359.8 448.2,355.7 453.0,351.5 457.4,347.4 461.2,343.2 464.3,339.1 466.6,335.0 467.8,330.8 467.9,326.7 466.9,322.6 464.8,318.4 462.1,314.3 459.0,310.2 455.6,306.0 452.1,301.9 448.5,297.8 444.8,293.6 441.1,289.5 437.8,285.4 435.0,281.2 432.9,277.1 431.5,273.0 430.7,268.8 430.3,264.7 430.0,260.5 430.0,256.4 429.9,252.3 429.9,252.3 429.8,256.4 429.8,260.5 429.5,264.7 429.1,268.8 428.3,273.0 426.9,277.1 424.8,281.2 422.0,285.4 418.7,289.5 415.0,293.6 411.3,297.8 407.7,301.9 404.2,306.0 400.8,310.2 397.7,314.3 395.0,318.4 392.9,322.6 391.9,326.7 392.0,330.8 393.2,335.0 395.5,339.1 398.6,343.2 402.4,347.4 406.8,351.5 411.6,355.7 416.2,359.8 420.4,363.9 423.8,368.1 426.4,372.2 428.0,376.3 429.0,380.5 429.5,384.6 429.7,388.7 429.8,392.9 429.9,397.0" fill="#8590a2" fill-opacity="0.18" stroke="#8590a2" stroke-width="1.5"/>
+  <line class="up-violin-iqr" x1="429.9" y1="338.6" x2="429.9" y2="315.1" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle class="up-violin-med" cx="429.9" cy="326.9" r="3" fill="#000000" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="471.9" y="330.4" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">3.8</text>
+  <polygon class="up-mark up-violin-body" data-series="Violin" data-label="Interpreted" data-value="density" points="672.7,383.7 672.7,376.1 672.8,368.5 673.0,360.9 673.5,353.3 674.4,345.7 676.0,338.1 678.4,330.5 681.6,322.9 685.6,315.3 690.1,307.7 694.6,300.1 699.0,292.5 702.9,284.9 706.2,277.3 708.8,269.7 710.3,262.1 710.6,254.5 709.7,246.9 707.6,239.3 704.8,231.7 701.6,224.1 698.2,216.5 694.8,208.9 691.2,201.3 687.5,193.7 683.9,186.1 680.6,178.5 677.8,170.9 675.7,163.3 674.3,155.7 673.4,148.1 673.0,140.5 672.8,132.9 672.7,125.3 672.6,117.7 672.6,117.7 672.6,125.3 672.5,132.9 672.3,140.5 671.8,148.1 671.0,155.7 669.6,163.3 667.5,170.9 664.7,178.5 661.4,186.1 657.7,193.7 654.1,201.3 650.5,208.9 647.0,216.5 643.6,224.1 640.4,231.7 637.6,239.3 635.6,246.9 634.6,254.5 634.9,262.1 636.5,269.7 639.0,277.3 642.4,284.9 646.3,292.5 650.7,300.1 655.2,307.7 659.6,315.3 663.6,322.9 666.9,330.5 669.3,338.1 670.8,345.7 671.8,353.3 672.3,360.9 672.5,368.5 672.6,376.1 672.6,383.7" fill="#7593b5" fill-opacity="0.18" stroke="#7593b5" stroke-width="1.5"/>
+  <line class="up-violin-iqr" x1="672.6" y1="274.8" x2="672.6" y2="233.4" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle class="up-violin-med" cx="672.6" cy="254.1" r="3" fill="#000000" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="714.6" y="257.6" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">7.05</text>
+  <g class="up-legend-item" data-series-idx="2">
+    <rect x="698.5" y="22.0" width="9" height="9" rx="2" fill="#7593b5"/>
+    <text x="711.5" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">Interpreted</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="1">
+    <rect x="646.5" y="22.0" width="9" height="9" rx="2" fill="#8590a2"/>
+    <text x="659.5" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">WASM</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="0">
+    <rect x="562.0" y="22.0" width="9" height="9" rx="2" fill="#ffffff"/>
+    <text x="575.0" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">up native</text>
+  </g>
 </svg>

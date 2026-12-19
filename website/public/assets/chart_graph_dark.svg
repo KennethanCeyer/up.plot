@@ -1,44 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Reactive Notebook Execution DAG">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Reactive Notebook Execution DAG</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Directed node-link graph with curved Bezier edges</text>
-<defs><marker id="upArrow" viewBox="0 0 10 10" refX="21" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#ffffff" /></marker></defs>
-<rect x="28" y="72" width="764.0" height="364.0" rx="10" fill="#0e0f12" />
-<path class="up-graph-edge" data-step="0" d="M 124.4 247.0 Q 199.2 233.0 274.0 247.0" fill="none" stroke="#3f434e" stroke-width="1.6" marker-end="url(#upArrow)" />
-<path class="up-graph-edge" data-step="1" d="M 274.0 247.0 Q 355.6 191.1 437.2 163.3" fill="none" stroke="#3f434e" stroke-width="1.6" marker-end="url(#upArrow)" />
-<path class="up-graph-edge" data-step="2" d="M 274.0 247.0 Q 355.6 274.9 437.2 330.7" fill="none" stroke="#3f434e" stroke-width="1.6" marker-end="url(#upArrow)" />
-<path class="up-graph-edge" data-step="3" d="M 437.2 163.3 Q 518.8 191.1 600.4 247.0" fill="none" stroke="#3f434e" stroke-width="1.6" marker-end="url(#upArrow)" />
-<path class="up-graph-edge" data-step="4" d="M 437.2 330.7 Q 518.8 274.9 600.4 247.0" fill="none" stroke="#3f434e" stroke-width="1.6" marker-end="url(#upArrow)" />
-<path class="up-graph-edge" data-step="5" d="M 600.4 247.0 Q 654.8 233.0 709.2 247.0" fill="none" stroke="#3f434e" stroke-width="1.6" marker-end="url(#upArrow)" />
-<g class="up-graph-node" data-step="0">
-<circle class="up-mark" data-series="Graph" data-label="Ingest" data-value="node #0" cx="124.4" cy="247.0" r="16" fill="#000000" stroke="#ffffff" stroke-width="1.8"><title>Ingest</title></circle>
-<circle cx="124.4" cy="247.0" r="3.8" fill="#ffffff" />
-<text x="124.4" y="278.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">Ingest</text>
-</g>
-<g class="up-graph-node" data-step="1">
-<circle class="up-mark" data-series="Graph" data-label="Clean" data-value="node #1" cx="274.0" cy="247.0" r="16" fill="#000000" stroke="#3f434e" stroke-width="1.8"><title>Clean</title></circle>
-<circle cx="274.0" cy="247.0" r="3.8" fill="#8590a2" />
-<text x="274.0" y="278.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">Clean</text>
-</g>
-<g class="up-graph-node" data-step="2">
-<circle class="up-mark" data-series="Graph" data-label="Features" data-value="node #2" cx="437.2" cy="163.3" r="16" fill="#000000" stroke="#3f434e" stroke-width="1.8"><title>Features</title></circle>
-<circle cx="437.2" cy="163.3" r="3.8" fill="#8590a2" />
-<text x="437.2" y="194.3" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">Features</text>
-</g>
-<g class="up-graph-node" data-step="3">
-<circle class="up-mark" data-series="Graph" data-label="Train" data-value="node #3" cx="437.2" cy="330.7" r="16" fill="#000000" stroke="#3f434e" stroke-width="1.8"><title>Train</title></circle>
-<circle cx="437.2" cy="330.7" r="3.8" fill="#8590a2" />
-<text x="437.2" y="361.7" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">Train</text>
-</g>
-<g class="up-graph-node" data-step="4">
-<circle class="up-mark" data-series="Graph" data-label="Evaluate" data-value="node #4" cx="600.4" cy="247.0" r="16" fill="#000000" stroke="#3f434e" stroke-width="1.8"><title>Evaluate</title></circle>
-<circle cx="600.4" cy="247.0" r="3.8" fill="#8590a2" />
-<text x="600.4" y="278.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">Evaluate</text>
-</g>
-<g class="up-graph-node" data-step="5">
-<circle class="up-mark" data-series="Graph" data-label="Export" data-value="node #5" cx="709.2" cy="247.0" r="16" fill="#ffffff"><title>Export</title></circle>
-<circle cx="709.2" cy="247.0" r="4" fill="#000000" />
-<text x="709.2" y="278.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">Export</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Reactive Notebook Execution DAG">
+  <title>Reactive Notebook Execution DAG</title>
+  <desc>Directed node-link graph with curved Bezier edges. Vector chart with 1 series: Graph.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Reactive Notebook Execution DAG</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Directed node-link graph with curved Bezier edges</text>
+  <defs><marker id="upArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0,1 L 7,4 L 0,7 Z" fill="#8b92a1"/></marker></defs>
+  <path d="M 111.0,256.0 Q 189.3,240.0 267.6,256.0" fill="none" stroke="#8b92a1" stroke-width="1.4" opacity="0.65" marker-end="url(#upArrow)"/>
+  <path d="M 267.6,256.0 Q 353.0,195.8 438.5,167.6" fill="none" stroke="#8b92a1" stroke-width="1.4" opacity="0.65" marker-end="url(#upArrow)"/>
+  <path d="M 267.6,256.0 Q 353.0,284.2 438.5,344.4" fill="none" stroke="#8b92a1" stroke-width="1.4" opacity="0.65" marker-end="url(#upArrow)"/>
+  <path d="M 438.5,167.6 Q 523.9,195.8 609.4,256.0" fill="none" stroke="#8b92a1" stroke-width="1.4" opacity="0.65" marker-end="url(#upArrow)"/>
+  <path d="M 438.5,344.4 Q 523.9,284.2 609.4,256.0" fill="none" stroke="#8b92a1" stroke-width="1.4" opacity="0.65" marker-end="url(#upArrow)"/>
+  <path d="M 609.4,256.0 Q 666.3,240.0 723.3,256.0" fill="none" stroke="#8b92a1" stroke-width="1.4" opacity="0.65" marker-end="url(#upArrow)"/>
+  <rect class="up-mark" data-series="Graph" data-label="Ingest" data-value="node 0" x="82.2" y="244.0" width="57.6" height="24" rx="12" fill="#ffffff" stroke="#3f434e" stroke-width="1.2"/>
+  <text x="111.0" y="259.5" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#000000">Ingest</text>
+  <rect class="up-mark" data-series="Graph" data-label="Clean" data-value="node 1" x="239.6" y="244.0" width="56.0" height="24" rx="12" fill="#0e0f12" stroke="#3f434e" stroke-width="1.2"/>
+  <text x="267.6" y="259.5" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">Clean</text>
+  <rect class="up-mark" data-series="Graph" data-label="Features" data-value="node 2" x="403.1" y="155.6" width="70.8" height="24" rx="12" fill="#0e0f12" stroke="#3f434e" stroke-width="1.2"/>
+  <text x="438.5" y="171.1" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">Features</text>
+  <rect class="up-mark" data-series="Graph" data-label="Train" data-value="node 3" x="410.5" y="332.4" width="56.0" height="24" rx="12" fill="#0e0f12" stroke="#3f434e" stroke-width="1.2"/>
+  <text x="438.5" y="347.9" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">Train</text>
+  <rect class="up-mark" data-series="Graph" data-label="Evaluate" data-value="node 4" x="574.0" y="244.0" width="70.8" height="24" rx="12" fill="#0e0f12" stroke="#3f434e" stroke-width="1.2"/>
+  <text x="609.4" y="259.5" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#ffffff">Evaluate</text>
+  <rect class="up-mark" data-series="Graph" data-label="Export" data-value="node 5" x="694.5" y="244.0" width="57.6" height="24" rx="12" fill="#ffffff" stroke="#3f434e" stroke-width="1.2"/>
+  <text x="723.3" y="259.5" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#000000">Export</text>
 </svg>

@@ -1,82 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Service Tail Latency Spread (p10 to p99)">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Service Tail Latency Spread (p10 to p99)</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Horizontal dumbbell range intervals with mean &amp; +/-1 sigma guides</text>
-<circle cx="632.0" cy="28.0" r="4.2" fill="#000000" stroke="#ffffff" stroke-width="2" />
-<text x="642.0" y="32.0" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Low</text>
-<circle cx="686.0" cy="28.0" r="4.4" fill="#ffffff" />
-<text x="696.0" y="32.0" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">High</text>
-<text x="792.0" y="74.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" letter-spacing="0.06em">SPREAD</text>
-<rect x="148.0" y="82.0" width="568.0" height="324.0" rx="10" fill="#0e0f12" />
-<line x1="148.0" y1="406.0" x2="148.0" y2="410.0" stroke="#3f434e" stroke-width="1" />
-<text x="148.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="290.0" y1="82.0" x2="290.0" y2="406.0" stroke="#1c1e24" stroke-width="1" />
-<line x1="290.0" y1="406.0" x2="290.0" y2="410.0" stroke="#3f434e" stroke-width="1" />
-<text x="290.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
-<line x1="432.0" y1="82.0" x2="432.0" y2="406.0" stroke="#1c1e24" stroke-width="1" />
-<line x1="432.0" y1="406.0" x2="432.0" y2="410.0" stroke="#3f434e" stroke-width="1" />
-<text x="432.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">20</text>
-<line x1="574.0" y1="82.0" x2="574.0" y2="406.0" stroke="#1c1e24" stroke-width="1" />
-<line x1="574.0" y1="406.0" x2="574.0" y2="410.0" stroke="#3f434e" stroke-width="1" />
-<text x="574.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">30</text>
-<line x1="716.0" y1="406.0" x2="716.0" y2="410.0" stroke="#3f434e" stroke-width="1" />
-<text x="716.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">40</text>
-<line x1="148.0" y1="406.0" x2="716.0" y2="406.0" stroke="#3f434e" stroke-width="1.2" />
-<rect class="up-stat-band" x="168.0" y="82.0" width="300.6" height="324.0" fill="#ffffff" fill-opacity="0.055" />
-<g class="up-stat-guide">
-<line x1="318.3" y1="82.0" x2="318.3" y2="406.0" stroke="#ffffff" stroke-width="1.25" stroke-dasharray="5 4" opacity="0.82" />
-<rect x="281.8" y="86.0" width="73.0" height="18" rx="4" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="318.3" y="98.2" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">mean 11.99</text>
-</g>
-<line x1="148.0" y1="114.4" x2="716.0" y2="114.4" stroke="#1c1e24" stroke-width="1" opacity="0.7" />
-<text x="134.0" y="118.4" text-anchor="end" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">API Gateway</text>
-<g class="up-range-row" data-row="0">
-<line class="up-mark up-range-bar" data-series="p10-p99" data-label="API Gateway" data-value="4.2 .. 18.6" x1="207.6" y1="114.4" x2="412.1" y2="114.4" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"><title>API Gateway: 4.2 .. 18.6</title></line>
-<circle class="up-mark up-range-lo" data-series="p10-p99" data-label="API Gateway low" data-value="4.2" cx="207.6" cy="114.4" r="4.6" fill="#0e0f12" stroke="#8590a2" stroke-width="2.2"><title>4.2</title></circle>
-<circle class="up-mark up-range-hi" data-series="p10-p99" data-label="API Gateway high" data-value="18.6" cx="412.1" cy="114.4" r="5.0" fill="#8590a2" stroke="#0e0f12" stroke-width="1.4"><title>18.6</title></circle>
-<text class="up-range-lbl" x="207.6" y="103.4" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">4.2</text>
-<text class="up-range-lbl" x="412.1" y="103.4" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">18.6</text>
-<text class="up-range-lbl" x="792.0" y="118.4" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">+14.4</text>
-</g>
-<line x1="148.0" y1="179.2" x2="716.0" y2="179.2" stroke="#1c1e24" stroke-width="1" opacity="0.7" />
-<text x="134.0" y="183.2" text-anchor="end" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Auth Verify</text>
-<g class="up-range-row" data-row="1">
-<line class="up-mark up-range-bar" data-series="p10-p99" data-label="Auth Verify" data-value="2.8 .. 11.2" x1="187.8" y1="179.2" x2="307.0" y2="179.2" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"><title>Auth Verify: 2.8 .. 11.2</title></line>
-<circle class="up-mark up-range-lo" data-series="p10-p99" data-label="Auth Verify low" data-value="2.8" cx="187.8" cy="179.2" r="4.6" fill="#0e0f12" stroke="#8590a2" stroke-width="2.2"><title>2.8</title></circle>
-<circle class="up-mark up-range-hi" data-series="p10-p99" data-label="Auth Verify high" data-value="11.2" cx="307.0" cy="179.2" r="5.0" fill="#8590a2" stroke="#0e0f12" stroke-width="1.4"><title>11.2</title></circle>
-<text class="up-range-lbl" x="187.8" y="168.2" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">2.8</text>
-<text class="up-range-lbl" x="307.0" y="168.2" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">11.2</text>
-<text class="up-range-lbl" x="792.0" y="183.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">+8.4</text>
-</g>
-<line x1="148.0" y1="244.0" x2="716.0" y2="244.0" stroke="#1c1e24" stroke-width="1" opacity="0.7" />
-<text x="134.0" y="248.0" text-anchor="end" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="600">Vector Search</text>
-<g class="up-range-row" data-row="2">
-<line class="up-mark up-range-bar" data-series="p10-p99" data-label="Vector Search" data-value="11.5 .. 34" x1="311.3" y1="244.0" x2="630.8" y2="244.0" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"><title>Vector Search: 11.5 .. 34</title></line>
-<circle class="up-mark up-range-lo" data-series="p10-p99" data-label="Vector Search low" data-value="11.5" cx="311.3" cy="244.0" r="4.6" fill="#0e0f12" stroke="#ffffff" stroke-width="2.2"><title>11.5</title></circle>
-<circle class="up-mark up-range-hi" data-series="p10-p99" data-label="Vector Search high" data-value="34" cx="630.8" cy="244.0" r="5.0" fill="#ffffff" stroke="#0e0f12" stroke-width="1.4"><title>34</title></circle>
-<text class="up-range-lbl" x="311.3" y="233.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">11.5</text>
-<text class="up-range-lbl" x="630.8" y="233.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">34</text>
-<text class="up-range-lbl" x="792.0" y="248.0" text-anchor="end" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">+22.5</text>
-</g>
-<line x1="148.0" y1="308.8" x2="716.0" y2="308.8" stroke="#1c1e24" stroke-width="1" opacity="0.7" />
-<text x="134.0" y="312.8" text-anchor="end" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">SQL Read</text>
-<g class="up-range-row" data-row="3">
-<line class="up-mark up-range-bar" data-series="p10-p99" data-label="SQL Read" data-value="6.4 .. 26.8" x1="238.9" y1="308.8" x2="528.6" y2="308.8" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"><title>SQL Read: 6.4 .. 26.8</title></line>
-<circle class="up-mark up-range-lo" data-series="p10-p99" data-label="SQL Read low" data-value="6.4" cx="238.9" cy="308.8" r="4.6" fill="#0e0f12" stroke="#8590a2" stroke-width="2.2"><title>6.4</title></circle>
-<circle class="up-mark up-range-hi" data-series="p10-p99" data-label="SQL Read high" data-value="26.8" cx="528.6" cy="308.8" r="5.0" fill="#8590a2" stroke="#0e0f12" stroke-width="1.4"><title>26.8</title></circle>
-<text class="up-range-lbl" x="238.9" y="297.8" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">6.4</text>
-<text class="up-range-lbl" x="528.6" y="297.8" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">26.8</text>
-<text class="up-range-lbl" x="792.0" y="312.8" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">+20.4</text>
-</g>
-<line x1="148.0" y1="373.6" x2="716.0" y2="373.6" stroke="#1c1e24" stroke-width="1" opacity="0.7" />
-<text x="134.0" y="377.6" text-anchor="end" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" font-weight="500">Edge Cache</text>
-<g class="up-range-row" data-row="4">
-<line class="up-mark up-range-bar" data-series="p10-p99" data-label="Edge Cache" data-value="0.8 .. 3.6" x1="159.4" y1="373.6" x2="199.1" y2="373.6" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"><title>Edge Cache: 0.8 .. 3.6</title></line>
-<circle class="up-mark up-range-lo" data-series="p10-p99" data-label="Edge Cache low" data-value="0.8" cx="159.4" cy="373.6" r="4.6" fill="#0e0f12" stroke="#8590a2" stroke-width="2.2"><title>0.8</title></circle>
-<circle class="up-mark up-range-hi" data-series="p10-p99" data-label="Edge Cache high" data-value="3.6" cx="199.1" cy="373.6" r="5.0" fill="#8590a2" stroke="#0e0f12" stroke-width="1.4"><title>3.6</title></circle>
-<text class="up-range-lbl" x="179.2" y="362.6" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5">0.8–3.6</text>
-<text class="up-range-lbl" x="792.0" y="377.6" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="500">+2.8</text>
-</g>
-<text x="432.0" y="446.0" text-anchor="middle" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Latency (ms)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Service Tail Latency Spread (p10 to p99)">
+  <title>Service Tail Latency Spread (p10 to p99)</title>
+  <desc>Horizontal dumbbell range intervals with mean &amp; +/-1 sigma guides. Vector chart with 1 series: p10-p99.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Service Tail Latency Spread (p10 to p99)</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Horizontal dumbbell range intervals with mean &amp; +/-1 sigma guides</text>
+  <rect class="up-plot-area" data-ml="132.0" data-mt="84.0" data-pw="602.0" data-ph="332.0" x="132.0" y="84.0" width="602.0" height="332.0" fill="#0e0f12"/>
+  <text x="746.0" y="76.0" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#8b92a1">SPREAD</text>
+  <line x1="132.0" y1="84.0" x2="132.0" y2="416.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="132.0" y="434.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">0</text>
+  <line x1="282.5" y1="84.0" x2="282.5" y2="416.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="282.5" y="434.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">10</text>
+  <line x1="433.0" y1="84.0" x2="433.0" y2="416.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="433.0" y="434.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">20</text>
+  <line x1="583.5" y1="84.0" x2="583.5" y2="416.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="583.5" y="434.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">30</text>
+  <line x1="734.0" y1="84.0" x2="734.0" y2="416.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="734.0" y="434.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">40</text>
+  <rect class="up-stat-band" x="153.2" y="84.0" width="318.6" height="332.0" fill="#8b92a1" opacity="0.09"/>
+  <line class="up-stat-guide" x1="312.4" y1="84.0" x2="312.4" y2="416.0" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85"/>
+  <rect x="277.4" y="88.0" width="70.0" height="15.0" rx="3" fill="#000000" stroke="#ffffff" stroke-width="0.8" opacity="0.92"/>
+  <text x="312.4" y="99.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#ffffff">mean 11.99</text>
+  <text x="122.0" y="121.2" text-anchor="end" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500" fill="#8b92a1">API Gateway</text>
+  <line class="up-mark up-range-bar" data-series="p10-p99" data-label="API Gateway" data-value="4.2 - 18.6" x1="195.2" y1="117.2" x2="411.9" y2="117.2" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="195.2" cy="117.2" r="4" fill="#000000" stroke="#8590a2" stroke-width="1.8"/>
+  <circle cx="411.9" cy="117.2" r="4.5" fill="#8590a2"/>
+  <text x="195.2" y="108.2" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">4.2</text>
+  <text x="411.9" y="108.2" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#8590a2">18.6</text>
+  <text x="746.0" y="120.7" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500" fill="#8590a2">+14.4</text>
+  <text x="122.0" y="187.6" text-anchor="end" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500" fill="#8b92a1">Auth Verify</text>
+  <line class="up-mark up-range-bar" data-series="p10-p99" data-label="Auth Verify" data-value="2.8 - 11.2" x1="174.1" y1="183.6" x2="300.6" y2="183.6" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="174.1" cy="183.6" r="4" fill="#000000" stroke="#8590a2" stroke-width="1.8"/>
+  <circle cx="300.6" cy="183.6" r="4.5" fill="#8590a2"/>
+  <text x="174.1" y="174.6" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">2.8</text>
+  <text x="300.6" y="174.6" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#8590a2">11.2</text>
+  <text x="746.0" y="187.1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500" fill="#8590a2">+8.4</text>
+  <text x="122.0" y="254.0" text-anchor="end" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="700" fill="#ffffff">Vector Search</text>
+  <line class="up-mark up-range-bar" data-series="p10-p99" data-label="Vector Search" data-value="11.5 - 34" x1="305.1" y1="250.0" x2="643.7" y2="250.0" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="305.1" cy="250.0" r="4" fill="#000000" stroke="#ffffff" stroke-width="1.8"/>
+  <circle cx="643.7" cy="250.0" r="4.5" fill="#ffffff"/>
+  <text x="305.1" y="241.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">11.5</text>
+  <text x="643.7" y="241.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#ffffff">34</text>
+  <text x="746.0" y="253.5" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#ffffff">+22.5</text>
+  <text x="122.0" y="320.4" text-anchor="end" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500" fill="#8b92a1">SQL Read</text>
+  <line class="up-mark up-range-bar" data-series="p10-p99" data-label="SQL Read" data-value="6.4 - 26.8" x1="228.3" y1="316.4" x2="535.3" y2="316.4" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="228.3" cy="316.4" r="4" fill="#000000" stroke="#8590a2" stroke-width="1.8"/>
+  <circle cx="535.3" cy="316.4" r="4.5" fill="#8590a2"/>
+  <text x="228.3" y="307.4" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">6.4</text>
+  <text x="535.3" y="307.4" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#8590a2">26.8</text>
+  <text x="746.0" y="319.9" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500" fill="#8590a2">+20.4</text>
+  <text x="122.0" y="386.8" text-anchor="end" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" font-weight="500" fill="#8b92a1">Edge Cache</text>
+  <line class="up-mark up-range-bar" data-series="p10-p99" data-label="Edge Cache" data-value="0.8 - 3.6" x1="144.0" y1="382.8" x2="186.2" y2="382.8" stroke="#8590a2" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="144.0" cy="382.8" r="4" fill="#000000" stroke="#8590a2" stroke-width="1.8"/>
+  <circle cx="186.2" cy="382.8" r="4.5" fill="#8590a2"/>
+  <text x="144.0" y="373.8" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">0.8</text>
+  <text x="186.2" y="373.8" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#8590a2">3.6</text>
+  <text x="746.0" y="386.3" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="500" fill="#8590a2">+2.8</text>
 </svg>

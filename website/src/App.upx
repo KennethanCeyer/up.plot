@@ -16,9 +16,11 @@ import { DOC_CHAPTERS, DOC_GROUPS, findDocChapter } from './data/docs.upx'
 import { REFERENCE_ITEMS, REFERENCE_MODULES, REFERENCE_STATS } from './data/reference.upx'
 import { BrandMark } from './components/BrandMark.upx'
 import { CodeBlock } from './components/CodeBlock.upx'
+import { DocsChartFigure, DocsLivePlot, DocsRelatedGrid } from './components/DocsWidgets.upx'
 import { InteractiveWorkspace } from './components/InteractiveWorkspace.upx'
 import { ChartEditor } from './components/ChartEditor.upx'
 import { BenchmarksPage } from './pages/BenchmarksPage.upx'
+import { runUpPlotCode } from './lib/plotRunner.upx'
 
 const ECOSYSTEM = [
     { "label": "up", "href": "https://uplang.dev" },
@@ -271,6 +273,25 @@ export func App({ initialPath = "/" }) {
     const suffix = theme === "light" ? "light" : "dark"
     const isDocsRoute = route === "/docs" || route.startsWith("/docs/")
     const docSlug = route === "/docs" ? "quick-start" : (route.startsWith("/docs/") ? route.slice(6) : "quick-start")
+    const resolvedDocSlug = docSlug === "themes-exports" ? "themes-palettes" : docSlug
+
+    const renderDocsWidget = (widget) => {
+        if !widget { return null }
+        if widget.type === "chart-figure" {
+            return <DocsChartFigure widget={widget} theme={theme} onOpenEditor={openEditor} onOpenDemo={openDemo} />
+        }
+        if widget.type === "live-plot" {
+            return <DocsLivePlot widget={widget} theme={theme} onOpenCodeInEditor={openCodeInEditor} />
+        }
+        if widget.type === "related-docs" {
+            return <DocsRelatedGrid widget={widget} chapters={DOC_CHAPTERS} navigate={navigate} />
+        }
+        return null
+    }
+
+    const executeDocCode = (codeStr) => {
+        return runUpPlotCode(codeStr, theme)
+    }
 
     return (
         <div className="site-shell">
@@ -297,10 +318,16 @@ export func App({ initialPath = "/" }) {
                     <DocsLayout
                         chapters={DOC_CHAPTERS}
                         groups={DOC_GROUPS}
-                        activeSlug={docSlug}
+                        activeSlug={resolvedDocSlug}
                         navigate={navigate}
                         theme={theme}
-                        editUrl="https://github.com/KennethanCeyer/up.plot/edit/main/website/src/data/docs.upx"
+                        asMain={false}
+                        filterPlaceholder="Filter 19 guides..."
+                        onExecuteCode={executeDocCode}
+                        onOpenPlayground={(src) => openCodeInEditor(src)}
+                        renderWidget={renderDocsWidget}
+                        editUrl="https://github.com/KennethanCeyer/up.plot/tree/main/website/src/data/docs"
+                        issueUrl="https://github.com/KennethanCeyer/up.plot/issues/new"
                     />
                 ) : route === "/reference" ? (
                     <section className="sec" style={{ borderBottom: "none" }}>

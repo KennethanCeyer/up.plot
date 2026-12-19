@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Incident Response Timeline with Spans &amp; Callouts">
+  <title>Incident Response Timeline with Spans &amp; Callouts</title>
+  <desc>axhline, axvline, axvspan incident window, and collision-free arrowed callouts. Vector chart with 1 series: P99 Latency.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#ffffff"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#101216">Incident Response Timeline with Spans &amp; Callouts</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#6b7280">axhline, axvline, axvspan incident window, and collision-free arrowed callouts</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="76.0" data-pw="728.2" data-ph="324.0" x="65.8" y="76.0" width="728.2" height="324.0" fill="#f6f7f9"/>
+  <rect class="up-span" x="328.0" y="76.0" width="131.1" height="324.0" fill="#a8464c" opacity="0.12"/>
+  <text x="393.5" y="89.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#a8464c">Traffic Spike</text>
+  <line x1="61.8" y1="400.0" x2="65.8" y2="400.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="403.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">20</text>
+  <line x1="65.8" y1="346.0" x2="794.0" y2="346.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="346.0" x2="65.8" y2="346.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="349.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">30</text>
+  <line x1="65.8" y1="292.0" x2="794.0" y2="292.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="292.0" x2="65.8" y2="292.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="295.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">40</text>
+  <line x1="65.8" y1="238.0" x2="794.0" y2="238.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="238.0" x2="65.8" y2="238.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="241.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">50</text>
+  <line x1="65.8" y1="184.0" x2="794.0" y2="184.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="184.0" x2="65.8" y2="184.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="187.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">60</text>
+  <line x1="65.8" y1="130.0" x2="794.0" y2="130.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="130.0" x2="65.8" y2="130.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="133.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">70</text>
+  <line x1="61.8" y1="76.0" x2="65.8" y2="76.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="79.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">80</text>
+  <line x1="65.8" y1="76.0" x2="65.8" y2="400.0" stroke="#101216" stroke-width="1"/>
+  <line x1="65.8" y1="400.0" x2="794.0" y2="400.0" stroke="#101216" stroke-width="1.2"/>
+  <line x1="65.8" y1="400.0" x2="65.8" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="65.8" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">0</text>
+  <line x1="211.4" y1="76.0" x2="211.4" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="211.4" y1="400.0" x2="211.4" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="211.4" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">2</text>
+  <line x1="357.1" y1="76.0" x2="357.1" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="357.1" y1="400.0" x2="357.1" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="357.1" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">4</text>
+  <line x1="502.7" y1="76.0" x2="502.7" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="502.7" y1="400.0" x2="502.7" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="502.7" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">6</text>
+  <line x1="648.4" y1="76.0" x2="648.4" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="648.4" y1="400.0" x2="648.4" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="648.4" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">8</text>
+  <line x1="794.0" y1="400.0" x2="794.0" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="794.0" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">10</text>
+  <line class="up-refline" x1="65.8" y1="238.0" x2="794.0" y2="238.0" stroke="#a8464c" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="73.8" y="233.0" text-anchor="start" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#a8464c">SLA 50 ms</text>
+  <line class="up-refline" x1="466.3" y1="76.0" x2="466.3" y2="400.0" stroke="#2e6e54" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="471.3" y="89.0" text-anchor="start" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#2e6e54">Autoscale</text>
+  <text x="429.9" y="450.0" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#6b7280">Minute</text>
+  <text x="16" y="238.0" text-anchor="middle" transform="rotate(-90 16 238.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#6b7280">P99 Latency (ms)</text>
+  <g data-series-group="0">
+  <path class="up-line-path" data-series="P99 Latency" d="M 138.6,281.2 C150.8,279.4 187.2,274.0 211.4,270.4 C235.7,266.8 260.0,281.2 284.3,259.6 C308.5,238.0 332.8,166.0 357.1,140.8 C381.4,115.6 405.6,94.0 429.9,108.4 C454.2,122.8 478.4,194.8 502.7,227.2 C527.0,259.6 551.3,286.6 575.5,302.8 C599.8,319.0 624.1,318.1 648.4,324.4 C672.6,330.7 696.9,336.1 721.2,340.6 C745.5,345.1 781.9,349.6 794.0,351.4" fill="none" stroke="#101216" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="1" data-value="42" cx="138.6" cy="281.2" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="2" data-value="44" cx="211.4" cy="270.4" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="3" data-value="46" cx="284.3" cy="259.6" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="4" data-value="68" cx="357.1" cy="140.8" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="5" data-value="74" cx="429.9" cy="108.4" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="6" data-value="52" cx="502.7" cy="227.2" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="7" data-value="38" cx="575.5" cy="302.8" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="8" data-value="34" cx="648.4" cy="324.4" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="9" data-value="31" cx="721.2" cy="340.6" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  <circle class="up-mark" data-series="P99 Latency" data-label="10" data-value="29" cx="794.0" cy="351.4" r="3.2" fill="#ffffff" stroke="#101216" stroke-width="1.8"/>
+  </g>
+  <line class="up-callout-arrow" x1="483.9" y1="84.4" x2="429.9" y2="108.4" stroke="#101216" stroke-width="1.2"/>
+  <polygon points="429.9,108.4 434.4,103.1 436.9,108.6" fill="#101216"/>
+  <rect class="up-annotation-box" x="444.9" y="74.4" width="78.0" height="20.0" rx="4" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="483.9" y="87.9" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#101216">Peak 74 ms</text>
+  <line class="up-callout-arrow" x1="653.2" y1="306.6" x2="721.2" y2="340.6" stroke="#101216" stroke-width="1.2"/>
+  <polygon points="721.2,340.6 714.2,340.5 716.9,335.1" fill="#101216"/>
+  <rect class="up-annotation-box" x="598.2" y="296.6" width="110.0" height="20.0" rx="4" fill="#ffffff" stroke="#e5e7eb" stroke-width="1"/>
+  <text x="653.2" y="310.1" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#101216">Recovered 31 ms</text>
+</svg>

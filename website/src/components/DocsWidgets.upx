@@ -1,0 +1,309 @@
+import { useEffect, useRef, useState } from 'react'
+import { highlightCode } from 'wrapup'
+import { runUpPlotCode } from '../lib/plotRunner.upx'
+
+export func DocsChartFigure({ widget, theme, onOpenEditor, onOpenDemo }) {
+    const [mode, setMode] = useState(theme === "light" ? "light" : "dark")
+    const ext = widget.ext || "svg"
+    const darkSrc = `/assets/${widget.assetBase}_dark.${ext}`
+    const lightSrc = `/assets/${widget.assetBase}_light.${ext}`
+    const activeSrc = mode === "light" ? lightSrc : darkSrc
+
+    useEffect(() => {
+        setMode((prev) => prev === "compare" ? "compare" : (theme === "light" ? "light" : "dark"))
+    }, [theme])
+
+    return <figure className="doc-fig-card">
+        <div className="doc-fig-bar">
+            <span className="doc-fig-badge">
+                <i className={ext === "png" ? "ri-image-2-line" : "ri-bar-chart-2-line"} aria-hidden="true" />
+                <span>{widget.badge || (ext === "png" ? "Native up.plot @2x PNG" : "Native up.plot SVG")}</span>
+            </span>
+            <div className="doc-fig-controls">
+                <div className="doc-seg" role="group" aria-label="Rendered chart theme preview">
+                    <button type="button" className={mode === "dark" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => setMode("dark")}>Dark</button>
+                    <button type="button" className={mode === "light" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => setMode("light")}>Light</button>
+                    <button type="button" className={mode === "compare" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => setMode("compare")}>Both</button>
+                </div>
+                <a className="code-action-btn" href={activeSrc} target="_blank" rel="noopener noreferrer">
+                    <i className="ri-external-link-line" aria-hidden="true" />
+                    <span>Raw {ext.toUpperCase()}</span>
+                </a>
+                {widget.editorType && onOpenEditor && <button type="button" className="code-action-btn" onClick={() => onOpenEditor(widget.editorType)}>
+                    <i className="ri-sliders-line" aria-hidden="true" />
+                    <span>Editor</span>
+                </button>}
+                {widget.demoId && onOpenDemo && <button type="button" className="code-action-btn" onClick={() => onOpenDemo(widget.demoId)}>
+                    <i className="ri-play-circle-line" aria-hidden="true" />
+                    <span>Demo</span>
+                </button>}
+            </div>
+        </div>
+        {mode === "compare" ? (
+            <div className="doc-fig-compare">
+                <div className="doc-fig-pane">
+                    <span className="doc-fig-pane-tag">Dark theme</span>
+                    <img src={darkSrc} alt={(widget.alt || "Rendered chart") + " (Dark theme)"} className="doc-fig-img" loading="lazy" />
+                </div>
+                <div className="doc-fig-pane">
+                    <span className="doc-fig-pane-tag">Light theme</span>
+                    <img src={lightSrc} alt={(widget.alt || "Rendered chart") + " (Light theme)"} className="doc-fig-img" loading="lazy" />
+                </div>
+            </div>
+        ) : (
+            <div className="doc-fig-stage">
+                <img src={activeSrc} alt={widget.alt || "Rendered up.plot chart"} className="doc-fig-img" loading="lazy" />
+            </div>
+        )}
+        {widget.caption && <figcaption className="doc-fig-caption">{widget.caption}</figcaption>}
+    </figure>
+}
+
+export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
+    const initialCode = widget.code || ""
+    const [code, setCode] = useState(initialCode)
+    const [editing, setEditing] = useState(false)
+    const [previewTheme, setPreviewTheme] = useState(theme === "light" ? "light" : "dark")
+    const [compareNative, setCompareNative] = useState(false)
+    const [runResult, setRunResult] = useState(null)
+    const [outTab, setOutTab] = useState("chart")
+    const [copied, setCopied] = useState(false)
+    const taRef = useRef(null)
+    const hlRef = useRef(null)
+
+    useEffect(() => {
+        setCode(initialCode)
+        setEditing(false)
+        setRunResult(null)
+        setOutTab("chart")
+    }, [initialCode])
+
+    useEffect(() => {
+        setPreviewTheme(theme === "light" ? "light" : "dark")
+    }, [theme])
+
+    const isDirty = code !== initialCode
+    const ext = widget.ext || "svg"
+    const hasNative = Boolean(widget.assetBase)
+    const darkSrc = hasNative ? `/assets/${widget.assetBase}_dark.${ext}` : ""
+    const lightSrc = hasNative ? `/assets/${widget.assetBase}_light.${ext}` : ""
+
+    const executeCode = (src, thName) => {
+        const res = runUpPlotCode(src, thName)
+        setRunResult(res)
+        setCompareNative(false)
+        setOutTab(res.ok && res.svg ? "chart" : "console")
+    }
+
+    const handleRun = () => {
+        executeCode(code, previewTheme)
+    }
+
+    const handleSwitchTheme = (nextTh) => {
+        setPreviewTheme(nextTh)
+        setCompareNative(false)
+        if runResult != null {
+            executeCode(code, nextTh)
+        }
+    }
+
+    const handleReset = () => {
+        setCode(initialCode)
+        setRunResult(null)
+        setEditing(false)
+    }
+
+    const handleCopy = () => {
+        if typeof navigator !== "undefined" && navigator.clipboard {
+            navigator.clipboard.writeText(code).catch(() => {})
+        }
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1600)
+    }
+
+    const syncScroll = (e) => {
+        if hlRef.current {
+            hlRef.current.scrollTop = e.target.scrollTop
+            hlRef.current.scrollLeft = e.target.scrollLeft
+        }
+    }
+
+    const handleKeyDown = (e) => {
+        if e.isComposing || e.keyCode === 229 { return }
+        if (e.ctrlKey || e.metaKey) && e.key === "Enter" {
+            e.preventDefault()
+            executeCode(code, previewTheme)
+            return
+        }
+        if e.key === "Tab" {
+            e.preventDefault()
+            const pos = e.target.selectionStart
+            const endPos = e.target.selectionEnd
+            const next = code.slice(0, pos) + "    " + code.slice(endPos)
+            setCode(next)
+            setTimeout(() => {
+                if taRef.current { taRef.current.setSelectionRange(pos + 4, pos + 4) }
+            }, 0)
+        }
+    }
+
+    return <div className="doc-live-card">
+        <div className="code-header">
+            <span className="code-title">
+                <i className="ri-file-code-line" aria-hidden="true" />
+                <span>{widget.title || "example.up"}</span>
+                {isDirty && <span className="pg-dirty-dot">edited</span>}
+            </span>
+            <div className="code-actions">
+                <button type="button" className="code-action-btn code-run-btn" onClick={handleRun}>
+                    <i className="ri-play-fill" aria-hidden="true" />
+                    <span>Live Run</span>
+                </button>
+                <button type="button" className={editing ? "code-action-btn is-active" : "code-action-btn"} onClick={() => setEditing((v) => !v)}>
+                    <i className="ri-edit-2-line" aria-hidden="true" />
+                    <span>{editing ? "Done" : "Edit Code"}</span>
+                </button>
+                {isDirty && <button type="button" className="code-action-btn" onClick={handleReset}>
+                    <i className="ri-refresh-line" aria-hidden="true" />
+                    <span>Reset</span>
+                </button>}
+                {onOpenCodeInEditor && <button type="button" className="code-action-btn" onClick={() => onOpenCodeInEditor(code)}>
+                    <i className="ri-external-link-line" aria-hidden="true" />
+                    <span>Editor</span>
+                </button>}
+                <button type="button" className="code-action-btn" onClick={handleCopy} aria-label="Copy code">
+                    <i className={copied ? "ri-check-line" : "ri-file-copy-line"} aria-hidden="true" />
+                    <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+            </div>
+        </div>
+
+        {editing ? (
+            <div className="doc-live-editor">
+                <div className="pg-editor-stack doc-editor-stack">
+                    <pre ref={hlRef} className="pg-editor pg-editor-hl doc-editor-pad" aria-hidden="true"><code>{highlightCode(code + "\n", "up")}</code></pre>
+                    <textarea
+                        ref={taRef}
+                        className="pg-editor pg-editor-ta doc-editor-pad"
+                        value={code}
+                        onChange={(e) => setCode(e.target.value)}
+                        onScroll={syncScroll}
+                        onKeyDown={handleKeyDown}
+                        spellCheck={false}
+                        aria-label={"Editable up.plot snippet: " + (widget.title || "example.up")}
+                    />
+                </div>
+                <div className="pg-editor-foot">
+                    <span>{widget.hint || "Edit values, themes, or options and press Live Run (Ctrl+Enter)"}</span>
+                    <span>Ctrl+Enter to render</span>
+                </div>
+            </div>
+        ) : (
+            <pre className="code-pre"><code>{highlightCode(code, "up")}</code></pre>
+        )}
+
+        <div className="doc-live-out" role="region" aria-label="Rendered chart result" aria-live="polite">
+            <div className="doc-live-out-bar">
+                <div className="doc-live-meta">
+                    <i className={runResult ? "ri-flashlight-line" : "ri-bar-chart-2-line"} aria-hidden="true" />
+                    <span>{runResult ? (runResult.ok ? "Live Run Output" : "Execution Error") : (hasNative ? "Native up.plot Output" : "Click Live Run to Render")}</span>
+                    {runResult && <span className="code-output-time tnum">{runResult.elapsedMs + " ms"}</span>}
+                </div>
+                <div className="doc-fig-controls">
+                    <div className="doc-seg" role="group" aria-label="Output theme">
+                        <button type="button" className={!compareNative && previewTheme === "dark" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => handleSwitchTheme("dark")}>Dark</button>
+                        <button type="button" className={!compareNative && previewTheme === "light" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => handleSwitchTheme("light")}>Light</button>
+                        {hasNative && !runResult && <button type="button" className={compareNative ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => setCompareNative(true)}>Both</button>}
+                    </div>
+                    {runResult && runResult.ok && (
+                        <div className="doc-seg" role="group" aria-label="Output view">
+                            <button type="button" className={outTab === "chart" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => setOutTab("chart")}>Chart</button>
+                            <button type="button" className={outTab === "console" ? "doc-seg-btn is-active" : "doc-seg-btn"} onClick={() => setOutTab("console")}>Console</button>
+                        </div>
+                    )}
+                    {runResult && hasNative && (
+                        <button type="button" className="code-action-btn" onClick={() => setRunResult(null)}>
+                            <span>Native SVG</span>
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {runResult ? (
+                outTab === "chart" && runResult.ok && runResult.svg ? (
+                    <div className="doc-live-stage">
+                        <div className="code-output-svg" dangerouslySetInnerHTML={{ __html: runResult.svg }} />
+                        <pre className="code-output-pre code-output-pre-compact">{runResult.output}</pre>
+                    </div>
+                ) : (
+                    <pre className="code-output-pre">
+                        {runResult.output}
+                        {!runResult.ok && <div className="pg-error">{runResult.output ? "\n" : ""}Error: {runResult.error}</div>}
+                    </pre>
+                )
+            ) : hasNative ? (
+                compareNative ? (
+                    <div className="doc-fig-compare">
+                        <div className="doc-fig-pane">
+                            <span className="doc-fig-pane-tag">Dark theme</span>
+                            <img src={darkSrc} alt={(widget.alt || widget.title) + " (Dark theme)"} className="doc-fig-img" loading="lazy" />
+                        </div>
+                        <div className="doc-fig-pane">
+                            <span className="doc-fig-pane-tag">Light theme</span>
+                            <img src={lightSrc} alt={(widget.alt || widget.title) + " (Light theme)"} className="doc-fig-img" loading="lazy" />
+                        </div>
+                    </div>
+                ) : (
+                    <div className="doc-fig-stage">
+                        <img src={previewTheme === "light" ? lightSrc : darkSrc} alt={widget.alt || widget.title || "Rendered up.plot chart"} className="doc-fig-img" loading="lazy" />
+                    </div>
+                )
+            ) : (
+                <div className="doc-live-empty">
+                    <button type="button" className="btn-primary" onClick={handleRun}>
+                        <i className="ri-play-fill" aria-hidden="true" />
+                        <span>Render Chart Live</span>
+                    </button>
+                </div>
+            )}
+
+            {widget.caption && <p className="doc-fig-caption">{widget.caption}</p>}
+        </div>
+    </div>
+}
+
+export func DocsRelatedGrid({ widget, chapters, navigate }) {
+    const slugs = widget.slugs || []
+    const items = []
+    for (let i = 0; i < slugs.length; i = i + 1) {
+        const s = slugs[i]
+        for (let j = 0; j < chapters.length; j = j + 1) {
+            if chapters[j].slug === s {
+                items.push(chapters[j])
+                break
+            }
+        }
+    }
+    if items.length === 0 { return null }
+
+    return <div className="doc-related-grid" role="navigation" aria-label="Related documentation chapters">
+        {items.map((ch) => (
+            <a
+                key={ch.slug}
+                href={`/docs/${ch.slug}`}
+                className="doc-related-card"
+                onClick={(e) => {
+                    e.preventDefault()
+                    if navigate { navigate(`/docs/${ch.slug}`) }
+                }}
+            >
+                <span className="doc-related-group">{ch.group}</span>
+                <span className="doc-related-title">
+                    <span>{ch.title}</span>
+                    <i className="ri-arrow-right-line" aria-hidden="true" />
+                </span>
+                <span className="doc-related-sub">{ch.subtitle}</span>
+            </a>
+        ))}
+    </div>
+}

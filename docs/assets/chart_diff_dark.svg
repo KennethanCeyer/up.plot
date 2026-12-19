@@ -1,41 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Engine Latency Diff (v2 vs v1)">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Engine Latency Diff (v2 vs v1)</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Signed delta bars around zero baseline with mean &amp; min/max guides</text>
-<rect x="622.8" y="20" width="169.2" height="22" rx="5" fill="#0e0f12" stroke="#262626" stroke-width="1" />
-<text x="707.4" y="34.5" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">Net -25.6, Mean -4.267</text>
-<rect x="68.0" y="80.0" width="718.0" height="322.0" rx="10" fill="#0e0f12" />
-<text x="58.0" y="406.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">-20</text>
-<line x1="68.0" y1="294.7" x2="786.0" y2="294.7" stroke="#1c1e24" stroke-width="1" />
-<text x="58.0" y="298.7" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">-10</text>
-<line x1="68.0" y1="187.3" x2="786.0" y2="187.3" stroke="#1c1e24" stroke-width="1" />
-<text x="58.0" y="191.3" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<text x="58.0" y="84.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
-<line x1="68.0" y1="187.3" x2="786.0" y2="187.3" stroke="#3f434e" stroke-width="1.4" />
-<g class="up-stat-guide">
-<line x1="68.0" y1="233.1" x2="786.0" y2="233.1" stroke="#ffffff" stroke-width="1.25" stroke-dasharray="5 4" opacity="0.82" />
-<rect x="696.9" y="223.6" width="81.1" height="18" rx="4" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="737.4" y="235.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">mean -4.267</text>
-</g>
-<rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-idx="0" data-basey="187.3" data-label="Parser" data-value="18.4 -&gt; 12.2 (-6.2)" x="105.8" y="187.3" width="44.0" height="66.5" rx="3" fill="#c9767b"><title>Parser: 18.4 -&gt; 12.2 (-6.2)</title></rect>
-<text class="up-diff-lbl" x="127.8" y="267.9" text-anchor="middle" fill="#c9767b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">-6.2</text>
-<text x="127.8" y="422.0" text-anchor="middle" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500">Parser</text>
-<rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-idx="1" data-basey="187.3" data-label="Planner" data-value="24 -&gt; 27.6 (+3.6)" x="225.5" y="148.7" width="44.0" height="38.6" rx="3" fill="#68a88b"><title>Planner: 24 -&gt; 27.6 (+3.6)</title></rect>
-<text class="up-diff-lbl" x="247.5" y="141.7" text-anchor="middle" fill="#68a88b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">+3.6</text>
-<text x="247.5" y="422.0" text-anchor="middle" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500">Planner</text>
-<rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-idx="2" data-basey="187.3" data-label="Cache" data-value="9.5 -&gt; 6.1 (-3.4)" x="345.2" y="187.3" width="44.0" height="36.5" rx="3" fill="#c9767b"><title>Cache: 9.5 -&gt; 6.1 (-3.4)</title></rect>
-<text class="up-diff-lbl" x="367.2" y="237.8" text-anchor="middle" fill="#c9767b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">-3.4</text>
-<text x="367.2" y="422.0" text-anchor="middle" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500">Cache</text>
-<rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-idx="3" data-basey="187.3" data-label="Codec" data-value="31.2 -&gt; 21.8 (-9.4)" x="464.8" y="187.3" width="44.0" height="100.9" rx="3" fill="#c9767b"><title>Codec: 31.2 -&gt; 21.8 (-9.4)</title></rect>
-<text class="up-diff-lbl" x="486.8" y="302.2" text-anchor="middle" fill="#c9767b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">-9.4</text>
-<text x="486.8" y="422.0" text-anchor="middle" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500">Codec</text>
-<rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-idx="4" data-basey="187.3" data-label="Vector" data-value="42 -&gt; 29.4 (-12.6)" x="584.5" y="187.3" width="44.0" height="135.2" rx="3" fill="#c9767b"><title>Vector: 42 -&gt; 29.4 (-12.6)</title></rect>
-<text class="up-diff-lbl" x="606.5" y="336.6" text-anchor="middle" fill="#c9767b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">-12.6</text>
-<text x="606.5" y="422.0" text-anchor="middle" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500">Vector</text>
-<rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-idx="5" data-basey="187.3" data-label="Network" data-value="14.8 -&gt; 17.2 (+2.4)" x="704.2" y="161.6" width="44.0" height="25.8" rx="3" fill="#68a88b"><title>Network: 14.8 -&gt; 17.2 (+2.4)</title></rect>
-<text class="up-diff-lbl" x="726.2" y="154.6" text-anchor="middle" fill="#68a88b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">+2.4</text>
-<text x="726.2" y="422.0" text-anchor="middle" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="500">Network</text>
-<text x="18" y="241.0" text-anchor="middle" transform="rotate(-90 18 241.0)" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Delta (ms)</text>
-<text x="427.0" y="446.0" text-anchor="middle" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Subsystem</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Engine Latency Diff (v2 vs v1)">
+  <title>Engine Latency Diff (v2 vs v1)</title>
+  <desc>Signed delta bars around zero baseline with mean &amp; min/max guides. Vector chart with 1 series: v2 vs v1.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Engine Latency Diff (v2 vs v1)</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Signed delta bars around zero baseline with mean &amp; min/max guides</text>
+  <text x="796.0" y="30" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" fill="#8b92a1">Net -25.6 | Mean -4.267</text>
+  <rect class="up-plot-area" data-ml="62.0" data-mt="82.0" data-pw="730.0" data-ph="328.0" x="62.0" y="82.0" width="730.0" height="328.0" fill="#0e0f12"/>
+  <line x1="62.0" y1="410.0" x2="792.0" y2="410.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="413.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">-15</text>
+  <line x1="62.0" y1="328.0" x2="792.0" y2="328.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="331.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">-10</text>
+  <line x1="62.0" y1="246.0" x2="792.0" y2="246.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="249.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">-5</text>
+  <line x1="62.0" y1="164.0" x2="792.0" y2="164.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="167.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">0</text>
+  <line x1="62.0" y1="82.0" x2="792.0" y2="82.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="85.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">5</text>
+  <line x1="62.0" y1="164.0" x2="792.0" y2="164.0" stroke="#3f434e" stroke-width="1.4"/>
+  <line class="up-stat-guide" x1="62.0" y1="234.0" x2="792.0" y2="234.0" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.85"/>
+  <rect x="712.0" y="219.0" width="76.0" height="15.0" rx="3" fill="#000000" stroke="#ffffff" stroke-width="0.8" opacity="0.92"/>
+  <text x="750.0" y="230.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#ffffff">mean -4.267</text>
+  <rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-label="Parser" data-value="-6.2" x="88.8" y="164.0" width="68.1" height="101.7" rx="2" fill="#c9767b"/>
+  <text x="122.8" y="277.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#c9767b">-6.2</text>
+  <text x="122.8" y="428.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Parser</text>
+  <rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-label="Planner" data-value="+3.6" x="210.4" y="105.0" width="68.1" height="59.0" rx="2" fill="#68a88b"/>
+  <text x="244.5" y="100.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#68a88b">+3.6</text>
+  <text x="244.5" y="428.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Planner</text>
+  <rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-label="Cache" data-value="-3.4" x="332.1" y="164.0" width="68.1" height="55.8" rx="2" fill="#c9767b"/>
+  <text x="366.2" y="231.8" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#c9767b">-3.4</text>
+  <text x="366.2" y="428.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Cache</text>
+  <rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-label="Codec" data-value="-9.4" x="453.8" y="164.0" width="68.1" height="154.2" rx="2" fill="#c9767b"/>
+  <text x="487.8" y="330.2" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#c9767b">-9.4</text>
+  <text x="487.8" y="428.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Codec</text>
+  <rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-label="Vector" data-value="-12.6" x="575.4" y="164.0" width="68.1" height="206.6" rx="2" fill="#c9767b"/>
+  <text x="609.5" y="382.6" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#c9767b">-12.6</text>
+  <text x="609.5" y="428.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Vector</text>
+  <rect class="up-mark up-diff-bar" data-series="v2 vs v1" data-label="Network" data-value="+2.4" x="697.1" y="124.6" width="68.1" height="39.4" rx="2" fill="#68a88b"/>
+  <text x="731.2" y="119.6" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#68a88b">+2.4</text>
+  <text x="731.2" y="428.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Network</text>
 </svg>

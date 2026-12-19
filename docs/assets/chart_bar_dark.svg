@@ -1,62 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Quarterly Pipeline Throughput">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Quarterly Pipeline Throughput</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Grouped multi-series vertical bars with Matplotlib-style spines and ticks</text>
-<rect class="up-plot-area" data-ml="68.0" data-mt="78.0" data-pw="720.0" data-ph="326.0" x="68.0" y="78.0" width="720.0" height="326.0" rx="10" fill="#0e0f12" />
-<line x1="64.0" y1="404.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="408.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="68.0" y1="338.8" x2="788.0" y2="338.8" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="338.8" x2="68.0" y2="338.8" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="342.8" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">20</text>
-<line x1="68.0" y1="273.6" x2="788.0" y2="273.6" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="273.6" x2="68.0" y2="273.6" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="277.6" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">40</text>
-<line x1="68.0" y1="208.4" x2="788.0" y2="208.4" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="208.4" x2="68.0" y2="208.4" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="212.4" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">60</text>
-<line x1="68.0" y1="143.2" x2="788.0" y2="143.2" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="143.2" x2="68.0" y2="143.2" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="147.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">80</text>
-<line x1="64.0" y1="78.0" x2="68.0" y2="78.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="82.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100</text>
-<line x1="68.0" y1="78.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<line x1="68.0" y1="404.0" x2="788.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<text x="158.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Q1</text>
-<text x="338.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Q2</text>
-<text x="518.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Q3</text>
-<text x="698.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Q4</text>
-<g data-series-group="0">
-<rect class="up-mark" data-series="Core" data-idx="0" data-basey="404.0" data-label="Q1" data-value="42" x="102.4" y="267.1" width="34.4" height="136.9" rx="3" fill="#ffffff" stroke="none" stroke-width="1.2"><title>Core - Q1: 42</title></rect>
-<rect class="up-mark" data-series="Core" data-idx="1" data-basey="404.0" data-label="Q2" data-value="56" x="282.4" y="221.4" width="34.4" height="182.6" rx="3" fill="#ffffff" stroke="none" stroke-width="1.2"><title>Core - Q2: 56</title></rect>
-<rect class="up-mark" data-series="Core" data-idx="2" data-basey="404.0" data-label="Q3" data-value="68" x="462.4" y="182.3" width="34.4" height="221.7" rx="3" fill="#ffffff" stroke="none" stroke-width="1.2"><title>Core - Q3: 68</title></rect>
-<rect class="up-mark" data-series="Core" data-idx="3" data-basey="404.0" data-label="Q4" data-value="84" x="642.4" y="130.2" width="34.4" height="273.8" rx="3" fill="#ffffff" stroke="none" stroke-width="1.2"><title>Core - Q4: 84</title></rect>
-</g>
-<g data-series-group="1">
-<rect class="up-mark" data-series="Edge" data-idx="0" data-basey="404.0" data-label="Q1" data-value="28" x="140.8" y="312.7" width="34.4" height="91.3" rx="3" fill="#8590a2" stroke="none" stroke-width="1.2"><title>Edge - Q1: 28</title></rect>
-<rect class="up-mark" data-series="Edge" data-idx="1" data-basey="404.0" data-label="Q2" data-value="39" x="320.8" y="276.9" width="34.4" height="127.1" rx="3" fill="#8590a2" stroke="none" stroke-width="1.2"><title>Edge - Q2: 39</title></rect>
-<rect class="up-mark" data-series="Edge" data-idx="2" data-basey="404.0" data-label="Q3" data-value="51" x="500.8" y="237.7" width="34.4" height="166.3" rx="3" fill="#8590a2" stroke="none" stroke-width="1.2"><title>Edge - Q3: 51</title></rect>
-<rect class="up-mark" data-series="Edge" data-idx="3" data-basey="404.0" data-label="Q4" data-value="66" x="680.8" y="188.8" width="34.4" height="215.2" rx="3" fill="#8590a2" stroke="none" stroke-width="1.2"><title>Edge - Q4: 66</title></rect>
-</g>
-<g data-series-group="2">
-<rect class="up-mark" data-series="Batch" data-idx="0" data-basey="404.0" data-label="Q1" data-value="19" x="179.2" y="342.1" width="34.4" height="61.9" rx="3" fill="#000000" stroke="#8b92a1" stroke-width="1.2"><title>Batch - Q1: 19</title></rect>
-<rect class="up-mark" data-series="Batch" data-idx="1" data-basey="404.0" data-label="Q2" data-value="24" x="359.2" y="325.8" width="34.4" height="78.2" rx="3" fill="#000000" stroke="#8b92a1" stroke-width="1.2"><title>Batch - Q2: 24</title></rect>
-<rect class="up-mark" data-series="Batch" data-idx="2" data-basey="404.0" data-label="Q3" data-value="29" x="539.2" y="309.5" width="34.4" height="94.5" rx="3" fill="#000000" stroke="#8b92a1" stroke-width="1.2"><title>Batch - Q3: 29</title></rect>
-<rect class="up-mark" data-series="Batch" data-idx="3" data-basey="404.0" data-label="Q4" data-value="35" x="719.2" y="289.9" width="34.4" height="114.1" rx="3" fill="#000000" stroke="#8b92a1" stroke-width="1.2"><title>Batch - Q4: 35</title></rect>
-</g>
-<text class="up-focal-lbl" x="659.6" y="123.2" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">84</text>
-<text x="428.0" y="446.0" text-anchor="middle" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Quarter</text>
-<text x="18" y="241.0" text-anchor="middle" transform="rotate(-90 18 241.0)" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Jobs (k)</text>
-<g class="up-legend-item" data-series-idx="2" style="cursor:pointer">
-<rect x="734.0" y="23.5" width="9" height="9" rx="2" fill="#000000" stroke="#8b92a1" stroke-width="1" />
-<text x="748.0" y="32.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Batch</text>
-</g>
-<g class="up-legend-item" data-series-idx="1" style="cursor:pointer">
-<rect x="670.8" y="23.5" width="9" height="9" rx="2" fill="#8590a2" stroke="none" stroke-width="1" />
-<text x="684.8" y="32.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Edge</text>
-</g>
-<g class="up-legend-item" data-series-idx="0" style="cursor:pointer">
-<rect x="607.6" y="23.5" width="9" height="9" rx="2" fill="#ffffff" stroke="none" stroke-width="1" />
-<text x="621.6" y="32.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Core</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Quarterly Pipeline Throughput">
+  <title>Quarterly Pipeline Throughput</title>
+  <desc>Grouped multi-series vertical bars with Matplotlib-style spines and ticks. Vector chart with 3 series: Core, Edge, Batch.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Quarterly Pipeline Throughput</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Grouped multi-series vertical bars with Matplotlib-style spines and ticks</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="76.0" data-pw="728.2" data-ph="324.0" x="65.8" y="76.0" width="728.2" height="324.0" fill="#0e0f12"/>
+  <line x1="61.8" y1="400.0" x2="65.8" y2="400.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="403.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0</text>
+  <line x1="65.8" y1="335.2" x2="794.0" y2="335.2" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="335.2" x2="65.8" y2="335.2" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="338.7" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">20</text>
+  <line x1="65.8" y1="270.4" x2="794.0" y2="270.4" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="270.4" x2="65.8" y2="270.4" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="273.9" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">40</text>
+  <line x1="65.8" y1="205.6" x2="794.0" y2="205.6" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="205.6" x2="65.8" y2="205.6" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="209.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">60</text>
+  <line x1="65.8" y1="140.8" x2="794.0" y2="140.8" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="140.8" x2="65.8" y2="140.8" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="144.3" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">80</text>
+  <line x1="61.8" y1="76.0" x2="65.8" y2="76.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="79.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">100</text>
+  <line x1="65.8" y1="76.0" x2="65.8" y2="400.0" stroke="#3f434e" stroke-width="1"/>
+  <line x1="65.8" y1="400.0" x2="794.0" y2="400.0" stroke="#3f434e" stroke-width="1.2"/>
+  <line x1="156.8" y1="400.0" x2="156.8" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="156.8" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">Q1</text>
+  <line x1="338.9" y1="400.0" x2="338.9" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="338.9" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">Q2</text>
+  <line x1="520.9" y1="400.0" x2="520.9" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="520.9" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">Q3</text>
+  <line x1="703.0" y1="400.0" x2="703.0" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="703.0" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">Q4</text>
+  <text x="429.9" y="450.0" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Quarter</text>
+  <text x="16" y="238.0" text-anchor="middle" transform="rotate(-90 16 238.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Jobs (k)</text>
+  <g data-series-group="0">
+    <rect class="up-mark" data-series="Core" data-label="Q1" data-value="42" x="91.3" y="263.9" width="41.7" height="136.1" rx="2" fill="#ffffff"/>
+    <rect class="up-mark" data-series="Core" data-label="Q2" data-value="56" x="273.3" y="218.6" width="41.7" height="181.4" rx="2" fill="#ffffff"/>
+    <rect class="up-mark" data-series="Core" data-label="Q3" data-value="68" x="455.4" y="179.7" width="41.7" height="220.3" rx="2" fill="#ffffff"/>
+    <rect class="up-mark" data-series="Core" data-label="Q4" data-value="84" x="637.4" y="127.8" width="41.7" height="272.2" rx="2" fill="#ffffff"/>
+  </g>
+  <g data-series-group="1">
+    <rect class="up-mark" data-series="Edge" data-label="Q1" data-value="28" x="136.0" y="309.3" width="41.7" height="90.7" rx="2" fill="#8590a2"/>
+    <rect class="up-mark" data-series="Edge" data-label="Q2" data-value="39" x="318.0" y="273.6" width="41.7" height="126.4" rx="2" fill="#8590a2"/>
+    <rect class="up-mark" data-series="Edge" data-label="Q3" data-value="51" x="500.1" y="234.8" width="41.7" height="165.2" rx="2" fill="#8590a2"/>
+    <rect class="up-mark" data-series="Edge" data-label="Q4" data-value="66" x="682.1" y="186.2" width="41.7" height="213.8" rx="2" fill="#8590a2"/>
+  </g>
+  <g data-series-group="2">
+    <rect class="up-mark" data-series="Batch" data-label="Q1" data-value="19" x="180.7" y="338.4" width="41.7" height="61.6" rx="2" fill="#0e0f12" stroke="#7593b5" stroke-width="1.2"/>
+    <rect class="up-mark" data-series="Batch" data-label="Q2" data-value="24" x="362.7" y="322.2" width="41.7" height="77.8" rx="2" fill="#0e0f12" stroke="#7593b5" stroke-width="1.2"/>
+    <rect class="up-mark" data-series="Batch" data-label="Q3" data-value="29" x="544.8" y="306.0" width="41.7" height="94.0" rx="2" fill="#0e0f12" stroke="#7593b5" stroke-width="1.2"/>
+    <rect class="up-mark" data-series="Batch" data-label="Q4" data-value="35" x="726.8" y="286.6" width="41.7" height="113.4" rx="2" fill="#0e0f12" stroke="#7593b5" stroke-width="1.2"/>
+  </g>
+  <g class="up-legend-item" data-series-idx="2">
+    <rect x="737.5" y="22.0" width="9" height="9" rx="2" fill="#0e0f12" stroke="#7593b5" stroke-width="1.2"/>
+    <text x="750.5" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">Batch</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="1">
+    <rect x="685.5" y="22.0" width="9" height="9" rx="2" fill="#8590a2"/>
+    <text x="698.5" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">Edge</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="0">
+    <rect x="633.5" y="22.0" width="9" height="9" rx="2" fill="#ffffff"/>
+    <text x="646.5" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">Core</text>
+  </g>
 </svg>

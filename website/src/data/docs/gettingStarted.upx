@@ -1,0 +1,206 @@
+// Documentation Chapters 1-2: Getting Started (Installation & Quick Start, Grammar of Graphics & Architecture)
+
+export const GETTING_STARTED_CHAPTERS = [
+    {
+        slug: "quick-start",
+        group: "Getting Started",
+        title: "Installation & Quick Start",
+        subtitle: "Install up.plot via upkg and render your first SVG, PNG, PDF, and interactive HTML figure",
+        description: "Install `up.plot` via `upkg`, build a statistical scatter chart in 15 lines of `up`, and export to vector SVG, high-DPI PNG, Vector PDF 1.4, or interactive HTML with zero C dependencies.",
+        sections: [
+            {
+                id: "install",
+                heading: "1. Install via upkg",
+                body: "`up.plot` targets the `up` v0.4.2+ toolchain and compiles natively through LLVM 18 with zero external C libraries (no Cairo, FreeType, Chrome/Kaleido, or Python runtime required).",
+                codeTitle: "shell",
+                codeLang: "bash",
+                code: `up pkg add up.plot
+up pkg install`
+            },
+            {
+                id: "upkg-toml",
+                heading: "2. Pin Toolchain & Dependency",
+                body: "Declare the toolchain and dependency in your project `upkg.toml` so builds remain reproducible across Linux, macOS, and Windows.",
+                codeTitle: "upkg.toml",
+                codeLang: "toml",
+                code: `[package]
+name = "telemetry-report"
+version = "0.1.0"
+
+[toolchain]
+up = "0.4.2"
+
+[dependencies]
+up.plot = "^0.2.0"`
+            },
+            {
+                id: "first-figure",
+                heading: "3. Render Your First Figure (Live Run)",
+                body: "Every chart begins with `figure()` (default `820x460`) or `figureSize(w, h)`. Chain declarative setters for titles, themes, data layers, statistical guides, and exporters. Click **Edit Code** below to tweak any number or toggle `.setTrendline(false)` and press **Live Run**.",
+                widget: {
+                    type: "live-plot",
+                    title: "quickstart.up",
+                    assetBase: "chart_scatter_stats",
+                    alt: "Batch Size vs Tail Latency scatter plot with statistical guides and OLS trendline",
+                    caption: "Real native up.plot SVG rendered in Dark and Light themes. Edit the array values or options above and press Live Run.",
+                    hint: "Try changing setStatGuides(true, true, true, true) to add the median line, or edit ys values.",
+                    code: `import { figure, saveSvg, savePngDpi, show, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0]
+    ys = [14.2, 18.6, 16.4, 23.1, 27.8, 25.4, 31.2, 36.8, 34.5, 41.2, 46.5, 49.0]
+
+    fig = figure()
+        .setTitle("Batch Size vs Tail Latency (Stat Guides)")
+        .setSubtitle("Scatter with min/mean/max guides, +/-1 sigma band, and OLS trendline")
+        .setXLabel("Batch Size (k)")
+        .setYLabel("Latency (ms)")
+        .setTheme(themeDark())
+        .addScatter("Observations", xs, ys, "")
+        .setStatGuides(true, true, true, false)
+        .setStatBand(true)
+        .setTrendline(true)
+
+    saveSvg("latency.svg", fig)
+    savePngDpi("latency@2x.png", fig, 2)
+    print(show(fig))
+}`
+                }
+            },
+            {
+                id: "export-targets",
+                heading: "4. Pick the Right Output Format",
+                body: "`up.plot` renders the exact same `Figure` object to five distinct targets depending on where readers consume your work.",
+                table: {
+                    headers: ["Function", "Output Target", "Best Used For"],
+                    rows: [
+                        ["saveSvg(path, fig)", "Accessible Vector SVG", "Web docs, blogs, GitHub READMEs, infinite crisp zoom"],
+                        ["savePngDpi(path, fig, 2)", "Pure-up Lossless @2x/@3x PNG", "Slides, Slack/Discord previews, Retina print embeds"],
+                        ["savePdf(path, fig)", "Pure-up Vector PDF 1.4", "Academic papers, LaTeX figures, print-ready reports"],
+                        ["saveEmbed(path, fig)", "Interactive HTML Widget", "Dashboards with wheel zoom, pan, crosshair tooltips, CSV export"],
+                        ["show(fig)", "upnote MIME / upterm / OSC 1337", "Interactive notebooks and inline terminal rendering"]
+                    ]
+                }
+            },
+            {
+                id: "quickstart-pitfall",
+                heading: "Common Setup Pitfall",
+                callout: {
+                    tone: "warning",
+                    title: "Compile benchmarks and high-volume exports with -O3",
+                    body: "Running `up run` uses debug codegen for instant iteration, whereas `up build -O3` enables full LLVM 18 vectorization and zero-allocation SVG/PNG streaming (3.07 ms for 100k-point SVG, 2.14 ms for 10k-point PNG)."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["architecture", "line-area", "scatter-regression", "exporting-svg-png"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "architecture",
+        group: "Getting Started",
+        title: "Grammar of Graphics & Architecture",
+        subtitle: "Understand Figure, PlotSeries, ScaleSpec, PlotTheme, and how to pick the right chart geometry",
+        description: "Learn the layered Grammar of Graphics pipeline inside `up.plot` — from data vectors and scales through mark layers, layout collision avoidance, and multi-target exporters.",
+        sections: [
+            {
+                id: "layered-model",
+                heading: "1. Layered Grammar of Graphics",
+                body: "Inspired by ggplot2, Vega-Lite, and Matplotlib, `up.plot` separates *what data you encode* from *how scales transform it*, *which theme colors it*, and *which backend renders it*. Every method on `Figure` returns `Figure`, letting you compose complex multi-layer visualizations without mutating global state.",
+                steps: [
+                    { title: "Canvas & Dimensions", text: "Instantiate `figure()` (820x460) or `figureSize(w, h)`, or compose small multiples via `subplots(...)`, `facetWrap(...)`, and `facetGrid(...)`." },
+                    { title: "Data & Mark Layers", text: "Attach one or more layers (`addLine`, `addArea`, `addBar`, `addScatter`, `addFillBetween`, `addErrorBar`, `addHeatmap`, `addWorldMap`, `addTable`, `addCustomRect`, ...). Each layer becomes a typed `PlotSeries`." },
+                    { title: "Scales, Domains & Formatters", text: "Configure `ScaleSpec` per axis: `SCALE_LINEAR`, `SCALE_LOG10/2/E`, `SCALE_SYMLOG`, `SCALE_SQRT`, `SCALE_POWER`, `SCALE_DATETIME`, `setInvertX/Y`, `setTwinX`, and `FMT_SI/PERCENT/CURRENCY`." },
+                    { title: "Statistical Overlays & Annotations", text: "Layer `setStatGuides`, `setStatBand`, `setTrendline`, `setConfidenceBand`, `axhline`/`axvline`, `axvspan`/`axhspan`, and arrowed `addCallout`." },
+                    { title: "Theme & Backend Export", text: "Apply a flat monochrome-anchored `PlotTheme` (`themeDark`, `themeLight`, `themeOkabeItoDark`, ...) and emit SVG, PNG, PDF 1.4, interactive HTML, or terminal graphics." }
+                ]
+            },
+            {
+                id: "chart-selection",
+                heading: "2. Visualization Selection Matrix (Which Chart Fits Your Question?)",
+                body: "Choosing the wrong geometry obscures the story even when your styling is spotless. Start from the analytical question you want the reader to answer in under five seconds.",
+                table: {
+                    headers: ["Analytical Question", "Recommended Geometry", "up.plot Builder"],
+                    rows: [
+                        ["How does a metric evolve over time?", "Line, Smooth Area, or Dual-Axis Combo", "`addLine`, `addArea`, `addRightLine`"],
+                        ["How do discrete categories rank or add up?", "Horizontal Bar, Grouped Bar, or Stacked Bar", "`addBar`, `addStackedBar`, `setHorizontal(true)`"],
+                        ["Are two continuous variables correlated?", "Scatter + OLS Trendline + 95% CI, or Bubble", "`addScatter`, `addBubble`, `setConfidenceBand(true)`"],
+                        ["What is the shape, skew, or multimodality of samples?", "Histogram + KDE, Boxplot, or Violin + Swarm", "`addHistogram`, `addKde`, `addViolinSwarm`"],
+                        ["Where are peaks across a 2D grid or matrix?", "Heatmap, Marching Squares Contour, or Hexbin", "`addHeatmap`, `addContour`, `addHexbin`"],
+                        ["How did v2 change relative to v1 or budget?", "Diverging Diff, Waterfall Bridge, or Range Dumbbell", "`addDiff`, `addWaterfall`, `addRange`"],
+                        ["How do values vary across countries or continents?", "Natural Earth 50m Robinson Choropleth", "`addWorldMap(isoCodes, values)`"],
+                        ["Do readers need exact multi-column numeric lookup?", "Styled Vector Data Table", "`addTable(headers, rows)`"]
+                    ]
+                }
+            },
+            {
+                id: "module-architecture",
+                heading: "3. Modular Pipeline Architecture",
+                body: "Every rendering path flows through a shared layout frame (`computePlotFrame`) that measures tick label widths, reserves space for rotated X labels and docked legends, and runs iterative 2D repulsion (`resolveLabelCollisions`) so annotations never collide.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "chart_tree",
+                    alt: "up.plot modular visualization architecture tree diagram",
+                    caption: "Real native up.plot addTree() diagram illustrating the modular library hierarchy (Dark and Light themes).",
+                    badge: "Native up.plot addTree SVG"
+                }
+            },
+            {
+                id: "composable-live",
+                heading: "4. Composing Multiple Layers in One Figure (Live Run)",
+                body: "Layers render in declaration order: place shaded areas (`addArea` / `axvspan`) first, lines and points on top, and reference thresholds or annotations last so focal ink always stays crisp.",
+                widget: {
+                    type: "live-plot",
+                    title: "grammar_layers.up",
+                    assetBase: "chart_line",
+                    alt: "Layered dual-axis smooth area, moving average, target line, and peak annotation",
+                    caption: "Combining four layers (Area + Dashed EMA + Reference Line + Annotation) on a single Figure.",
+                    hint: "Toggle setSmooth(false) or change addReferenceLine(80.0, ...) and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0]
+    actual = [42.0, 49.0, 54.0, 63.0, 76.0, 82.0, 91.0, 98.0]
+    ema = [42.0, 44.8, 48.5, 54.3, 62.9, 70.6, 78.7, 86.4]
+
+    fig = figure()
+        .setTitle("Layered Grammar: Area + Moving Average + SLA")
+        .setXLabel("Month")
+        .setYLabel("Jobs (k)")
+        .setTheme(themeDark())
+        .setSmooth(true)
+        .setPoints(true)
+        .addArea("Actual", xs, actual, "")
+        .addDashedLine("EMA", xs, ema, "")
+        .axhline(80.0, "Target 80k", "")
+        .addAnnotation(8.0, 98.0, "98k peak")
+
+    saveSvg("layered.svg", fig)
+}`
+                }
+            },
+            {
+                id: "arch-pitfall",
+                heading: "Common Architectural Pitfall",
+                callout: {
+                    tone: "warning",
+                    title: "Avoid cramming unrelated scales onto a single canvas",
+                    body: "When two metrics have different units or three+ distinct cohorts overlap into spaghetti, split them into synchronized small multiples using `facetWrap` or `facetGrid` with `setShareY(true)` instead of piling on extra series."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["scales-axes", "subplots-facets", "themes-palettes", "custom-marks"]
+                }
+            }
+        ]
+    }
+]

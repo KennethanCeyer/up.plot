@@ -1,49 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Quarterly Operating Margin Bridge">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Quarterly Operating Margin Bridge</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Cumulative delta waterfall with semantic positive/negative steps</text>
-<rect x="72.0" y="80.0" width="720.0" height="324.0" rx="10" fill="#0e0f12" />
-<text x="62.0" y="408.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="72.0" y1="296.0" x2="792.0" y2="296.0" stroke="#1c1e24" stroke-width="1" />
-<text x="62.0" y="300.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100</text>
-<line x1="72.0" y1="188.0" x2="792.0" y2="188.0" stroke="#1c1e24" stroke-width="1" />
-<text x="62.0" y="192.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">200</text>
-<text x="62.0" y="84.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">300</text>
-<line x1="72.0" y1="404.0" x2="792.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<g class="up-wf-step" data-step="0">
-<rect class="up-mark up-wf-bar" data-series="Waterfall" data-y0="404.0" data-label="Q1 Base" data-value="120" x="100.8" y="274.4" width="62.4" height="129.6" rx="3" fill="#ffffff"><title>Q1 Base: 120</title></rect>
-<text class="up-wf-lbl" x="132.0" y="267.4" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">120</text>
-<line class="up-wf-bridge" x1="163.2" y1="274.4" x2="220.8" y2="274.4" stroke="#3f434e" stroke-width="1" stroke-dasharray="3 3" />
-</g>
-<text x="132.0" y="424.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Q1 Base</text>
-<g class="up-wf-step" data-step="1">
-<rect class="up-mark up-wf-bar" data-series="Waterfall" data-y0="274.4" data-label="New ARR" data-value="+48" x="220.8" y="222.6" width="62.4" height="51.8" rx="3" fill="#68a88b"><title>New ARR: +48</title></rect>
-<text class="up-wf-lbl" x="252.0" y="215.6" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">+48</text>
-<line class="up-wf-bridge" x1="283.2" y1="222.6" x2="340.8" y2="222.6" stroke="#3f434e" stroke-width="1" stroke-dasharray="3 3" />
-</g>
-<text x="252.0" y="424.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">New ARR</text>
-<g class="up-wf-step" data-step="2">
-<rect class="up-mark up-wf-bar" data-series="Waterfall" data-y0="222.6" data-label="Expansion" data-value="+22" x="340.8" y="198.8" width="62.4" height="23.8" rx="3" fill="#68a88b"><title>Expansion: +22</title></rect>
-<text class="up-wf-lbl" x="372.0" y="191.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">+22</text>
-<line class="up-wf-bridge" x1="403.2" y1="198.8" x2="460.8" y2="198.8" stroke="#3f434e" stroke-width="1" stroke-dasharray="3 3" />
-</g>
-<text x="372.0" y="424.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Expansion</text>
-<g class="up-wf-step" data-step="3">
-<rect class="up-mark up-wf-bar" data-series="Waterfall" data-y0="198.8" data-label="Infra" data-value="-19" x="460.8" y="198.8" width="62.4" height="20.5" rx="3" fill="#c9767b"><title>Infra: -19</title></rect>
-<text class="up-wf-lbl" x="492.0" y="191.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">-19</text>
-<line class="up-wf-bridge" x1="523.2" y1="219.3" x2="580.8" y2="219.3" stroke="#3f434e" stroke-width="1" stroke-dasharray="3 3" />
-</g>
-<text x="492.0" y="424.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Infra</text>
-<g class="up-wf-step" data-step="4">
-<rect class="up-mark up-wf-bar" data-series="Waterfall" data-y0="219.3" data-label="Churn" data-value="-14" x="580.8" y="219.3" width="62.4" height="15.1" rx="3" fill="#c9767b"><title>Churn: -14</title></rect>
-<text class="up-wf-lbl" x="612.0" y="212.3" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">-14</text>
-<line class="up-wf-bridge" x1="643.2" y1="234.4" x2="700.8" y2="234.4" stroke="#3f434e" stroke-width="1" stroke-dasharray="3 3" />
-</g>
-<text x="612.0" y="424.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Churn</text>
-<g class="up-wf-step" data-step="5">
-<rect class="up-mark up-wf-bar" data-series="Waterfall" data-y0="404.0" data-label="Q2 Net" data-value="157" x="700.8" y="234.4" width="62.4" height="169.6" rx="3" fill="#ffffff"><title>Q2 Net: 157</title></rect>
-<text class="up-wf-lbl" x="732.0" y="227.4" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600">157</text>
-</g>
-<text x="732.0" y="424.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Q2 Net</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Quarterly Operating Margin Bridge">
+  <title>Quarterly Operating Margin Bridge</title>
+  <desc>Cumulative delta waterfall with semantic positive/negative steps. Vector chart with 1 series: Waterfall.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Quarterly Operating Margin Bridge</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Cumulative delta waterfall with semantic positive/negative steps</text>
+  <rect class="up-plot-area" data-ml="62.0" data-mt="82.0" data-pw="730.0" data-ph="326.0" x="62.0" y="82.0" width="730.0" height="326.0" fill="#0e0f12"/>
+  <line x1="62.0" y1="408.0" x2="792.0" y2="408.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="411.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">0</text>
+  <line x1="62.0" y1="326.5" x2="792.0" y2="326.5" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="330.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">100</text>
+  <line x1="62.0" y1="245.0" x2="792.0" y2="245.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="248.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">200</text>
+  <line x1="62.0" y1="163.5" x2="792.0" y2="163.5" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="167.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">300</text>
+  <line x1="62.0" y1="82.0" x2="792.0" y2="82.0" stroke="#1c1e24" stroke-width="1"/>
+  <text x="54.0" y="85.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">400</text>
+  <rect class="up-mark up-wf-bar" data-series="Waterfall" data-label="Q1 Base" data-value="+120" x="90.0" y="310.2" width="65.7" height="97.8" rx="2" fill="#ffffff"/>
+  <line x1="155.7" y1="310.2" x2="211.7" y2="310.2" stroke="#8b92a1" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="122.8" y="305.2" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#ffffff">+120</text>
+  <text x="122.8" y="426.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Q1 Base</text>
+  <rect class="up-mark up-wf-bar" data-series="Waterfall" data-label="New ARR" data-value="+48" x="211.7" y="271.1" width="65.7" height="39.1" rx="2" fill="#68a88b"/>
+  <line x1="277.4" y1="271.1" x2="333.3" y2="271.1" stroke="#8b92a1" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="244.5" y="266.1" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#68a88b">+48</text>
+  <text x="244.5" y="426.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">New ARR</text>
+  <rect class="up-mark up-wf-bar" data-series="Waterfall" data-label="Expansion" data-value="+22" x="333.3" y="253.2" width="65.7" height="17.9" rx="2" fill="#68a88b"/>
+  <line x1="399.0" y1="253.2" x2="455.0" y2="253.2" stroke="#8b92a1" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="366.2" y="248.2" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#68a88b">+22</text>
+  <text x="366.2" y="426.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Expansion</text>
+  <rect class="up-mark up-wf-bar" data-series="Waterfall" data-label="Infra" data-value="-19" x="455.0" y="253.2" width="65.7" height="15.5" rx="2" fill="#c9767b"/>
+  <line x1="520.7" y1="268.6" x2="576.6" y2="268.6" stroke="#8b92a1" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="487.8" y="248.2" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#c9767b">-19</text>
+  <text x="487.8" y="426.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Infra</text>
+  <rect class="up-mark up-wf-bar" data-series="Waterfall" data-label="Churn" data-value="-14" x="576.6" y="268.6" width="65.7" height="11.4" rx="2" fill="#c9767b"/>
+  <line x1="642.4" y1="280.0" x2="698.3" y2="280.0" stroke="#8b92a1" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="609.5" y="263.6" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#c9767b">-14</text>
+  <text x="609.5" y="426.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Churn</text>
+  <rect class="up-mark up-wf-bar" data-series="Waterfall" data-label="Q2 Net" data-value="+157" x="698.3" y="152.1" width="65.7" height="128.0" rx="2" fill="#ffffff"/>
+  <text x="731.2" y="147.1" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#ffffff">+157</text>
+  <text x="731.2" y="426.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Q2 Net</text>
 </svg>

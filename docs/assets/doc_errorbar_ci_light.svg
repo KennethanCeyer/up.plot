@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Benchmark Latency with 95% Confidence Band &amp; Error Bars">
+  <title>Benchmark Latency with 95% Confidence Band &amp; Error Bars</title>
+  <desc>fillBetween shaded confidence envelope combined with asymmetric p10/p90 error bars. Vector chart with 2 series: 95% CI, Median + p10/p90.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#ffffff"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#101216">Benchmark Latency with 95% Confidence Band &amp; Error Bars</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#6b7280">fillBetween shaded confidence envelope combined with asymmetric p10/p90 error bars</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="100.0" data-pw="728.2" data-ph="300.0" x="65.8" y="100.0" width="728.2" height="300.0" fill="#f6f7f9"/>
+  <line x1="61.8" y1="400.0" x2="65.8" y2="400.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="403.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">10</text>
+  <line x1="65.8" y1="300.0" x2="794.0" y2="300.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="300.0" x2="65.8" y2="300.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="303.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">20</text>
+  <line x1="65.8" y1="200.0" x2="794.0" y2="200.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="200.0" x2="65.8" y2="200.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="203.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">30</text>
+  <line x1="61.8" y1="100.0" x2="65.8" y2="100.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="103.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">40</text>
+  <line x1="65.8" y1="100.0" x2="65.8" y2="400.0" stroke="#101216" stroke-width="1"/>
+  <line x1="65.8" y1="400.0" x2="794.0" y2="400.0" stroke="#101216" stroke-width="1.2"/>
+  <line x1="65.8" y1="400.0" x2="65.8" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="65.8" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">1</text>
+  <line x1="211.4" y1="100.0" x2="211.4" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="211.4" y1="400.0" x2="211.4" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="211.4" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">2</text>
+  <line x1="357.1" y1="100.0" x2="357.1" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="357.1" y1="400.0" x2="357.1" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="357.1" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">3</text>
+  <line x1="502.7" y1="100.0" x2="502.7" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="502.7" y1="400.0" x2="502.7" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="502.7" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">4</text>
+  <line x1="648.4" y1="100.0" x2="648.4" y2="400.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="648.4" y1="400.0" x2="648.4" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="648.4" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">5</text>
+  <line x1="794.0" y1="400.0" x2="794.0" y2="404.0" stroke="#101216" stroke-width="1"/>
+  <text x="794.0" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">6</text>
+  <text x="429.9" y="450.0" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#6b7280">Concurrency Level</text>
+  <text x="16" y="250.0" text-anchor="middle" transform="rotate(-90 16 250.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#6b7280">Latency (ms)</text>
+  <g data-series-group="0">
+  <polygon class="up-fill-between" points="65.8,358.0 211.4,319.0 357.1,282.0 502.7,232.0 648.4,181.0 794.0,132.0 794.0,212.0 648.4,250.0 502.7,291.0 357.1,330.0 211.4,361.0 65.8,392.0" fill="#101216" opacity="0.20"/>
+  </g>
+  <g data-series-group="1">
+  <polyline class="up-line-path" points="65.8,376.0 211.4,342.0 357.1,308.0 502.7,264.0 648.4,219.0 794.0,175.0" fill="none" stroke="#8c94a3" stroke-width="1.8"/>
+  <line class="up-errorbar" x1="65.8" y1="360.0" x2="65.8" y2="388.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="60.8" y1="360.0" x2="70.8" y2="360.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="60.8" y1="388.0" x2="70.8" y2="388.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <circle class="up-mark" data-series="Median + p10/p90" data-label="1" data-value="12.4 (-1.2/+1.6)" cx="65.8" cy="376.0" r="3.6" fill="#ffffff" stroke="#8c94a3" stroke-width="1.8"/>
+  <line class="up-errorbar" x1="211.4" y1="321.0" x2="211.4" y2="357.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="206.4" y1="321.0" x2="216.4" y2="321.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="206.4" y1="357.0" x2="216.4" y2="357.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <circle class="up-mark" data-series="Median + p10/p90" data-label="2" data-value="15.8 (-1.5/+2.1)" cx="211.4" cy="342.0" r="3.6" fill="#ffffff" stroke="#8c94a3" stroke-width="1.8"/>
+  <line class="up-errorbar" x1="357.1" y1="284.0" x2="357.1" y2="326.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="352.1" y1="284.0" x2="362.1" y2="284.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="352.1" y1="326.0" x2="362.1" y2="326.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <circle class="up-mark" data-series="Median + p10/p90" data-label="3" data-value="19.2 (-1.8/+2.4)" cx="357.1" cy="308.0" r="3.6" fill="#ffffff" stroke="#8c94a3" stroke-width="1.8"/>
+  <line class="up-errorbar" x1="502.7" y1="235.0" x2="502.7" y2="285.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="497.7" y1="235.0" x2="507.7" y2="235.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="497.7" y1="285.0" x2="507.7" y2="285.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <circle class="up-mark" data-series="Median + p10/p90" data-label="4" data-value="23.6 (-2.1/+2.9)" cx="502.7" cy="264.0" r="3.6" fill="#ffffff" stroke="#8c94a3" stroke-width="1.8"/>
+  <line class="up-errorbar" x1="648.4" y1="185.0" x2="648.4" y2="243.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="643.4" y1="185.0" x2="653.4" y2="185.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="643.4" y1="243.0" x2="653.4" y2="243.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <circle class="up-mark" data-series="Median + p10/p90" data-label="5" data-value="28.1 (-2.4/+3.4)" cx="648.4" cy="219.0" r="3.6" fill="#ffffff" stroke="#8c94a3" stroke-width="1.8"/>
+  <line class="up-errorbar" x1="794.0" y1="136.0" x2="794.0" y2="202.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="789.0" y1="136.0" x2="799.0" y2="136.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <line x1="789.0" y1="202.0" x2="799.0" y2="202.0" stroke="#8c94a3" stroke-width="1.5"/>
+  <circle class="up-mark" data-series="Median + p10/p90" data-label="6" data-value="32.5 (-2.7/+3.9)" cx="794.0" cy="175.0" r="3.6" fill="#ffffff" stroke="#8c94a3" stroke-width="1.8"/>
+  </g>
+  <line class="up-stat-guide" x1="65.8" y1="265.7" x2="794.0" y2="265.7" stroke="#101216" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.85"/>
+  <rect x="714.0" y="250.7" width="76.0" height="15.0" rx="3" fill="#ffffff" stroke="#101216" stroke-width="0.8" opacity="0.92"/>
+  <text x="752.0" y="261.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#101216">mean 23.433</text>
+  <g class="up-legend-wrapped">
+  <g class="up-legend-item" data-series-idx="0">
+    <rect x="24.0" y="64.0" width="9" height="9" rx="2" fill="#101216"/>
+    <text x="37.0" y="72.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#101216">95% CI</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="1">
+    <rect x="89.0" y="64.0" width="9" height="9" rx="2" fill="#8c94a3"/>
+    <text x="102.0" y="72.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#101216">Median + p10/p90</text>
+  </g>
+  </g>
+</svg>

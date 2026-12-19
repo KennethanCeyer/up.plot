@@ -1,108 +1,114 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" width="820" height="360" role="img" aria-label="Design-System Color Palettes and Colormaps">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="360" rx="12" fill="#ffffff" stroke="#e5e7eb" stroke-width="1" />
-<text x="28" y="34" fill="#101216" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Design-System Color Palettes and Colormaps</text>
-<text x="28" y="52" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Flat monochrome-anchored wrapup tokens and 5 restrained editorial ramps</text>
-<text class="up-custom-mark" data-idx="0" x="48.0" y="81.8" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">Series Palette (themeDark / themeLight)</text>
-<rect class="up-custom-mark" data-idx="1" x="48.0" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#101216" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="2" x="53.8" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#101216</text>
-<rect class="up-custom-mark" data-idx="3" x="138.9" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#8c94a3" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="4" x="144.7" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#8c94a3</text>
-<rect class="up-custom-mark" data-idx="5" x="229.7" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#436082" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="6" x="235.5" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#436082</text>
-<rect class="up-custom-mark" data-idx="7" x="320.6" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#b8c0cd" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="8" x="326.4" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#b8c0cd</text>
-<rect class="up-custom-mark" data-idx="9" x="411.4" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#2e6e54" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="10" x="417.2" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#2e6e54</text>
-<rect class="up-custom-mark" data-idx="11" x="502.3" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#9e7240" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="12" x="508.1" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#9e7240</text>
-<rect class="up-custom-mark" data-idx="13" x="593.2" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#6c618c" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="14" x="599.0" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#6c618c</text>
-<rect class="up-custom-mark" data-idx="15" x="684.0" y="96.4" width="85.1" height="58.6" rx="5.0" fill="#a8464c" fill-opacity="0.92" stroke="#e5e7eb" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="16" x="689.8" y="172.0" fill="#6b7280" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">#a8464c</text>
-<text class="up-custom-mark" data-idx="17" x="48.0" y="207.4" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">slate</text>
-<rect class="up-custom-mark" data-idx="18" x="178.3" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#eef1f5" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="19" x="215.2" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#e5eaf0" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="20" x="252.2" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#dde3eb" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="21" x="289.1" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#d5dde6" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="22" x="326.0" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#cad4e0" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="23" x="362.9" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#b9c6d6" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="24" x="399.9" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#a8b8cb" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="25" x="436.8" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#96aac1" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="26" x="473.7" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#849ab3" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="27" x="510.6" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#7289a2" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="28" x="547.6" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#607792" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="29" x="584.5" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#4e6681" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="30" x="621.4" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#3f556d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="31" x="658.3" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#324459" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="32" x="695.3" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#253344" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="33" x="732.2" y="194.0" width="35.5" height="17.6" rx="5.0" fill="#182330" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="34" x="48.0" y="233.0" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">diverging</text>
-<rect class="up-custom-mark" data-idx="35" x="178.3" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#3b5c82" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="36" x="215.2" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#597698" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="37" x="252.2" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#7791ae" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="38" x="289.1" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#95acc5" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="39" x="326.0" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#b0c3d8" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="40" x="362.9" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#c3d1e0" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="41" x="399.9" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#d6dee8" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="42" x="436.8" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#e8ecf0" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="43" x="473.7" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#efebed" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="44" x="510.6" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#eadbde" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="45" x="547.6" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#e5cccf" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="46" x="584.5" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#e0bcbf" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="47" x="621.4" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#d1a2a5" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="48" x="658.3" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#bf8388" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="49" x="695.3" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#ad656b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="50" x="732.2" y="219.6" width="35.5" height="17.6" rx="5.0" fill="#9c474e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="51" x="48.0" y="258.7" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">sage</text>
-<rect class="up-custom-mark" data-idx="52" x="178.3" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#eef4f1" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="53" x="215.2" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#e5efeb" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="54" x="252.2" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#ddeae5" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="55" x="289.1" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#d5e6df" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="56" x="326.0" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#cde1d9" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="57" x="362.9" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#c5ddd3" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="58" x="399.9" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#afccc1" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="59" x="436.8" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#9bbcaf" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="60" x="473.7" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#86ac9d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="61" x="510.6" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#719c8b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="62" x="547.6" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#5c8c79" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="63" x="584.5" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#507e6c" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="64" x="621.4" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#447160" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="65" x="658.3" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#396453" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="66" x="695.3" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#2d5747" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="67" x="732.2" y="245.2" width="35.5" height="17.6" rx="5.0" fill="#224a3b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="68" x="48.0" y="284.3" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">amber</text>
-<rect class="up-custom-mark" data-idx="69" x="178.3" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#f7f3ec" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="70" x="215.2" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#f3ece2" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="71" x="252.2" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#efe6d8" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="72" x="289.1" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#ebe0ce" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="73" x="326.0" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#e7dac4" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="74" x="362.9" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#e4d4ba" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="75" x="399.9" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#d8c5a5" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="76" x="436.8" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#cdb692" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="77" x="473.7" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#c1a77e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="78" x="510.6" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#b6986a" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="79" x="547.6" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#ab8956" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="80" x="584.5" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#9b7b4b" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="81" x="621.4" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#8c6e41" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="82" x="658.3" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#7c6036" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="83" x="695.3" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#6d532c" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="84" x="732.2" y="270.9" width="35.5" height="17.6" rx="5.0" fill="#5e4622" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<text class="up-custom-mark" data-idx="85" x="48.0" y="309.9" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.0" font-weight="500">ink</text>
-<rect class="up-custom-mark" data-idx="86" x="178.3" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#eff1f4" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="87" x="215.2" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#e6e9ed" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="88" x="252.2" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#dee1e6" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="89" x="289.1" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#d5d9e0" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="90" x="326.0" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#cdd1d9" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="91" x="362.9" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#c5cad3" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="92" x="399.9" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#b2b7c1" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="93" x="436.8" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#9fa5b0" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="94" x="473.7" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#8d939e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="95" x="510.6" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#7a818d" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="96" x="547.6" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#686f7c" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="97" x="584.5" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#565c67" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="98" x="621.4" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#444953" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="99" x="658.3" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#33373e" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="100" x="695.3" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#21242a" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
-<rect class="up-custom-mark" data-idx="101" x="732.2" y="296.5" width="35.5" height="17.6" rx="5.0" fill="#101216" fill-opacity="0.92" stroke="none" stroke-width="1.2" />
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="360" viewBox="0 0 820 360" role="img" aria-label="Design-System Color Palettes and Colormaps">
+  <title>Design-System Color Palettes and Colormaps</title>
+  <desc>Flat monochrome-anchored wrapup tokens and 5 restrained editorial ramps. Vector chart with 0 series.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="360.0" fill="#ffffff"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#101216">Design-System Color Palettes and Colormaps</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#6b7280">Flat monochrome-anchored wrapup tokens and 5 restrained editorial ramps</text>
+  <text class="up-custom-mark" x="32.0" y="88.3" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">Series Palette (themeDark / themeLight)</text>
+  <rect class="up-mark up-custom-mark" x="32.0" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#101216" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="38.0" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#101216</text>
+  <rect class="up-mark up-custom-mark" x="126.9" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#8c94a3" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="132.9" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#8c94a3</text>
+  <rect class="up-mark up-custom-mark" x="221.8" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#436082" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="227.8" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#436082</text>
+  <rect class="up-mark up-custom-mark" x="316.6" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#b8c0cd" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="322.7" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#b8c0cd</text>
+  <rect class="up-mark up-custom-mark" x="411.5" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#2e6e54" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="417.6" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#2e6e54</text>
+  <rect class="up-mark up-custom-mark" x="506.4" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#9e7240" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="512.4" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#9e7240</text>
+  <rect class="up-mark up-custom-mark" x="601.3" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#6c618c" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="607.3" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#6c618c</text>
+  <rect class="up-mark up-custom-mark" x="696.1" y="103.8" width="88.8" height="61.9" rx="5.0" fill="#a8464c" stroke="#e5e7eb" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="702.2" y="183.8" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#6b7280">#a8464c</text>
+  <text class="up-custom-mark" x="32.0" y="221.2" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#101216">slate</text>
+  <rect class="up-mark up-custom-mark" x="168.1" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#eef1f5" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="206.6" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#e5eaf0" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="245.2" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#dde3eb" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="283.7" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#d5dde6" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="322.3" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#cad4e0" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="360.9" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#b9c6d6" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="399.4" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#a8b8cb" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="438.0" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#96aac1" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="476.5" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#849ab3" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="515.1" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#7289a2" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="553.6" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#607792" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="592.2" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#4e6681" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="630.8" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#3f556d" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="669.3" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#324459" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="707.9" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#253344" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="746.4" y="207.0" width="37.0" height="18.6" rx="5.0" fill="#182330" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="32.0" y="248.3" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#101216">diverging</text>
+  <rect class="up-mark up-custom-mark" x="168.1" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#3b5c82" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="206.6" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#597698" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="245.2" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#7791ae" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="283.7" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#95acc5" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="322.3" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#b0c3d8" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="360.9" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#c3d1e0" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="399.4" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#d6dee8" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="438.0" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#e8ecf0" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="476.5" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#efebed" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="515.1" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#eadbde" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="553.6" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#e5cccf" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="592.2" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#e0bcbf" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="630.8" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#d1a2a5" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="669.3" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#bf8388" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="707.9" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#ad656b" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="746.4" y="234.1" width="37.0" height="18.6" rx="5.0" fill="#9c474e" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="32.0" y="275.4" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#101216">sage</text>
+  <rect class="up-mark up-custom-mark" x="168.1" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#eef4f1" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="206.6" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#e5efeb" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="245.2" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#ddeae5" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="283.7" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#d5e6df" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="322.3" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#cde1d9" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="360.9" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#c5ddd3" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="399.4" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#afccc1" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="438.0" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#9bbcaf" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="476.5" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#86ac9d" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="515.1" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#719c8b" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="553.6" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#5c8c79" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="592.2" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#507e6c" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="630.8" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#447160" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="669.3" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#396453" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="707.9" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#2d5747" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="746.4" y="261.2" width="37.0" height="18.6" rx="5.0" fill="#224a3b" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="32.0" y="302.5" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#101216">amber</text>
+  <rect class="up-mark up-custom-mark" x="168.1" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#f7f3ec" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="206.6" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#f3ece2" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="245.2" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#efe6d8" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="283.7" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#ebe0ce" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="322.3" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#e7dac4" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="360.9" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#e4d4ba" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="399.4" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#d8c5a5" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="438.0" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#cdb692" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="476.5" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#c1a77e" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="515.1" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#b6986a" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="553.6" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#ab8956" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="592.2" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#9b7b4b" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="630.8" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#8c6e41" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="669.3" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#7c6036" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="707.9" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#6d532c" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="746.4" y="288.3" width="37.0" height="18.6" rx="5.0" fill="#5e4622" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <text class="up-custom-mark" x="32.0" y="329.5" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12.0" font-weight="600" fill="#101216">ink</text>
+  <rect class="up-mark up-custom-mark" x="168.1" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#eff1f4" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="206.6" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#e6e9ed" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="245.2" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#dee1e6" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="283.7" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#d5d9e0" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="322.3" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#cdd1d9" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="360.9" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#c5cad3" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="399.4" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#b2b7c1" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="438.0" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#9fa5b0" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="476.5" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#8d939e" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="515.1" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#7a818d" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="553.6" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#686f7c" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="592.2" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#565c67" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="630.8" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#444953" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="669.3" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#33373e" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="707.9" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#21242a" stroke="none" stroke-width="1.2" opacity="0.92"/>
+  <rect class="up-mark up-custom-mark" x="746.4" y="315.4" width="37.0" height="18.6" rx="5.0" fill="#101216" stroke="none" stroke-width="1.2" opacity="0.92"/>
 </svg>

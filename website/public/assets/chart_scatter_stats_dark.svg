@@ -1,71 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Batch Size vs Tail Latency (Stat Guides)">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Batch Size vs Tail Latency (Stat Guides)</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Scatter with min, mean, max guides, +/-1 sigma band, and OLS trendline</text>
-<rect class="up-plot-area" data-ml="68.0" data-mt="78.0" data-pw="720.0" data-ph="326.0" x="68.0" y="78.0" width="720.0" height="326.0" rx="10" fill="#0e0f12" />
-<line x1="64.0" y1="404.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="408.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
-<line x1="68.0" y1="322.5" x2="788.0" y2="322.5" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="322.5" x2="68.0" y2="322.5" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="326.5" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">20</text>
-<line x1="68.0" y1="241.0" x2="788.0" y2="241.0" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="241.0" x2="68.0" y2="241.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="245.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">30</text>
-<line x1="68.0" y1="159.5" x2="788.0" y2="159.5" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="159.5" x2="68.0" y2="159.5" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="163.5" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">40</text>
-<line x1="64.0" y1="78.0" x2="68.0" y2="78.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="82.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">50</text>
-<line x1="68.0" y1="78.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<line x1="68.0" y1="404.0" x2="788.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<line x1="68.0" y1="404.0" x2="68.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="68.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="308.0" y1="404.0" x2="308.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="308.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">5</text>
-<line x1="548.0" y1="404.0" x2="548.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="548.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">10</text>
-<line x1="788.0" y1="404.0" x2="788.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="788.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">15</text>
-<rect class="up-stat-band" x="68.0" y="147.8" width="720.0" height="180.0" fill="#ffffff" fill-opacity="0.055" />
-<g class="up-stat-guide">
-<line x1="68.0" y1="86.2" x2="788.0" y2="86.2" stroke="#68a88b" stroke-width="1.25" stroke-dasharray="2 3" opacity="0.82" />
-<rect x="729.4" y="81.0" width="50.6" height="18" rx="4" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="754.7" y="93.2" text-anchor="middle" fill="#68a88b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">max 49</text>
-</g>
-<g class="up-stat-guide">
-<line x1="68.0" y1="237.8" x2="788.0" y2="237.8" stroke="#ffffff" stroke-width="1.25" stroke-dasharray="5 4" opacity="0.82" />
-<rect x="698.9" y="228.3" width="81.1" height="18" rx="4" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="739.4" y="240.5" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">mean 30.392</text>
-</g>
-<g class="up-stat-guide">
-<line x1="68.0" y1="369.8" x2="788.0" y2="369.8" stroke="#c9767b" stroke-width="1.25" stroke-dasharray="2 3" opacity="0.82" />
-<rect x="717.2" y="360.3" width="62.8" height="18" rx="4" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="748.6" y="372.5" text-anchor="middle" fill="#c9767b" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">min 14.2</text>
-</g>
-<g class="up-trendline">
-<line x1="116.0" y1="378.4" x2="644.0" y2="97.2" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="6 4" opacity="0.85" />
-<rect x="78.0" y="86.0" width="100.8" height="19" rx="4" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="128.4" y="99.0" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600">trend R²=0.96</text>
-</g>
-<g data-series-group="0">
-<circle class="up-mark" data-series="Observations" data-idx="0" data-label="1" data-value="14.2" cx="116.0" cy="369.8" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (1, 14.2)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="1" data-label="2" data-value="18.6" cx="164.0" cy="333.9" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (2, 18.6)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="2" data-label="3" data-value="16.4" cx="212.0" cy="351.8" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (3, 16.4)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="3" data-label="4" data-value="23.1" cx="260.0" cy="297.2" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (4, 23.1)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="4" data-label="5" data-value="27.8" cx="308.0" cy="258.9" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (5, 27.8)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="5" data-label="6" data-value="25.4" cx="356.0" cy="278.5" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (6, 25.4)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="6" data-label="7" data-value="31.2" cx="404.0" cy="231.2" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (7, 31.2)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="7" data-label="8" data-value="36.8" cx="452.0" cy="185.6" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (8, 36.8)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="8" data-label="9" data-value="34.5" cx="500.0" cy="204.3" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (9, 34.5)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="9" data-label="10" data-value="41.2" cx="548.0" cy="149.7" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (10, 41.2)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="10" data-label="11" data-value="46.5" cx="596.0" cy="106.5" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (11, 46.5)</title></circle>
-<circle class="up-mark" data-series="Observations" data-idx="11" data-label="12" data-value="49" cx="644.0" cy="86.1" r="4.6" fill="#ffffff" fill-opacity="0.88" stroke="#0e0f12" stroke-width="1.4"><title>Observations (12, 49)</title></circle>
-</g>
-<text x="428.0" y="446.0" text-anchor="middle" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Batch Size (k)</text>
-<text x="18" y="241.0" text-anchor="middle" transform="rotate(-90 18 241.0)" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Latency (ms)</text>
-<g class="up-legend-item" data-series-idx="0" style="cursor:pointer">
-<rect x="686.4" y="23.5" width="9" height="9" rx="2" fill="#ffffff" stroke="none" stroke-width="1" />
-<text x="700.4" y="32.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Observations</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Batch Size vs Tail Latency (Stat Guides)">
+  <title>Batch Size vs Tail Latency (Stat Guides)</title>
+  <desc>Scatter with min, mean, max guides, +/-1 sigma band, and OLS trendline. Vector chart with 1 series: Observations.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Batch Size vs Tail Latency (Stat Guides)</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Scatter with min, mean, max guides, +/-1 sigma band, and OLS trendline</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="76.0" data-pw="728.2" data-ph="324.0" x="65.8" y="76.0" width="728.2" height="324.0" fill="#0e0f12"/>
+  <line x1="61.8" y1="400.0" x2="65.8" y2="400.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="403.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">10</text>
+  <line x1="65.8" y1="319.0" x2="794.0" y2="319.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="319.0" x2="65.8" y2="319.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="322.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">20</text>
+  <line x1="65.8" y1="238.0" x2="794.0" y2="238.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="238.0" x2="65.8" y2="238.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="241.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">30</text>
+  <line x1="65.8" y1="157.0" x2="794.0" y2="157.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="157.0" x2="65.8" y2="157.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="160.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">40</text>
+  <line x1="61.8" y1="76.0" x2="65.8" y2="76.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="79.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">50</text>
+  <line x1="65.8" y1="76.0" x2="65.8" y2="400.0" stroke="#3f434e" stroke-width="1"/>
+  <line x1="65.8" y1="400.0" x2="794.0" y2="400.0" stroke="#3f434e" stroke-width="1.2"/>
+  <line x1="65.8" y1="400.0" x2="65.8" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="65.8" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0</text>
+  <line x1="308.5" y1="76.0" x2="308.5" y2="400.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="308.5" y1="400.0" x2="308.5" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="308.5" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">5</text>
+  <line x1="551.3" y1="76.0" x2="551.3" y2="400.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="551.3" y1="400.0" x2="551.3" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="551.3" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">10</text>
+  <line x1="794.0" y1="400.0" x2="794.0" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="794.0" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">15</text>
+  <text x="429.9" y="450.0" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Batch Size (k)</text>
+  <text x="16" y="238.0" text-anchor="middle" transform="rotate(-90 16 238.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Latency (ms)</text>
+  <g data-series-group="0">
+  <circle class="up-mark" data-series="Observations" data-label="0" data-value="14.2" cx="114.3" cy="366.0" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="1" data-value="18.6" cx="162.9" cy="330.3" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="2" data-value="16.4" cx="211.4" cy="348.2" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="3" data-value="23.1" cx="260.0" cy="293.9" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="4" data-value="27.8" cx="308.5" cy="255.8" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="5" data-value="25.4" cx="357.1" cy="275.3" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="6" data-value="31.2" cx="405.6" cy="228.3" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="7" data-value="36.8" cx="454.2" cy="182.9" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="8" data-value="34.5" cx="502.7" cy="201.5" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="9" data-value="41.2" cx="551.3" cy="147.3" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="10" data-value="46.5" cx="599.8" cy="104.4" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  <circle class="up-mark" data-series="Observations" data-label="11" data-value="49" cx="648.4" cy="84.1" r="4.6" fill="#ffffff" fill-opacity="0.86" stroke="#ffffff" stroke-width="1.4"/>
+  </g>
+  <rect class="up-stat-band" x="65.8" y="145.4" width="728.2" height="178.9" fill="#8b92a1" opacity="0.09"/>
+  <line class="up-stat-guide" x1="65.8" y1="84.1" x2="794.0" y2="84.1" stroke="#68a88b" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
+  <rect x="744.0" y="78.0" width="46.0" height="15.0" rx="3" fill="#000000" stroke="#68a88b" stroke-width="0.8" opacity="0.92"/>
+  <text x="767.0" y="89.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#68a88b">max 49</text>
+  <line class="up-stat-guide" x1="65.8" y1="234.8" x2="794.0" y2="234.8" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="6 3" opacity="0.85"/>
+  <rect x="71.8" y="219.8" width="76.0" height="15.0" rx="3" fill="#000000" stroke="#ffffff" stroke-width="0.8" opacity="0.92"/>
+  <text x="109.8" y="230.8" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#ffffff">mean 30.392</text>
+  <line class="up-stat-guide" x1="65.8" y1="366.0" x2="794.0" y2="366.0" stroke="#c9767b" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.85"/>
+  <rect x="732.0" y="351.0" width="58.0" height="15.0" rx="3" fill="#000000" stroke="#c9767b" stroke-width="0.8" opacity="0.92"/>
+  <text x="761.0" y="362.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9" font-weight="600" fill="#c9767b">min 14.2</text>
+  <line class="up-trendline" x1="65.8" y1="400.0" x2="794.0" y2="76.0" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <rect x="690.0" y="82.0" width="96.0" height="16" rx="3" fill="#000000" stroke="#262626" stroke-width="0.9"/>
+  <text x="738.0" y="93.5" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#ffffff">trend R²=0.96</text>
 </svg>

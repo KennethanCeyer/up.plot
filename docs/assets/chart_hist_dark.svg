@@ -1,60 +1,70 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Request Latency Distribution">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Request Latency Distribution</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Density histogram with smooth Silverman Gaussian KDE overlay</text>
-<rect class="up-plot-area" data-ml="68.0" data-mt="78.0" data-pw="720.0" data-ph="326.0" x="68.0" y="78.0" width="720.0" height="326.0" rx="10" fill="#0e0f12" />
-<line x1="64.0" y1="404.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="408.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="68.0" y1="338.8" x2="788.0" y2="338.8" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="338.8" x2="68.0" y2="338.8" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="342.8" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.1</text>
-<line x1="68.0" y1="273.6" x2="788.0" y2="273.6" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="273.6" x2="68.0" y2="273.6" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="277.6" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.2</text>
-<line x1="68.0" y1="208.4" x2="788.0" y2="208.4" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="208.4" x2="68.0" y2="208.4" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="212.4" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.3</text>
-<line x1="68.0" y1="143.2" x2="788.0" y2="143.2" stroke="#1c1e24" stroke-width="1" />
-<line x1="64.0" y1="143.2" x2="68.0" y2="143.2" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="147.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.4</text>
-<line x1="64.0" y1="78.0" x2="68.0" y2="78.0" stroke="#3f434e" stroke-width="1" />
-<text x="58.0" y="82.0" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0.5</text>
-<line x1="68.0" y1="78.0" x2="68.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<line x1="68.0" y1="404.0" x2="788.0" y2="404.0" stroke="#3f434e" stroke-width="1.2" />
-<line x1="68.0" y1="404.0" x2="68.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="68.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">-2</text>
-<line x1="212.0" y1="404.0" x2="212.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="212.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">0</text>
-<line x1="356.0" y1="404.0" x2="356.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="356.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">2</text>
-<line x1="500.0" y1="404.0" x2="500.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="500.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">4</text>
-<line x1="644.0" y1="404.0" x2="644.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="644.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">6</text>
-<line x1="788.0" y1="404.0" x2="788.0" y2="408.0" stroke="#3f434e" stroke-width="1" />
-<text x="788.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">8</text>
-<g data-series-group="0">
-<rect class="up-mark" data-series="Samples" data-idx="0" data-basey="404.0" data-label="1.2..1.725" data-value="0.19" x="299.9" y="279.8" width="34.8" height="124.2" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>1.2..1.725: 0.19</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="1" data-basey="404.0" data-label="1.725..2.25" data-value="0.381" x="337.7" y="155.6" width="34.8" height="248.4" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>1.725..2.25: 0.381</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="2" data-basey="404.0" data-label="2.25..2.775" data-value="0.286" x="375.5" y="217.7" width="34.8" height="186.3" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>2.25..2.775: 0.286</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="3" data-basey="404.0" data-label="2.775..3.3" data-value="0.476" x="413.3" y="93.5" width="34.8" height="310.5" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>2.775..3.3: 0.476</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="4" data-basey="404.0" data-label="3.3..3.825" data-value="0.19" x="451.1" y="279.8" width="34.8" height="124.2" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>3.3..3.825: 0.19</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="5" data-basey="404.0" data-label="3.825..4.35" data-value="0.095" x="488.9" y="341.9" width="34.8" height="62.1" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>3.825..4.35: 0.095</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="6" data-basey="404.0" data-label="4.35..4.875" data-value="0.095" x="526.7" y="341.9" width="34.8" height="62.1" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>4.35..4.875: 0.095</title></rect>
-<rect class="up-mark" data-series="Samples" data-idx="7" data-basey="404.0" data-label="4.875..5.4" data-value="0.19" x="564.5" y="279.8" width="34.8" height="124.2" rx="3" fill="#8590a2" fill-opacity="0.24" stroke="#8590a2" stroke-width="1.1"><title>4.875..5.4: 0.19</title></rect>
-</g>
-<g data-series-group="1">
-<path class="up-line-path" data-series="KDE" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M 204.1 399.8 C 205.9 399.4, 211.1 398.3, 214.6 397.3 C 218.1 396.2, 221.6 395.0, 225.0 393.5 C 228.5 392.1, 232.0 390.4, 235.5 388.4 C 239.0 386.4, 242.4 384.2, 245.9 381.6 C 249.4 379.0, 252.9 376.1, 256.4 372.9 C 259.9 369.7, 263.3 366.1, 266.8 362.2 C 270.3 358.4, 273.8 354.1, 277.3 349.6 C 280.7 345.1, 284.2 340.2, 287.7 335.2 C 291.2 330.1, 294.7 324.7, 298.1 319.2 C 301.6 313.7, 305.1 307.9, 308.6 302.0 C 312.1 296.2, 315.6 290.2, 319.0 284.2 C 322.5 278.3, 326.0 272.2, 329.5 266.3 C 333.0 260.5, 336.4 254.6, 339.9 249.0 C 343.4 243.4, 346.9 237.9, 350.4 232.9 C 353.9 227.9, 357.3 223.0, 360.8 218.7 C 364.3 214.4, 367.8 210.5, 371.3 207.1 C 374.7 203.7, 378.2 200.8, 381.7 198.6 C 385.2 196.3, 388.7 194.6, 392.2 193.6 C 395.6 192.5, 399.1 192.1, 402.6 192.3 C 406.1 192.4, 409.6 193.3, 413.0 194.6 C 416.5 196.0, 420.0 198.0, 423.5 200.4 C 427.0 202.8, 430.5 205.8, 433.9 209.1 C 437.4 212.4, 440.9 216.2, 444.4 220.1 C 447.9 224.1, 451.3 228.4, 454.8 232.6 C 458.3 236.9, 461.8 241.5, 465.3 245.9 C 468.7 250.3, 472.2 254.8, 475.7 259.1 C 479.2 263.4, 482.7 267.7, 486.2 271.7 C 489.6 275.8, 493.1 279.7, 496.6 283.3 C 500.1 287.0, 503.6 290.5, 507.0 293.7 C 510.5 297.0, 514.0 300.0, 517.5 302.9 C 521.0 305.7, 524.5 308.4, 527.9 310.9 C 531.4 313.4, 534.9 315.8, 538.4 318.1 C 541.9 320.4, 545.3 322.6, 548.8 324.7 C 552.3 326.9, 555.8 328.9, 559.3 331.1 C 562.8 333.2, 566.2 335.2, 569.7 337.4 C 573.2 339.5, 576.7 341.7, 580.2 343.9 C 583.6 346.1, 587.1 348.3, 590.6 350.6 C 594.1 352.8, 597.6 355.2, 601.1 357.5 C 604.5 359.8, 608.0 362.1, 611.5 364.4 C 615.0 366.8, 618.5 369.1, 621.9 371.3 C 625.4 373.5, 628.9 375.7, 632.4 377.8 C 635.9 379.8, 639.3 381.8, 642.8 383.7 C 646.3 385.5, 649.8 387.2, 653.3 388.8 C 656.8 390.4, 660.2 391.8, 663.7 393.1 C 667.2 394.3, 670.7 395.4, 674.2 396.4 C 677.6 397.4, 681.1 398.2, 684.6 399.0 C 688.1 399.7, 693.3 400.5, 695.1 400.8" />
-</g>
-<text x="428.0" y="446.0" text-anchor="middle" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Latency (ms)</text>
-<text x="18" y="241.0" text-anchor="middle" transform="rotate(-90 18 241.0)" fill="#8b92a1" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12">Density</text>
-<g class="up-legend-item" data-series-idx="1" style="cursor:pointer">
-<rect x="747.6" y="23.5" width="9" height="9" rx="2" fill="#ffffff" stroke="none" stroke-width="1" />
-<text x="761.6" y="32.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">KDE</text>
-</g>
-<g class="up-legend-item" data-series-idx="0" style="cursor:pointer">
-<rect x="664.0" y="23.5" width="9" height="9" rx="2" fill="#8590a2" stroke="none" stroke-width="1" />
-<text x="678.0" y="32.0" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Samples</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Request Latency Distribution">
+  <title>Request Latency Distribution</title>
+  <desc>Density histogram with smooth Silverman Gaussian KDE overlay. Vector chart with 2 series: Samples, KDE.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Request Latency Distribution</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Density histogram with smooth Silverman Gaussian KDE overlay</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="76.0" data-pw="728.2" data-ph="324.0" x="65.8" y="76.0" width="728.2" height="324.0" fill="#0e0f12"/>
+  <line x1="61.8" y1="400.0" x2="65.8" y2="400.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="403.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0</text>
+  <line x1="65.8" y1="335.2" x2="794.0" y2="335.2" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="335.2" x2="65.8" y2="335.2" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="338.7" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0.1</text>
+  <line x1="65.8" y1="270.4" x2="794.0" y2="270.4" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="270.4" x2="65.8" y2="270.4" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="273.9" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0.2</text>
+  <line x1="65.8" y1="205.6" x2="794.0" y2="205.6" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="205.6" x2="65.8" y2="205.6" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="209.1" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0.3</text>
+  <line x1="65.8" y1="140.8" x2="794.0" y2="140.8" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="61.8" y1="140.8" x2="65.8" y2="140.8" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="144.3" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0.4</text>
+  <line x1="61.8" y1="76.0" x2="65.8" y2="76.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="57.8" y="79.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0.5</text>
+  <line x1="65.8" y1="76.0" x2="65.8" y2="400.0" stroke="#3f434e" stroke-width="1"/>
+  <line x1="65.8" y1="400.0" x2="794.0" y2="400.0" stroke="#3f434e" stroke-width="1.2"/>
+  <line x1="65.8" y1="400.0" x2="65.8" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="65.8" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">-2</text>
+  <line x1="211.4" y1="76.0" x2="211.4" y2="400.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="211.4" y1="400.0" x2="211.4" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="211.4" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">0</text>
+  <line x1="357.1" y1="76.0" x2="357.1" y2="400.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="357.1" y1="400.0" x2="357.1" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="357.1" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">2</text>
+  <line x1="502.7" y1="76.0" x2="502.7" y2="400.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="502.7" y1="400.0" x2="502.7" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="502.7" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">4</text>
+  <line x1="648.4" y1="76.0" x2="648.4" y2="400.0" stroke="#1c1e24" stroke-width="1"/>
+  <line x1="648.4" y1="400.0" x2="648.4" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="648.4" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">6</text>
+  <line x1="794.0" y1="400.0" x2="794.0" y2="404.0" stroke="#3f434e" stroke-width="1"/>
+  <text x="794.0" y="418.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#8b92a1">8</text>
+  <text x="429.9" y="450.0" text-anchor="middle" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Latency (ms)</text>
+  <text x="16" y="238.0" text-anchor="middle" transform="rotate(-90 16 238.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#8b92a1">Density</text>
+  <g data-series-group="0">
+  <rect class="up-mark" data-series="Samples" data-label="1.462" data-value="0.19" x="299.8" y="276.6" width="36.2" height="123.4" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="1.988" data-value="0.381" x="338.1" y="153.1" width="36.2" height="246.9" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="2.513" data-value="0.286" x="376.3" y="214.9" width="36.2" height="185.1" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="3.038" data-value="0.476" x="414.5" y="91.4" width="36.2" height="308.6" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="3.562" data-value="0.19" x="452.7" y="276.6" width="36.2" height="123.4" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="4.088" data-value="0.095" x="491.0" y="338.3" width="36.2" height="61.7" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="4.612" data-value="0.095" x="529.2" y="338.3" width="36.2" height="61.7" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  <rect class="up-mark" data-series="Samples" data-label="5.138" data-value="0.19" x="567.4" y="276.6" width="36.2" height="123.4" rx="1.5" fill="#ffffff" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.1"/>
+  </g>
+  <g data-series-group="1">
+  <path class="up-line-path" data-series="KDE" d="M 132.0,399.9 C134.3,399.9 141.1,399.9 145.6,399.9 C150.1,399.8 154.7,399.8 159.2,399.6 C163.7,399.5 168.3,399.4 172.8,399.2 C177.4,398.9 181.9,398.7 186.4,398.2 C191.0,397.8 195.5,397.3 200.0,396.5 C204.6,395.7 209.1,394.8 213.6,393.4 C218.2,392.1 222.7,390.5 227.2,388.5 C231.8,386.4 236.3,384.1 240.9,381.1 C245.4,378.1 249.9,374.7 254.5,370.8 C259.0,366.8 263.5,362.2 268.1,357.2 C272.6,352.1 277.1,346.5 281.7,340.4 C286.2,334.3 290.7,327.7 295.3,320.8 C299.8,313.9 304.3,306.5 308.9,299.1 C313.4,291.7 318.0,283.8 322.5,276.3 C327.0,268.7 331.6,260.9 336.1,253.6 C340.6,246.3 345.2,239.0 349.7,232.4 C354.2,225.8 358.8,219.6 363.3,214.2 C367.8,208.9 372.4,204.1 376.9,200.4 C381.4,196.7 386.0,193.8 390.5,192.0 C395.1,190.2 399.6,189.4 404.1,189.6 C408.7,189.8 413.2,191.1 417.7,193.2 C422.3,195.3 426.8,198.5 431.3,202.3 C435.9,206.0 440.4,210.7 444.9,215.6 C449.5,220.5 454.0,226.1 458.5,231.6 C463.1,237.1 467.6,243.0 472.2,248.6 C476.7,254.2 481.2,259.8 485.8,265.1 C490.3,270.4 494.8,275.5 499.4,280.1 C503.9,284.8 508.4,289.2 513.0,293.2 C517.5,297.2 522.0,300.8 526.6,304.3 C531.1,307.7 535.7,310.8 540.2,313.7 C544.7,316.7 549.3,319.5 553.8,322.2 C558.3,325.0 562.9,327.6 567.4,330.3 C571.9,333.0 576.5,335.7 581.0,338.5 C585.5,341.3 590.1,344.2 594.6,347.1 C599.1,350.0 603.7,353.0 608.2,355.9 C612.8,358.9 617.3,361.9 621.8,364.8 C626.4,367.7 630.9,370.6 635.4,373.2 C640.0,375.9 644.5,378.5 649.0,380.7 C653.6,383.0 658.1,385.1 662.6,387.0 C667.2,388.8 671.7,390.4 676.2,391.7 C680.8,393.1 685.3,394.2 689.9,395.1 C694.4,396.0 698.9,396.7 703.5,397.3 C708.0,397.9 712.5,398.3 717.1,398.6 C721.6,398.9 726.1,399.2 730.7,399.3 C735.2,399.5 739.7,399.6 744.3,399.7 C748.8,399.8 753.3,399.8 757.9,399.9 C762.4,399.9 769.2,399.9 771.5,400.0" fill="none" stroke="#8590a2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g class="up-legend-item" data-series-idx="1">
+    <rect x="750.5" y="22.0" width="9" height="9" rx="2" fill="#8590a2"/>
+    <text x="763.5" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">KDE</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="0">
+    <rect x="679.0" y="22.0" width="9" height="9" rx="2" fill="#ffffff"/>
+    <text x="692.0" y="30.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#ffffff">Samples</text>
+  </g>
 </svg>

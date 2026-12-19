@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Latency Distributions (Violin + Beeswarm Overlay)">
+  <title>Latency Distributions (Violin + Beeswarm Overlay)</title>
+  <desc>Mirrored KDE envelopes with individual observations revealing bimodal tails. Vector chart with 3 series: Edge Cache, Hybrid, Cold Origin.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#ffffff"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#101216">Latency Distributions (Violin + Beeswarm Overlay)</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#6b7280">Mirrored KDE envelopes with individual observations revealing bimodal tails</text>
+  <rect class="up-plot-area" data-ml="65.8" data-mt="100.0" data-pw="728.2" data-ph="312.0" x="65.8" y="100.0" width="728.2" height="312.0" fill="#f6f7f9"/>
+  <line x1="61.8" y1="412.0" x2="65.8" y2="412.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="415.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">-5</text>
+  <line x1="65.8" y1="334.0" x2="794.0" y2="334.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="334.0" x2="65.8" y2="334.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="337.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">0</text>
+  <line x1="65.8" y1="256.0" x2="794.0" y2="256.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="256.0" x2="65.8" y2="256.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="259.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">5</text>
+  <line x1="65.8" y1="178.0" x2="794.0" y2="178.0" stroke="#e7ebf1" stroke-width="1"/>
+  <line x1="61.8" y1="178.0" x2="65.8" y2="178.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="181.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">10</text>
+  <line x1="61.8" y1="100.0" x2="65.8" y2="100.0" stroke="#101216" stroke-width="1"/>
+  <text x="57.8" y="103.5" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">15</text>
+  <line x1="65.8" y1="100.0" x2="65.8" y2="412.0" stroke="#101216" stroke-width="1"/>
+  <line x1="65.8" y1="412.0" x2="794.0" y2="412.0" stroke="#101216" stroke-width="1.2"/>
+  <line x1="187.2" y1="412.0" x2="187.2" y2="416.0" stroke="#101216" stroke-width="1"/>
+  <text x="187.2" y="430.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">Edge Cache</text>
+  <line x1="429.9" y1="412.0" x2="429.9" y2="416.0" stroke="#101216" stroke-width="1"/>
+  <text x="429.9" y="430.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">Hybrid</text>
+  <line x1="672.6" y1="412.0" x2="672.6" y2="416.0" stroke="#101216" stroke-width="1"/>
+  <text x="672.6" y="430.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" fill="#6b7280">Cold Origin</text>
+  <text x="16" y="256.0" text-anchor="middle" transform="rotate(-90 16 256.0)" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" font-weight="600" fill="#6b7280">Response Time (ms)</text>
+  <polygon class="up-mark up-violin-body" data-series="Violin" data-label="Edge Cache" data-value="density" points="187.2,331.9 187.2,330.5 187.3,329.0 187.5,327.6 188.0,326.2 189.0,324.7 190.6,323.3 193.0,321.8 196.5,320.4 200.9,319.0 206.0,317.5 211.2,316.1 216.1,314.6 220.2,313.2 223.0,311.7 224.7,310.3 225.2,308.9 224.9,307.4 223.9,306.0 222.4,304.5 220.4,303.1 217.7,301.7 214.6,300.2 210.9,298.8 207.0,297.3 202.9,295.9 198.9,294.4 195.4,293.0 192.5,291.6 190.3,290.1 188.9,288.7 188.0,287.2 187.5,285.8 187.3,284.4 187.2,282.9 187.2,281.5 187.1,281.5 187.1,282.9 187.0,284.4 186.8,285.8 186.3,287.2 185.5,288.7 184.0,290.1 181.9,291.6 179.0,293.0 175.4,294.4 171.4,295.9 167.4,297.3 163.4,298.8 159.8,300.2 156.6,301.7 154.0,303.1 151.9,304.5 150.4,306.0 149.5,307.4 149.2,308.9 149.7,310.3 151.3,311.7 154.1,313.2 158.2,314.6 163.1,316.1 168.4,317.5 173.4,319.0 177.8,320.4 181.3,321.8 183.8,323.3 185.4,324.7 186.3,326.2 186.8,327.6 187.0,329.0 187.1,330.5 187.1,331.9" fill="#101216" fill-opacity="0.18" stroke="#101216" stroke-width="1.5"/>
+  <line class="up-violin-iqr" x1="187.2" y1="311.8" x2="187.2" y2="303.2" stroke="#101216" stroke-width="4" stroke-linecap="round"/>
+  <circle class="up-violin-med" cx="187.2" cy="307.5" r="3" fill="#ffffff" stroke="#101216" stroke-width="1.5"/>
+  <text x="229.2" y="311.0" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6b7280">1.7</text>
+  <circle class="up-swarm-dot" cx="167.4" cy="316.8" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="170.2" cy="313.7" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="173.1" cy="312.2" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="175.9" cy="310.6" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="178.7" cy="309.0" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="181.5" cy="305.9" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="184.3" cy="304.4" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="187.2" cy="302.8" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="190.0" cy="299.7" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="192.8" cy="296.6" r="2.4" fill="#101216" stroke="#ffffff" stroke-width="0.7"/>
+  <polygon class="up-mark up-violin-body" data-series="Violin" data-label="Hybrid" data-value="density" points="429.9,361.8 430.0,356.7 430.1,351.5 430.4,346.4 431.0,341.2 432.2,336.1 434.2,330.9 437.2,325.7 441.1,320.6 445.8,315.4 450.5,310.3 454.4,305.1 456.9,300.0 457.5,294.8 456.7,289.6 455.5,284.5 455.0,279.3 455.9,274.2 458.6,269.0 462.3,263.9 465.8,258.7 467.9,253.6 467.6,248.4 464.6,243.2 459.5,238.1 453.2,232.9 446.9,227.8 441.3,222.6 436.9,217.5 433.9,212.3 432.0,207.1 430.9,202.0 430.3,196.8 430.1,191.7 430.0,186.5 429.9,181.4 429.9,181.4 429.8,186.5 429.7,191.7 429.5,196.8 428.9,202.0 427.8,207.1 425.9,212.3 422.9,217.5 418.5,222.6 412.9,227.8 406.6,232.9 400.3,238.1 395.2,243.2 392.2,248.4 391.9,253.6 394.0,258.7 397.5,263.9 401.2,269.0 403.9,274.2 404.8,279.3 404.3,284.5 403.1,289.6 402.3,294.8 402.9,300.0 405.4,305.1 409.3,310.3 414.0,315.4 418.7,320.6 422.6,325.7 425.6,330.9 427.6,336.1 428.8,341.2 429.4,346.4 429.7,351.5 429.8,356.7 429.9,361.8" fill="#8c94a3" fill-opacity="0.18" stroke="#8c94a3" stroke-width="1.5"/>
+  <line class="up-violin-iqr" x1="429.9" y1="295.8" x2="429.9" y2="250.5" stroke="#101216" stroke-width="4" stroke-linecap="round"/>
+  <circle class="up-violin-med" cx="429.9" cy="257.6" r="3" fill="#ffffff" stroke="#101216" stroke-width="1.5"/>
+  <text x="471.9" y="261.1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6b7280">4.9</text>
+  <circle class="up-swarm-dot" cx="415.8" cy="302.8" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="418.6" cy="299.7" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="421.4" cy="296.6" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="424.3" cy="293.4" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="427.1" cy="259.1" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="429.9" cy="256.0" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="432.7" cy="252.9" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="435.5" cy="249.8" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="438.4" cy="245.1" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="441.2" cy="240.4" r="2.4" fill="#8c94a3" stroke="#ffffff" stroke-width="0.7"/>
+  <polygon class="up-mark up-violin-body" data-series="Violin" data-label="Cold Origin" data-value="density" points="672.7,299.5 672.7,295.0 672.8,290.6 673.0,286.1 673.5,281.7 674.4,277.3 676.0,272.8 678.5,268.4 681.9,263.9 686.2,259.5 691.2,255.0 696.4,250.6 701.2,246.1 705.3,241.7 708.3,237.2 710.1,232.8 710.6,228.3 710.2,223.9 708.8,219.5 706.9,215.0 704.5,210.6 701.9,206.1 699.0,201.7 695.7,197.2 692.1,192.8 688.2,188.3 684.4,183.9 680.8,179.4 677.9,175.0 675.8,170.6 674.3,166.1 673.5,161.7 673.0,157.2 672.8,152.8 672.7,148.3 672.7,143.9 672.6,143.9 672.6,148.3 672.5,152.8 672.3,157.2 671.8,161.7 670.9,166.1 669.5,170.6 667.3,175.0 664.4,179.4 660.9,183.9 657.0,188.3 653.2,192.8 649.6,197.2 646.3,201.7 643.4,206.1 640.7,210.6 638.4,215.0 636.4,219.5 635.1,223.9 634.6,228.3 635.2,232.8 637.0,237.2 639.9,241.7 644.0,246.1 648.9,250.6 654.1,255.0 659.0,259.5 663.4,263.9 666.8,268.4 669.3,272.8 670.9,277.3 671.8,281.7 672.3,286.1 672.5,290.6 672.6,295.0 672.6,299.5" fill="#436082" fill-opacity="0.18" stroke="#436082" stroke-width="1.5"/>
+  <line class="up-violin-iqr" x1="672.6" y1="237.7" x2="672.6" y2="210.0" stroke="#101216" stroke-width="4" stroke-linecap="round"/>
+  <circle class="up-violin-med" cx="672.6" cy="224.0" r="3" fill="#ffffff" stroke="#101216" stroke-width="1.5"/>
+  <text x="714.6" y="227.5" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#6b7280">7.05</text>
+  <circle class="up-swarm-dot" cx="664.2" cy="252.9" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="667.0" cy="243.5" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="669.8" cy="238.8" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="672.6" cy="234.2" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="675.5" cy="226.4" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="678.3" cy="221.7" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="681.1" cy="217.0" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="683.9" cy="207.6" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="686.7" cy="199.8" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <circle class="up-swarm-dot" cx="689.6" cy="190.5" r="2.4" fill="#436082" stroke="#ffffff" stroke-width="0.7"/>
+  <g class="up-legend-wrapped">
+  <g class="up-legend-item" data-series-idx="0">
+    <rect x="24.0" y="64.0" width="9" height="9" rx="2" fill="#101216"/>
+    <text x="37.0" y="72.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#101216">Edge Cache</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="1">
+    <rect x="115.0" y="64.0" width="9" height="9" rx="2" fill="#8c94a3"/>
+    <text x="128.0" y="72.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#101216">Hybrid</text>
+  </g>
+  <g class="up-legend-item" data-series-idx="2">
+    <rect x="180.0" y="64.0" width="9" height="9" rx="2" fill="#436082"/>
+    <text x="193.0" y="72.0" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#101216">Cold Origin</text>
+  </g>
+  </g>
+</svg>

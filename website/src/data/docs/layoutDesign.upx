@@ -1,0 +1,482 @@
+// Documentation Chapters 12-16: Layout, Annotations & Design System
+// (Scales & Axes, Subplots & Faceting, Annotations & Callouts, Custom Marks, Color Palettes & Themes)
+
+export const LAYOUT_DESIGN_CHAPTERS = [
+    {
+        slug: "scales-axes",
+        group: "Layout & Design",
+        title: "Scales, Axes & Tick Formatting",
+        subtitle: "Log10/Log2/LogE, Symlog, Sqrt/Power, Datetime auto-ticks, inverted axes, and SI/Currency/Percent formatters",
+        description: "Control mathematical axis transformations, explicit domain locking, inverted depth/rank axes, dual Y axes (`twinx`), and human-friendly tick formatters across all Cartesian charts.",
+        sections: [
+            {
+                id: "scale-catalog",
+                heading: "1. Built-In Mathematical & Temporal Scales",
+                body: "Linear scales distort data spanning multiple orders of magnitude or Unix timestamps. `up.plot` ships eight first-class `ScaleSpec` transforms in `src/scale.up`:",
+                table: {
+                    headers: ["Scale Constant / Helper", "Domain Behavior", "Ideal Use Case"],
+                    rows: [
+                        ["SCALE_LINEAR", "Standard `y` mapping", "Uniform intervals, bar charts, linear measurements"],
+                        ["SCALE_LOG10 / setLogY(true)", "Positive values `> 0`; decade ticks `10^k`", "Throughput scaling, p99 latency, power laws"],
+                        ["SCALE_LOG2 / SCALE_LOGE", "Base-2 or natural-log mapping", "Memory powers (`2^n` bytes), information bits, exponential decay"],
+                        ["setSymlogY(linthresh)", "Linear inside `[-t, +t]`, log outside", "Signed metrics spanning negative, zero, and huge positive values"],
+                        ["setSqrtY(true) / setPowerY(p)", "Signed power `sign(v)*|v|^p`", "Count distributions, mild right-skew compression"],
+                        ["setDatetimeX(true)", "UTC Gregorian Unix-epoch seconds", "Automatic Year / Month / Day / Hour:Min tick selection"],
+                        ["setInvertY(true) / setInvertX(true)", "Flips axis direction", "Rank charts (#1 at top), ocean/geological depth profiles"]
+                    ]
+                }
+            },
+            {
+                id: "log-scale-showcase",
+                heading: "2. Multi-Order Log10 Y Axis + SI Tick Formatting",
+                body: "Pairing `.setYScale(SCALE_LOG10)` with `.setYFormat(FMT_SI)` transforms exponential throughput curves spanning `100` to `620,000` into straight comparative slopes with crisp `100`, `1K`, `10K`, `100K`, `1M` tick labels.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "doc_log_scale",
+                    alt: "Multi-Order Scaling Curve using base-10 logarithmic Y axis and SI tick formatting",
+                    caption: "Real native up.plot SVG with SCALE_LOG10 and FMT_SI across four orders of magnitude (Dark and Light themes).",
+                    badge: "Native up.plot Log10 + SI SVG"
+                }
+            },
+            {
+                id: "formatters-live",
+                heading: "3. Custom Tick Formatters & Explicit Domain Locking (Live Run)",
+                body: "Format tick labels cleanly using `FMT_SI` (`1.2K`, `3.4M`), `FMT_PERCENT` (`42%`), `FMT_CURRENCY` (`$1.2K` with `.setCurrencySymbol(\"€\")`), `FMT_SCI`, or `FMT_DATETIME`, and pin axis domains with `setXDomain` / `setYDomain` for apples-to-apples comparisons across releases.",
+                widget: {
+                    type: "live-plot",
+                    title: "currency_domain_scale.up",
+                    alt: "Revenue trajectory with currency tick formatting and explicit Y domain",
+                    caption: "Click Edit Code to test FMT_PERCENT, setCurrencySymbol(\"EUR \"), or adjust setYDomain(0.0, 200.0) and press Live Run.",
+                    hint: "Change setYFormat(FMT_CURRENCY) to FMT_PERCENT or change setCurrencySymbol(\"$\") and press Live Run.",
+                    code: `import { FMT_CURRENCY, figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    rev = [48.0, 62.0, 79.0, 94.0, 118.0, 146.0]
+    plan = [50.0, 65.0, 80.0, 95.0, 110.0, 130.0]
+
+    fig = figure()
+        .setTitle("Monthly Recurring Revenue vs Plan")
+        .setXLabel("Month")
+        .setYLabel("MRR ($k)")
+        .setTheme(themeDark())
+        .setYFormat(FMT_CURRENCY)
+        .setCurrencySymbol("$")
+        .setYDomain(0.0, 160.0)
+        .setPoints(true)
+        .addArea("Actual", xs, rev, "")
+        .addDashedLine("Plan", xs, plan, "")
+
+    saveSvg("mrr_currency.svg", fig)
+}`
+                }
+            },
+            {
+                id: "scale-pitfall",
+                heading: "Common Pitfall: Zero & Negative Values on Pure Log Scales",
+                callout: {
+                    tone: "warning",
+                    title: "Use Symlog — not pure Log10 — whenever data can touch zero or turn negative",
+                    body: "`log10(0)` is undefined (`-∞`). While `up.plot` safely clamps non-positive points on `SCALE_LOG10` so SVG coordinates never emit `NaN`, clamping hides real zeros and negative swings. Switch to `.setSymlogY(1.0)` to preserve linear sign fidelity near zero while compressing multi-decade tails."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["line-area", "subplots-facets", "annotations-callouts", "scatter-regression"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "subplots-facets",
+        group: "Layout & Design",
+        title: "Subplots, Faceting & Shared Axes",
+        subtitle: "Multi-panel executive dashboards, ggplot2-style facetWrap/facetGrid small multiples, and synchronized domains",
+        description: "Compose multi-panel figures with `subplots(rows, cols, w, h)` and ggplot2-style `facetWrap` / `facetGrid`, complete with row/column strip headers and `shareX` / `shareY` axis locking.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. Subplots vs FacetGrid: Which Layout Should You Pick?",
+                body: "Both containers arrange multiple `Figure` panels into a single synchronized SVG or HTML artifact with zero overlapping margins, but they serve different analytical workflows:",
+                table: {
+                    headers: ["Container", "Best Used For", "Key Capabilities"],
+                    rows: [
+                        ["subplots(rows, cols, w, h)", "Heterogeneous executive dashboards", "Mix Line + Gauge + World Map + Waterfall + Styled Table in one unified grid"],
+                        ["facetWrap(panels, cols, w, h)", "1D small multiples across N cohorts", "Wraps panels cleanly into `cols` columns with `shareX = true`, `shareY = true` by default"],
+                        ["facetGrid(panels, rowLbls, colLbls, w, h)", "2D cross-tabulated small multiples (Region × Tier)", "Draws row & column strip headers and aligns every panel on identical shared axes"]
+                    ]
+                }
+            },
+            {
+                id: "facet-grid-figure",
+                heading: "2. 2D Small Multiples (`facetGrid`) with Shared Axes",
+                body: "When comparing 4 or more cohorts over time, small multiples with a locked shared Y axis (`setShareY(true)`) eliminate spaghetti clutter while preserving direct visual height comparisons across every panel.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "doc_facet_grid",
+                    alt: "Regional Throughput Small Multiples 2x2 FacetGrid with shared Y axis and strip headers",
+                    caption: "Real native up.plot facetGrid() SVG with Tier A/B row strips, US-East/EU-West column strips, and synchronized shared Y bounds (Dark and Light).",
+                    badge: "Native up.plot FacetGrid SVG"
+                }
+            },
+            {
+                id: "facet-grid-code",
+                heading: "3. Authoring `facetGrid` & `facetWrap`",
+                body: "Build lightweight panel `Figure` objects (typically with `.setLegend(false)` to reduce visual repetition) and pass them row-major into `facetGrid` or `facetWrap`.",
+                codeTitle: "facet_grid.up",
+                codeLang: "up",
+                code: `import file
+import { facetGrid, figureSize, renderFacetSvg, saveFacetHtml, themeDark } from up.plot
+
+func main() {
+    th = themeDark()
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    p1 = figureSize(420, 260).setTheme(th).setSmooth(true).setLegend(false).addArea("East", xs, [24.0, 29.0, 35.0, 41.0, 48.0, 56.0], "")
+    p2 = figureSize(420, 260).setTheme(th).setSmooth(true).setLegend(false).addArea("West", xs, [18.0, 22.0, 27.0, 34.0, 39.0, 44.0], "")
+    p3 = figureSize(420, 260).setTheme(th).setSmooth(true).setLegend(false).addArea("East", xs, [31.0, 38.0, 44.0, 52.0, 61.0, 72.0], "")
+    p4 = figureSize(420, 260).setTheme(th).setSmooth(true).setLegend(false).addArea("West", xs, [26.0, 30.0, 36.0, 43.0, 49.0, 58.0], "")
+
+    fg = facetGrid([p1, p2, p3, p4], ["Tier A", "Tier B"], ["US-East", "EU-West"], 920, 560)
+        .setTitle("Regional Throughput Small Multiples (FacetGrid, Shared Y)")
+        .setTheme(th)
+        .setShareX(true)
+        .setShareY(true)
+
+    _ = file.writeAll("facets.svg", renderFacetSvg(fg))
+    saveFacetHtml("facets.html", fg)
+}`
+            },
+            {
+                id: "facet-panel-live",
+                heading: "4. Prototyping a Shared-Domain Facet Panel (Live Run)",
+                body: "Before assembling panels into `facetGrid`, prototype an individual small-multiple panel with locked `setYDomain(0.0, 80.0)` and compact dimensions (`figureSize(460, 280)`). Click **Edit Code** to compare Tier A vs Tier B on the identical Y scale.",
+                widget: {
+                    type: "live-plot",
+                    title: "facet_panel_preview.up",
+                    assetBase: "doc_facet_grid",
+                    alt: "Regional Throughput small-multiples FacetGrid with shared Y domain",
+                    caption: "Real native up.plot FacetGrid SVG above; press Live Run to test an individual synchronized panel live.",
+                    hint: "Edit Tier A/Tier B arrays or change setYDomain(0.0, 80.0) and press Live Run.",
+                    code: `import { figureSize, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    fig = figureSize(680, 340)
+        .setTitle("US-East vs EU-West (Shared Y Domain 0..80)")
+        .setXLabel("Sprint")
+        .setYLabel("Throughput (k)")
+        .setTheme(themeDark())
+        .setYDomain(0.0, 80.0)
+        .setSmooth(true)
+        .addArea("Tier B (US-East)", xs, [31.0, 38.0, 44.0, 52.0, 61.0, 72.0], "")
+        .addDashedLine("Tier A (EU-West)", xs, [18.0, 22.0, 27.0, 34.0, 39.0, 44.0], "")
+
+    saveSvg("facet_panel.svg", fig)
+}`
+                }
+            },
+            {
+                id: "subplots-dashboard",
+                heading: "5. Executive Multi-Geometry Dashboard (`subplots`)",
+                body: "`subplots(2, 2, 960, 650)` composes completely different chart types — Smooth Area, Radial SLA Gauge, Robinson World Map, and Margin Waterfall — into one pixel-aligned report.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "custom_dashboard",
+                    alt: "2x2 Executive Telemetry Dashboard composed with Subplots",
+                    caption: "Real native up.plot 2x2 Subplots dashboard rendered directly via renderSubplotsSvg() in Dark and Light themes.",
+                    badge: "Native up.plot 2x2 Subplots SVG"
+                }
+            },
+            {
+                id: "facet-pitfall",
+                heading: "Common Pitfall: Unshared Y Axes in Small Multiples",
+                callout: {
+                    tone: "warning",
+                    title: "Keep shareY enabled whenever panels measure the same quantity",
+                    body: "If Panel A spans `0..10` and Panel B spans `0..1000`, two visually identical slopes represent a 100× difference in volume. `facetWrap` and `facetGrid` default to `shareX = true` and `shareY = true` specifically to prevent accidental scale deception."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["scales-axes", "data-tables", "custom-marks", "interactive-embeds"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "annotations-callouts",
+        group: "Layout & Design",
+        title: "Annotations, Callouts & Reference Lines",
+        subtitle: "Guide attention to key inflection points with axhline, axvline, axvspan, axhspan, and collision-free callouts",
+        description: "Turn passive plots into clear analytical stories using horizontal/vertical reference lines (`axhline`/`axvline`), shaded event spans (`axvspan`/`axhspan`), and arrowed `addCallout` annotations with automatic 2D overlap repulsion.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. Storytelling With Annotations & Reference Geometry",
+                body: "An unannotated chart forces readers to hunt for the story. A single shaded incident window, SLA threshold line, and peak callout turn a raw time-series into an executive briefing.",
+                table: {
+                    headers: ["Method", "Coordinate Space", "Visual Role"],
+                    rows: [
+                        ["axhline(y, label, color)", "Data Y coordinate", "SLA threshold, target quota, or zero baseline"],
+                        ["axvline(x, label, color)", "Data X coordinate", "Deployment marker, policy cutover, or autoscale trigger"],
+                        ["axvspan(x0, x1, label, color)", "Data X interval", "Incident outage window, maintenance period, or recession band"],
+                        ["axhspan(y0, y1, label, color)", "Data Y interval", "Healthy operating zone or acceptable latency budget"],
+                        ["addAnnotation(x, y, text)", "Data `(x, y)`", "Compact badge anchored cleanly above a data point"],
+                        ["addCallout(x, y, dx, dy, text)", "Data `(x, y)` + pixel offset", "Arrowed leader pointing precisely to a spike or recovery point"]
+                    ]
+                }
+            },
+            {
+                id: "annotations-live",
+                heading: "2. Incident Response Timeline with Spans & Arrowed Callouts (Live Run)",
+                body: "`up.plot` automatically runs `resolveLabelCollisions` across all annotation and callout boxes so badges stay inside the plot frame and never overlap each other.",
+                widget: {
+                    type: "live-plot",
+                    title: "incident_annotations.up",
+                    assetBase: "doc_annotations",
+                    alt: "Incident Response Timeline with axvspan traffic spike, SLA axhline, Autoscale axvline, and arrowed callouts",
+                    caption: "Real native up.plot SVG combining axvspan, axhline, axvline, and two arrowed addCallout leaders (Dark and Light).",
+                    hint: "Move the SLA threshold (50.0 -> 45.0), widen axvspan, or edit callout text and press Live Run.",
+                    code: `import { figure, saveSvg, themeDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0]
+    ys = [42.0, 44.0, 46.0, 68.0, 74.0, 52.0, 38.0, 34.0, 31.0, 29.0]
+
+    fig = figure()
+        .setTitle("Incident Response Timeline with Spans & Callouts")
+        .setXLabel("Minute")
+        .setYLabel("P99 Latency (ms)")
+        .setTheme(themeDark())
+        .setSmooth(true)
+        .setPoints(true)
+        .addLine("P99 Latency", xs, ys, "")
+        .axvspan(3.6, 5.4, "Traffic Spike", "#c9767b")
+        .axhline(50.0, "SLA 50 ms", "#c9767b")
+        .axvline(5.5, "Autoscale", "#68a88b")
+        .addCallout(5.0, 74.0, 54.0, -24.0, "Peak 74 ms")
+        .addCallout(9.0, 31.0, -68.0, -34.0, "Recovered 31 ms")
+
+    saveSvg("incident_timeline.svg", fig)
+}`
+                }
+            },
+            {
+                id: "legend-placement",
+                heading: "3. Automatic Legend Placement & Collision Avoidance",
+                body: "By default (`LEGEND_AUTO`), `up.plot` inspects header width and quadrant point density to place legends cleanly without colliding with titles or curves. You can also dock legends explicitly using `.setLegendPosition(...)`:",
+                bullets: [
+                    "`LEGEND_TOP` / `LEGEND_BOTTOM`: Clean horizontal legend strip above or below the plot panel (ideal when 4+ series need long names).",
+                    "`LEGEND_RIGHT`: Dedicated right-hand sidebar column with auto-expanded right margin.",
+                    "`LEGEND_INSIDE_TR` / `TL` / `BR` / `BL`: Compact card docked inside a sparse corner of the plot frame."
+                ]
+            },
+            {
+                id: "annot-pitfall",
+                heading: "Common Pitfall: Annotating Every Point",
+                callout: {
+                    tone: "warning",
+                    title: "Highlight 1-3 decisive moments; leave the rest to axes and tooltips",
+                    body: "Plastering data labels onto every vertex turns a clean curve into visual noise. Annotate only the focal peak, SLA breach, or intervention moment, and let interactive embeds (`saveEmbed`) reveal exact values for all remaining points on hover or keyboard navigation."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["line-area", "stat-guides", "interactive-embeds", "custom-marks"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "custom-marks",
+        group: "Layout & Design",
+        title: "Custom Marks & Composable Layers",
+        subtitle: "Author bespoke KPI bullet meters, Gantt spans, swatch boards, and domain graphics in normalized [0, 1] space",
+        description: "Build custom visualization idioms beyond the 35 built-in chart geometries using `addCustomRect`, `addCustomCircle`, `addCustomLine`, `addCustomPath`, and `addCustomText`.",
+        sections: [
+            {
+                id: "when-to-use",
+                heading: "1. When to Author Custom Marks",
+                body: "Whenever your product needs a bespoke visual grammar — Stephen Few KPI bullet meters, release Gantt strips, architecture scorecards, or palette swatch boards — `CustomMark` primitives inherit `up.plot` themes, margins, typography, accessibility `<title>`/`<desc>`, and SVG/PNG export automatically.",
+                table: {
+                    headers: ["Primitive Method", "Coordinate Space", "Typical Uses"],
+                    rows: [
+                        ["addCustomRect(x, y, w, h, fill, stroke)", "Normalized `[0, 1]`", "KPI bullet tracks, Gantt bars, qualitative bands, palette swatches"],
+                        ["addCustomCircle(cx, cy, r, fill, stroke)", "Normalized `[0, 1]` + px `r`", "Milestone dots, target rings, status indicators"],
+                        ["addCustomLine(x1, y1, x2, y2, stroke, w)", "Normalized `[0, 1]`", "SLA target ticks, slope connectors, vertical dividers"],
+                        ["addCustomPath(pathD, fill, stroke, w)", "Canvas pixels", "Arbitrary cubic Bezier ribbons, arcs, custom icons"],
+                        ["addCustomText(x, y, text, color)", "Normalized `[0, 1]`", "Tabular readouts, axis ticks, direct metric captions"]
+                    ]
+                }
+            },
+            {
+                id: "bullet-live",
+                heading: "2. Recipe: Quarterly SLA Bullet Meter in 10 Lines (Live Run)",
+                body: "Because coordinates live in `[0, 1]` plot fractions, resizing `figureSize(820, 220)` to `figureSize(540, 180)` scales every bar, target line, and label proportionally with zero clipping.",
+                widget: {
+                    type: "live-plot",
+                    title: "custom_bullet.up",
+                    assetBase: "custom_bullet",
+                    alt: "Quarterly SLA Bullet Meter authored with CustomMark primitives",
+                    caption: "Real native up.plot CustomMark bullet meter SVG (Dark/Light). Adjust actual or target values in Edit Code and press Live Run.",
+                    hint: "Change actual = 99.4 to 92.0 or target = 99.0 to 95.0 and press Live Run.",
+                    code: `import { figureSize, saveSvg, themeDark } from up.plot
+
+func main() {
+    th = themeDark()
+    actual = 99.4
+    target = 99.0
+    maxVal = 100.0
+    aFrac = actual / maxVal
+    tFrac = target / maxVal
+
+    fig = figureSize(820, 220)
+        .setTitle("Custom Chart Recipe: Quarterly SLA Bullet Meter")
+        .setSubtitle("Authored in 10 lines with normalized [0, 1] CustomMark primitives")
+        .setTheme(th)
+        .addCustomRect(0.0, 0.34, 1.0, 0.40, th.panelBg, th.border)
+        .addCustomRect(0.0, 0.34, 0.85, 0.40, th.grid, "none")
+        .addCustomRect(0.0, 0.43, aFrac, 0.22, th.fg, "none")
+        .addCustomLine(tFrac, 0.26, tFrac, 0.82, th.positive, 2.4)
+        .addCustomCircle(aFrac, 0.54, 4.8, th.fg, th.bg)
+        .addCustomText(0.0, 0.16, "Actual: 99.4% (+0.4% above SLA)", th.fg)
+        .addCustomText(0.76, 0.16, "Target 99.0%", th.positive)
+
+    saveSvg("sla_bullet.svg", fig)
+}`
+                }
+            },
+            {
+                id: "custom-pitfall",
+                heading: "Common Pitfall: Hardcoding Hex Colors or Pixel Offsets",
+                callout: {
+                    tone: "warning",
+                    title: "Always read colors from PlotTheme tokens (th.fg, th.muted, th.panelBg, th.positive)",
+                    body: "Hardcoding `#ffffff` text inside custom marks makes your figure invisible when switched to `themeLight()`. Reading `th.fg`, `th.muted`, `th.grid`, `th.border`, and `th.positive` ensures your custom chart supports Dark, Light, Monochrome, Editorial, and Okabe-Ito themes with zero extra code."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["themes-palettes", "subplots-facets", "annotations-callouts", "architecture"]
+                }
+            }
+        ]
+    },
+    {
+        slug: "themes-palettes",
+        group: "Layout & Design",
+        title: "Color Palettes & Design System Themes",
+        subtitle: "Flat monochrome-anchored Dark/Light themes, Okabe-Ito colorblind-safe palettes, and perceptual colormaps",
+        description: "Lock every chart to flat, editorial typography and contrast with `themeDark()`, `themeLight()`, `themeMonochrome*()`, `themeEditorial*()`, colorblind-safe `themeOkabeIto*()`, and calibrated colormaps.",
+        sections: [
+            {
+                id: "philosophy",
+                heading: "1. Flat Monochrome-First Visual Philosophy",
+                body: "`up.plot` deliberately rejects heavy drop shadows, neon rainbow palettes, and glossy SVG gradients. Instead, it anchors every figure to the `wrapup` design system: crisp hairline grids, a pure canvas (`#000000` / `#ffffff`), a subtle borderless plot surface (`#0e0f12` / `#f6f7f9`), high-contrast focal ink for the primary series, and restrained slate/editorial secondary tones.",
+                widget: {
+                    type: "chart-figure",
+                    assetBase: "custom_palettes",
+                    alt: "up.plot design-system color palettes and 5 calibrated editorial colormaps",
+                    caption: "Real native up.plot swatch board showing series palette tokens and calibrated sequential/diverging colormaps in Dark and Light themes.",
+                    badge: "Native up.plot Theme Tokens SVG"
+                }
+            },
+            {
+                id: "theme-table",
+                heading: "2. Built-In Theme Presets (`setTheme` & `setThemeByName`)",
+                body: "Switch themes either by passing a `PlotTheme` constructor or a short string identifier via `.setThemeByName(...)` (handy for CLI flags and config files).",
+                table: {
+                    headers: ["Constructor", "Short Name", "Canvas / Ink", "Best Use Case"],
+                    rows: [
+                        ["themeDark()", "\"dark\"", "#000000 / #ffffff", "Dark-mode web docs, developer dashboards, terminals"],
+                        ["themeLight()", "\"light\"", "#ffffff / #101216", "Editorial essays, light web pages, print handouts"],
+                        ["themeMonochromeDark()", "\"mono-dark\"", "#000000 / grayscale", "High-signal benchmark comparisons with zero hue noise"],
+                        ["themeMonochromeLight()", "\"mono-light\"", "#ffffff / ink-zinc", "Academic papers, black-and-white laser printouts"],
+                        ["themeEditorialDark()", "\"editorial-dark\"", "#09090b / mineral", "Executive telemetry and financial decks"],
+                        ["themeEditorialLight()", "\"editorial-light\"", "#fcfcfb / warm paper", "Long-form reports and publication blogs"],
+                        ["themeOkabeItoDark()", "\"okabe-ito-dark\"", "#000000 / Okabe-Ito", "Multi-series charts requiring strict CVD accessibility"],
+                        ["themeOkabeItoLight()", "\"okabe-ito-light\"", "#ffffff / Okabe-Ito", "Accessible multi-series charts on light backgrounds"]
+                    ]
+                }
+            },
+            {
+                id: "okabe-ito-live",
+                heading: "3. Colorblind-Safe Okabe-Ito Multi-Series Chart (Live Run)",
+                body: "Approximately 8% of men experience red-green color vision deficiency (deuteranopia / protanopia). `themeOkabeItoDark()` and `themeOkabeItoLight()` use Masataka Okabe and Kei Ito's scientifically validated 8-color categorical palette so all curves stay clearly separable.",
+                widget: {
+                    type: "live-plot",
+                    title: "okabe_ito_theme.up",
+                    assetBase: "doc_okabe_ito",
+                    alt: "Okabe-Ito colorblind-safe multi-series validation accuracy chart",
+                    caption: "Real native up.plot Okabe-Ito chart with bottom-docked legend (Dark/Light). Try switching setThemeByName(\"mono-dark\") or \"editorial-light\" and press Live Run.",
+                    hint: "Swap setTheme(themeOkabeItoDark()) to setThemeByName(\"editorial-light\") or \"mono-dark\" and press Live Run.",
+                    code: `import { LEGEND_BOTTOM, figure, saveSvg, themeOkabeItoDark } from up.plot
+
+func main() {
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    fig = figure()
+        .setTitle("Okabe-Ito Colorblind-Safe Multi-Series Palette")
+        .setXLabel("Epoch")
+        .setYLabel("Validation Accuracy (%)")
+        .setTheme(themeOkabeItoDark())
+        .setLegendPosition(LEGEND_BOTTOM)
+        .setSmooth(true)
+        .setPoints(true)
+        .addLine("Model A", xs, [72.0, 79.0, 84.0, 88.0, 91.0, 93.4], "")
+        .addLine("Model B", xs, [68.0, 75.0, 81.0, 84.0, 86.5, 88.2], "")
+        .addLine("Model C", xs, [64.0, 70.0, 74.5, 78.0, 81.2, 83.6], "")
+        .addLine("Baseline", xs, [60.0, 63.0, 66.0, 68.5, 70.0, 71.4], "")
+
+    saveSvg("okabe_ito.svg", fig)
+}`
+                }
+            },
+            {
+                id: "custom-theme-api",
+                heading: "4. Creating Custom Brand Themes",
+                body: "Override just the palette via `themeWithPalette(themeLight(), [...])`, or customize canvas, foreground ink, and series colors together with `themeCustom(base, name, bg, fg, palette)`.",
+                codeTitle: "custom_brand_theme.up",
+                codeLang: "up",
+                code: `import { figure, saveSvg, themeLight, themeWithPalette } from up.plot
+
+func main() {
+    brand = themeWithPalette(themeLight(), ["#111827", "#2563eb", "#0f766e", "#b45309"])
+    fig = figure()
+        .setTitle("Custom Brand Palette")
+        .setTheme(brand)
+        .addBar("Q4", ["Web", "API", "SDK", "CLI"], [88.0, 74.0, 62.0, 54.0], "")
+    saveSvg("brand.svg", fig)
+}`
+            },
+            {
+                id: "theme-pitfall",
+                heading: "Common Pitfall: Neon Overload & Red-Green-Only Status Encoding",
+                callout: {
+                    tone: "warning",
+                    title: "Pair color with stroke style, position, or direct +/- sign cues",
+                    body: "Never rely on red vs green hue alone to distinguish gain vs loss or two curves. `up.plot` pairs positive/negative colors with explicit `+`/`-` prefixes and opposite zero-axis direction on diff/waterfall charts, and provides `addDashedLine` so monochrome prints remain 100% readable."
+                }
+            },
+            {
+                id: "related",
+                heading: "Related Documentation",
+                widget: {
+                    type: "related-docs",
+                    slugs: ["heatmaps-contours", "custom-marks", "exporting-svg-png", "architecture"]
+                }
+            }
+        ]
+    }
+]

@@ -1,100 +1,109 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" role="img" aria-label="Telemetry Correlation Matrix">
-<style>.up-mark{transition:opacity .15s ease}.up-mark:hover{opacity:.82}</style>
-<rect width="820" height="460" rx="12" fill="#000000" stroke="#262626" stroke-width="1" />
-<text x="28" y="34" fill="#ffffff" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">Telemetry Correlation Matrix</text>
-<text x="28" y="52" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Perceptual diverging colormap with auto-contrast cell readouts</text>
-<text x="84.0" y="110.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Latency</text>
-<rect class="up-mark" data-series="Heatmap" data-row="0" data-col="0" data-label="Latency / Latency" data-value="1.00" x="98.0" y="82.0" width="102.7" height="50.0" rx="4" fill="#be7277"><title>Latency / Latency: 1.00</title></rect>
-<text class="up-cell-lbl" data-row="0" data-col="0" x="149.3" y="110.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">1.00</text>
-<rect class="up-mark" data-series="Heatmap" data-row="0" data-col="1" data-label="Latency / CPU" data-value="0.76" x="204.7" y="82.0" width="102.7" height="50.0" rx="4" fill="#7e4c51"><title>Latency / CPU: 0.76</title></rect>
-<text class="up-cell-lbl" data-row="0" data-col="1" x="256.0" y="110.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.76</text>
-<rect class="up-mark" data-series="Heatmap" data-row="0" data-col="2" data-label="Latency / Memory" data-value="0.42" x="311.3" y="82.0" width="102.7" height="50.0" rx="4" fill="#3a272c"><title>Latency / Memory: 0.42</title></rect>
-<text class="up-cell-lbl" data-row="0" data-col="2" x="362.7" y="110.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.42</text>
-<rect class="up-mark" data-series="Heatmap" data-row="0" data-col="3" data-label="Latency / Cache" data-value="-0.68" x="418.0" y="82.0" width="102.7" height="50.0" rx="4" fill="#6989ae"><title>Latency / Cache: -0.68</title></rect>
-<text class="up-cell-lbl" data-row="0" data-col="3" x="469.3" y="110.8" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.68</text>
-<rect class="up-mark" data-series="Heatmap" data-row="0" data-col="4" data-label="Latency / Queue" data-value="0.84" x="524.7" y="82.0" width="102.7" height="50.0" rx="4" fill="#94595e"><title>Latency / Queue: 0.84</title></rect>
-<text class="up-cell-lbl" data-row="0" data-col="4" x="576.0" y="110.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.84</text>
-<rect class="up-mark" data-series="Heatmap" data-row="0" data-col="5" data-label="Latency / Errors" data-value="0.59" x="631.3" y="82.0" width="102.7" height="50.0" rx="4" fill="#513135"><title>Latency / Errors: 0.59</title></rect>
-<text class="up-cell-lbl" data-row="0" data-col="5" x="682.7" y="110.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.59</text>
-<text x="84.0" y="164.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">CPU</text>
-<rect class="up-mark" data-series="Heatmap" data-row="1" data-col="0" data-label="CPU / Latency" data-value="0.76" x="98.0" y="136.0" width="102.7" height="50.0" rx="4" fill="#7e4c51"><title>CPU / Latency: 0.76</title></rect>
-<text class="up-cell-lbl" data-row="1" data-col="0" x="149.3" y="164.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.76</text>
-<rect class="up-mark" data-series="Heatmap" data-row="1" data-col="1" data-label="CPU / CPU" data-value="1.00" x="204.7" y="136.0" width="102.7" height="50.0" rx="4" fill="#be7277"><title>CPU / CPU: 1.00</title></rect>
-<text class="up-cell-lbl" data-row="1" data-col="1" x="256.0" y="164.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">1.00</text>
-<rect class="up-mark" data-series="Heatmap" data-row="1" data-col="2" data-label="CPU / Memory" data-value="0.54" x="311.3" y="136.0" width="102.7" height="50.0" rx="4" fill="#482d31"><title>CPU / Memory: 0.54</title></rect>
-<text class="up-cell-lbl" data-row="1" data-col="2" x="362.7" y="164.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.54</text>
-<rect class="up-mark" data-series="Heatmap" data-row="1" data-col="3" data-label="CPU / Cache" data-value="-0.49" x="418.0" y="136.0" width="102.7" height="50.0" rx="4" fill="#4d6481"><title>CPU / Cache: -0.49</title></rect>
-<text class="up-cell-lbl" data-row="1" data-col="3" x="469.3" y="164.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.49</text>
-<rect class="up-mark" data-series="Heatmap" data-row="1" data-col="4" data-label="CPU / Queue" data-value="0.63" x="524.7" y="136.0" width="102.7" height="50.0" rx="4" fill="#5c383c"><title>CPU / Queue: 0.63</title></rect>
-<text class="up-cell-lbl" data-row="1" data-col="4" x="576.0" y="164.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.63</text>
-<rect class="up-mark" data-series="Heatmap" data-row="1" data-col="5" data-label="CPU / Errors" data-value="0.41" x="631.3" y="136.0" width="102.7" height="50.0" rx="4" fill="#38272b"><title>CPU / Errors: 0.41</title></rect>
-<text class="up-cell-lbl" data-row="1" data-col="5" x="682.7" y="164.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.41</text>
-<text x="84.0" y="218.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Memory</text>
-<rect class="up-mark" data-series="Heatmap" data-row="2" data-col="0" data-label="Memory / Latency" data-value="0.42" x="98.0" y="190.0" width="102.7" height="50.0" rx="4" fill="#3a272c"><title>Memory / Latency: 0.42</title></rect>
-<text class="up-cell-lbl" data-row="2" data-col="0" x="149.3" y="218.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.42</text>
-<rect class="up-mark" data-series="Heatmap" data-row="2" data-col="1" data-label="Memory / CPU" data-value="0.54" x="204.7" y="190.0" width="102.7" height="50.0" rx="4" fill="#482d31"><title>Memory / CPU: 0.54</title></rect>
-<text class="up-cell-lbl" data-row="2" data-col="1" x="256.0" y="218.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.54</text>
-<rect class="up-mark" data-series="Heatmap" data-row="2" data-col="2" data-label="Memory / Memory" data-value="1.00" x="311.3" y="190.0" width="102.7" height="50.0" rx="4" fill="#be7277"><title>Memory / Memory: 1.00</title></rect>
-<text class="up-cell-lbl" data-row="2" data-col="2" x="362.7" y="218.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">1.00</text>
-<rect class="up-mark" data-series="Heatmap" data-row="2" data-col="3" data-label="Memory / Cache" data-value="-0.22" x="418.0" y="190.0" width="102.7" height="50.0" rx="4" fill="#2a3849"><title>Memory / Cache: -0.22</title></rect>
-<text class="up-cell-lbl" data-row="2" data-col="3" x="469.3" y="218.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.22</text>
-<rect class="up-mark" data-series="Heatmap" data-row="2" data-col="4" data-label="Memory / Queue" data-value="0.38" x="524.7" y="190.0" width="102.7" height="50.0" rx="4" fill="#35252a"><title>Memory / Queue: 0.38</title></rect>
-<text class="up-cell-lbl" data-row="2" data-col="4" x="576.0" y="218.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.38</text>
-<rect class="up-mark" data-series="Heatmap" data-row="2" data-col="5" data-label="Memory / Errors" data-value="0.19" x="631.3" y="190.0" width="102.7" height="50.0" rx="4" fill="#1d1c21"><title>Memory / Errors: 0.19</title></rect>
-<text class="up-cell-lbl" data-row="2" data-col="5" x="682.7" y="218.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.19</text>
-<text x="84.0" y="272.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Cache</text>
-<rect class="up-mark" data-series="Heatmap" data-row="3" data-col="0" data-label="Cache / Latency" data-value="-0.68" x="98.0" y="244.0" width="102.7" height="50.0" rx="4" fill="#6989ae"><title>Cache / Latency: -0.68</title></rect>
-<text class="up-cell-lbl" data-row="3" data-col="0" x="149.3" y="272.8" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.68</text>
-<rect class="up-mark" data-series="Heatmap" data-row="3" data-col="1" data-label="Cache / CPU" data-value="-0.49" x="204.7" y="244.0" width="102.7" height="50.0" rx="4" fill="#4d6481"><title>Cache / CPU: -0.49</title></rect>
-<text class="up-cell-lbl" data-row="3" data-col="1" x="256.0" y="272.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.49</text>
-<rect class="up-mark" data-series="Heatmap" data-row="3" data-col="2" data-label="Cache / Memory" data-value="-0.22" x="311.3" y="244.0" width="102.7" height="50.0" rx="4" fill="#2a3849"><title>Cache / Memory: -0.22</title></rect>
-<text class="up-cell-lbl" data-row="3" data-col="2" x="362.7" y="272.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.22</text>
-<rect class="up-mark" data-series="Heatmap" data-row="3" data-col="3" data-label="Cache / Cache" data-value="1.00" x="418.0" y="244.0" width="102.7" height="50.0" rx="4" fill="#be7277"><title>Cache / Cache: 1.00</title></rect>
-<text class="up-cell-lbl" data-row="3" data-col="3" x="469.3" y="272.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">1.00</text>
-<rect class="up-mark" data-series="Heatmap" data-row="3" data-col="4" data-label="Cache / Queue" data-value="-0.71" x="524.7" y="244.0" width="102.7" height="50.0" rx="4" fill="#6d8eb5"><title>Cache / Queue: -0.71</title></rect>
-<text class="up-cell-lbl" data-row="3" data-col="4" x="576.0" y="272.8" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.71</text>
-<rect class="up-mark" data-series="Heatmap" data-row="3" data-col="5" data-label="Cache / Errors" data-value="-0.52" x="631.3" y="244.0" width="102.7" height="50.0" rx="4" fill="#516a88"><title>Cache / Errors: -0.52</title></rect>
-<text class="up-cell-lbl" data-row="3" data-col="5" x="682.7" y="272.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.52</text>
-<text x="84.0" y="326.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Queue</text>
-<rect class="up-mark" data-series="Heatmap" data-row="4" data-col="0" data-label="Queue / Latency" data-value="0.84" x="98.0" y="298.0" width="102.7" height="50.0" rx="4" fill="#94595e"><title>Queue / Latency: 0.84</title></rect>
-<text class="up-cell-lbl" data-row="4" data-col="0" x="149.3" y="326.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.84</text>
-<rect class="up-mark" data-series="Heatmap" data-row="4" data-col="1" data-label="Queue / CPU" data-value="0.63" x="204.7" y="298.0" width="102.7" height="50.0" rx="4" fill="#5c383c"><title>Queue / CPU: 0.63</title></rect>
-<text class="up-cell-lbl" data-row="4" data-col="1" x="256.0" y="326.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.63</text>
-<rect class="up-mark" data-series="Heatmap" data-row="4" data-col="2" data-label="Queue / Memory" data-value="0.38" x="311.3" y="298.0" width="102.7" height="50.0" rx="4" fill="#35252a"><title>Queue / Memory: 0.38</title></rect>
-<text class="up-cell-lbl" data-row="4" data-col="2" x="362.7" y="326.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.38</text>
-<rect class="up-mark" data-series="Heatmap" data-row="4" data-col="3" data-label="Queue / Cache" data-value="-0.71" x="418.0" y="298.0" width="102.7" height="50.0" rx="4" fill="#6d8eb5"><title>Queue / Cache: -0.71</title></rect>
-<text class="up-cell-lbl" data-row="4" data-col="3" x="469.3" y="326.8" text-anchor="middle" fill="#101216" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.71</text>
-<rect class="up-mark" data-series="Heatmap" data-row="4" data-col="4" data-label="Queue / Queue" data-value="1.00" x="524.7" y="298.0" width="102.7" height="50.0" rx="4" fill="#be7277"><title>Queue / Queue: 1.00</title></rect>
-<text class="up-cell-lbl" data-row="4" data-col="4" x="576.0" y="326.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">1.00</text>
-<rect class="up-mark" data-series="Heatmap" data-row="4" data-col="5" data-label="Queue / Errors" data-value="0.67" x="631.3" y="298.0" width="102.7" height="50.0" rx="4" fill="#663e42"><title>Queue / Errors: 0.67</title></rect>
-<text class="up-cell-lbl" data-row="4" data-col="5" x="682.7" y="326.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.67</text>
-<text x="84.0" y="380.2" text-anchor="end" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Errors</text>
-<rect class="up-mark" data-series="Heatmap" data-row="5" data-col="0" data-label="Errors / Latency" data-value="0.59" x="98.0" y="352.0" width="102.7" height="50.0" rx="4" fill="#513135"><title>Errors / Latency: 0.59</title></rect>
-<text class="up-cell-lbl" data-row="5" data-col="0" x="149.3" y="380.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.59</text>
-<rect class="up-mark" data-series="Heatmap" data-row="5" data-col="1" data-label="Errors / CPU" data-value="0.41" x="204.7" y="352.0" width="102.7" height="50.0" rx="4" fill="#38272b"><title>Errors / CPU: 0.41</title></rect>
-<text class="up-cell-lbl" data-row="5" data-col="1" x="256.0" y="380.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.41</text>
-<rect class="up-mark" data-series="Heatmap" data-row="5" data-col="2" data-label="Errors / Memory" data-value="0.19" x="311.3" y="352.0" width="102.7" height="50.0" rx="4" fill="#1d1c21"><title>Errors / Memory: 0.19</title></rect>
-<text class="up-cell-lbl" data-row="5" data-col="2" x="362.7" y="380.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.19</text>
-<rect class="up-mark" data-series="Heatmap" data-row="5" data-col="3" data-label="Errors / Cache" data-value="-0.52" x="418.0" y="352.0" width="102.7" height="50.0" rx="4" fill="#516a88"><title>Errors / Cache: -0.52</title></rect>
-<text class="up-cell-lbl" data-row="5" data-col="3" x="469.3" y="380.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">-0.52</text>
-<rect class="up-mark" data-series="Heatmap" data-row="5" data-col="4" data-label="Errors / Queue" data-value="0.67" x="524.7" y="352.0" width="102.7" height="50.0" rx="4" fill="#663e42"><title>Errors / Queue: 0.67</title></rect>
-<text class="up-cell-lbl" data-row="5" data-col="4" x="576.0" y="380.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">0.67</text>
-<rect class="up-mark" data-series="Heatmap" data-row="5" data-col="5" data-label="Errors / Errors" data-value="1.00" x="631.3" y="352.0" width="102.7" height="50.0" rx="4" fill="#be7277"><title>Errors / Errors: 1.00</title></rect>
-<text class="up-cell-lbl" data-row="5" data-col="5" x="682.7" y="380.8" text-anchor="middle" fill="#ffffff" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" style="pointer-events:none">1.00</text>
-<text x="149.3" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Latency</text>
-<text x="256.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">CPU</text>
-<text x="362.7" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Memory</text>
-<text x="469.3" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Cache</text>
-<text x="576.0" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Queue</text>
-<text x="682.7" y="426.0" text-anchor="middle" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Errors</text>
-<g class="up-heat-legend">
-<rect x="756.0" y="83.0" width="12" height="62.0" rx="2" fill="#bf7378" />
-<rect x="756.0" y="147.0" width="12" height="62.0" rx="2" fill="#4d2f33" />
-<rect x="756.0" y="211.0" width="12" height="62.0" rx="2" fill="#181a20" />
-<rect x="756.0" y="275.0" width="12" height="62.0" rx="2" fill="#2d3c4f" />
-<rect x="756.0" y="339.0" width="12" height="62.0" rx="2" fill="#6d8eb5" />
-<text x="774.0" y="92.0" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">1</text>
-<text x="774.0" y="245.0" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">0.145</text>
-<text x="774.0" y="401.0" fill="#8b92a1" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">-0.71</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="460" viewBox="0 0 820 460" role="img" aria-label="Telemetry Correlation Matrix">
+  <title>Telemetry Correlation Matrix</title>
+  <desc>Perceptual diverging colormap with auto-contrast cell readouts. Vector chart with 1 series: Heatmap.</desc>
+  <style>
+    .up-mark { transition: opacity 140ms ease; cursor: pointer; }
+    .up-mark:hover { opacity: 0.86; }
+    .up-legend-item { cursor: pointer; transition: opacity 150ms ease; }
+  </style>
+  <rect x="0" y="0" width="820.0" height="460.0" fill="#000000"/>
+  <text x="24" y="30" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="17" font-weight="700" letter-spacing="-0.015em" fill="#ffffff">Telemetry Correlation Matrix</text>
+  <text x="24" y="48" font-family="'Gilroy', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif" font-size="12" fill="#8b92a1">Perceptual diverging colormap with auto-contrast cell readouts</text>
+  <g class="up-heatmap">
+    <rect class="up-mark" x="78.0" y="82.0" width="109.7" height="53.3" fill="#bf7378"/>
+    <text x="133.3" y="112.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">1</text>
+    <rect class="up-mark" x="188.7" y="82.0" width="109.7" height="53.3" fill="#7e4c51"/>
+    <text x="244.0" y="112.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.76</text>
+    <rect class="up-mark" x="299.3" y="82.0" width="109.7" height="53.3" fill="#3a272c"/>
+    <text x="354.7" y="112.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.42</text>
+    <rect class="up-mark" x="410.0" y="82.0" width="109.7" height="53.3" fill="#6888ae"/>
+    <text x="465.3" y="112.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.68</text>
+    <rect class="up-mark" x="520.7" y="82.0" width="109.7" height="53.3" fill="#94595e"/>
+    <text x="576.0" y="112.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.84</text>
+    <rect class="up-mark" x="631.3" y="82.0" width="109.7" height="53.3" fill="#513135"/>
+    <text x="686.7" y="112.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.59</text>
+    <rect class="up-mark" x="78.0" y="136.3" width="109.7" height="53.3" fill="#7e4c51"/>
+    <text x="133.3" y="167.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.76</text>
+    <rect class="up-mark" x="188.7" y="136.3" width="109.7" height="53.3" fill="#bf7378"/>
+    <text x="244.0" y="167.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">1</text>
+    <rect class="up-mark" x="299.3" y="136.3" width="109.7" height="53.3" fill="#482d31"/>
+    <text x="354.7" y="167.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.54</text>
+    <rect class="up-mark" x="410.0" y="136.3" width="109.7" height="53.3" fill="#4b6380"/>
+    <text x="465.3" y="167.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.49</text>
+    <rect class="up-mark" x="520.7" y="136.3" width="109.7" height="53.3" fill="#5c383c"/>
+    <text x="576.0" y="167.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.63</text>
+    <rect class="up-mark" x="631.3" y="136.3" width="109.7" height="53.3" fill="#38272b"/>
+    <text x="686.7" y="167.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.41</text>
+    <rect class="up-mark" x="78.0" y="190.7" width="109.7" height="53.3" fill="#3a272c"/>
+    <text x="133.3" y="221.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.42</text>
+    <rect class="up-mark" x="188.7" y="190.7" width="109.7" height="53.3" fill="#482d31"/>
+    <text x="244.0" y="221.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.54</text>
+    <rect class="up-mark" x="299.3" y="190.7" width="109.7" height="53.3" fill="#bf7378"/>
+    <text x="354.7" y="221.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">1</text>
+    <rect class="up-mark" x="410.0" y="190.7" width="109.7" height="53.3" fill="#293748"/>
+    <text x="465.3" y="221.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.22</text>
+    <rect class="up-mark" x="520.7" y="190.7" width="109.7" height="53.3" fill="#35252a"/>
+    <text x="576.0" y="221.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.38</text>
+    <rect class="up-mark" x="631.3" y="190.7" width="109.7" height="53.3" fill="#1d1c21"/>
+    <text x="686.7" y="221.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.19</text>
+    <rect class="up-mark" x="78.0" y="245.0" width="109.7" height="53.3" fill="#6888ae"/>
+    <text x="133.3" y="275.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.68</text>
+    <rect class="up-mark" x="188.7" y="245.0" width="109.7" height="53.3" fill="#4b6380"/>
+    <text x="244.0" y="275.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.49</text>
+    <rect class="up-mark" x="299.3" y="245.0" width="109.7" height="53.3" fill="#293748"/>
+    <text x="354.7" y="275.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.22</text>
+    <rect class="up-mark" x="410.0" y="245.0" width="109.7" height="53.3" fill="#bf7378"/>
+    <text x="465.3" y="275.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">1</text>
+    <rect class="up-mark" x="520.7" y="245.0" width="109.7" height="53.3" fill="#6d8eb5"/>
+    <text x="576.0" y="275.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#101216">-0.71</text>
+    <rect class="up-mark" x="631.3" y="245.0" width="109.7" height="53.3" fill="#506988"/>
+    <text x="686.7" y="275.7" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.52</text>
+    <rect class="up-mark" x="78.0" y="299.3" width="109.7" height="53.3" fill="#94595e"/>
+    <text x="133.3" y="330.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.84</text>
+    <rect class="up-mark" x="188.7" y="299.3" width="109.7" height="53.3" fill="#5c383c"/>
+    <text x="244.0" y="330.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.63</text>
+    <rect class="up-mark" x="299.3" y="299.3" width="109.7" height="53.3" fill="#35252a"/>
+    <text x="354.7" y="330.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.38</text>
+    <rect class="up-mark" x="410.0" y="299.3" width="109.7" height="53.3" fill="#6d8eb5"/>
+    <text x="465.3" y="330.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#101216">-0.71</text>
+    <rect class="up-mark" x="520.7" y="299.3" width="109.7" height="53.3" fill="#bf7378"/>
+    <text x="576.0" y="330.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">1</text>
+    <rect class="up-mark" x="631.3" y="299.3" width="109.7" height="53.3" fill="#673e42"/>
+    <text x="686.7" y="330.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.67</text>
+    <rect class="up-mark" x="78.0" y="353.7" width="109.7" height="53.3" fill="#513135"/>
+    <text x="133.3" y="384.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.59</text>
+    <rect class="up-mark" x="188.7" y="353.7" width="109.7" height="53.3" fill="#38272b"/>
+    <text x="244.0" y="384.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.41</text>
+    <rect class="up-mark" x="299.3" y="353.7" width="109.7" height="53.3" fill="#1d1c21"/>
+    <text x="354.7" y="384.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.19</text>
+    <rect class="up-mark" x="410.0" y="353.7" width="109.7" height="53.3" fill="#506988"/>
+    <text x="465.3" y="384.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">-0.52</text>
+    <rect class="up-mark" x="520.7" y="353.7" width="109.7" height="53.3" fill="#673e42"/>
+    <text x="576.0" y="384.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">0.67</text>
+    <rect class="up-mark" x="631.3" y="353.7" width="109.7" height="53.3" fill="#bf7378"/>
+    <text x="686.7" y="384.3" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#ffffff">1</text>
+  </g>
+  <text x="70.0" y="112.7" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Latency</text>
+  <text x="70.0" y="167.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">CPU</text>
+  <text x="70.0" y="221.3" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Memory</text>
+  <text x="70.0" y="275.7" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Cache</text>
+  <text x="70.0" y="330.0" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Queue</text>
+  <text x="70.0" y="384.3" text-anchor="end" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Errors</text>
+  <text x="133.3" y="424.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Latency</text>
+  <text x="244.0" y="424.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">CPU</text>
+  <text x="354.7" y="424.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Memory</text>
+  <text x="465.3" y="424.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Cache</text>
+  <text x="576.0" y="424.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Queue</text>
+  <text x="686.7" y="424.0" text-anchor="middle" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#8b92a1">Errors</text>
+  <g class="up-heat-legend up-map-legend">
+    <rect x="756.0" y="82.0" width="12" height="65.7" fill="#bf7378"/>
+    <rect x="756.0" y="147.2" width="12" height="65.7" fill="#4d2f33"/>
+    <rect x="756.0" y="212.4" width="12" height="65.7" fill="#181a20"/>
+    <rect x="756.0" y="277.6" width="12" height="65.7" fill="#2d3c4f"/>
+    <rect x="756.0" y="342.8" width="12" height="65.7" fill="#6d8eb5"/>
+    <rect x="756.0" y="82.0" width="12" height="326.0" fill="none" stroke="#262626" stroke-width="0.8"/>
+    <text x="772.0" y="91.0" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">1</text>
+    <text x="772.0" y="248.0" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">0.145</text>
+    <text x="772.0" y="408.0" font-family="'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#8b92a1">-0.71</text>
+  </g>
 </svg>

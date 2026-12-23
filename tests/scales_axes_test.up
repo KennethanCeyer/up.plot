@@ -1,7 +1,7 @@
 # up.plot: Comprehensive tests for axis scales (Log10/2/e, Symlog, Sqrt/Power, Datetime), tick formatters, TwinX dual axes, and inverted axes
 
 import math
-import { FMT_AUTO, FMT_CURRENCY, FMT_DATETIME, FMT_FIXED, FMT_PERCENT, FMT_SCI, FMT_SI, SCALE_DATETIME, SCALE_LINEAR, SCALE_LOG10, SCALE_LOG2, SCALE_LOGE, SCALE_POWER, SCALE_SQRT, SCALE_SYMLOG, computeDatetimeTicks, computeLogTicks, computeScaleTicks, computeSymlogTicks, epochToCivil, figure, figureSize, formatCurrencyTick, formatDatetimeTick, formatSciTick, formatSiTick, formatTickWithSpec, isFiniteFloat, renderSvg, scaleDatetime, scaleInverse, scaleLinear, scaleLog10, scaleLog2, scaleLogE, scalePower, scaleSqrt, scaleSymlog, scaleTransform, themeDark, themeLight } from mod
+import { FMT_AUTO, FMT_CURRENCY, FMT_DATETIME, FMT_FIXED, FMT_PERCENT, FMT_SCI, FMT_SI, SCALE_DATETIME, SCALE_LINEAR, SCALE_LOG10, SCALE_LOG2, SCALE_LOGE, SCALE_POWER, SCALE_SQRT, SCALE_SYMLOG, computeDatetimeTicks, computeLogTicks, computeScaleTicks, computeSymlogTicks, epochToCivil, figure, figureSize, formatCurrencyTick, formatDatetimeTick, formatSciTick, formatSiTick, formatTickWithSpec, isFiniteFloat, plotSortFloats, renderSvg, scaleDatetime, scaleInverse, scaleLinear, scaleLog10, scaleLog2, scaleLogE, scalePower, scaleSqrt, scaleSymlog, scaleTransform, themeDark, themeLight } from mod
 
 test "log10, log2, loge, symlog, sqrt, and power forward/inverse transforms are mathematically accurate" {
     # Log10 round-trip across 8 decades
@@ -100,6 +100,17 @@ test "log, symlog, and datetime tick computation handles wide ranges and exact U
     # 2024-02-29 00:00:00 UTC = 1709164800
     ep24 = epochToCivil(1709164800.0)
     assertEq(ep24[0], 2024); assertEq(ep24[1], 2); assertEq(ep24[2], 29)
+
+    # plotSortFloats: ascending finite order with NaN/Inf moved to the end without mutating input
+    nanV = 0.0 / 0.0
+    posInf = 1.0 / 0.0
+    negInf = -1.0 / 0.0
+    rawVals = [3.5, nanV, -1.0, posInf, 2.0, negInf, 2.0]
+    sortedVals = plotSortFloats(rawVals)
+    assertEq(len(sortedVals), 7)
+    assert(sortedVals[0] == -1.0 && sortedVals[1] == 2.0 && sortedVals[2] == 2.0 && sortedVals[3] == 3.5)
+    assert(!isFiniteFloat(sortedVals[4]) && !isFiniteFloat(sortedVals[5]) && !isFiniteFloat(sortedVals[6]))
+    assert(rawVals[0] == 3.5)
 
     # Datetime ticks across minutes, hours, days, months, and years
     dtMin = computeDatetimeTicks(1700000000.0, 1700001800.0, 6)

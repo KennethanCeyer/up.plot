@@ -219,7 +219,7 @@ func computeKde(vals: List<float>, points: int) -> List<List<float>> {
     x1 = hi + bw * 3.5
     xs = listFill(pts, 0.0)
     ys = listFill(pts, 0.0)
-    invSqrt2Pi = 0.3989422804014327
+    invSqrt2Pi = 1.0 / math.sqrt(2.0 * math.pi())
     for k in range(pts) {
         x = x0 + (x1 - x0) * float(k) / float(pts - 1)
         xs[k] = x
@@ -619,7 +619,7 @@ func computeKde2d(xs: List<float>, ys: List<float>, nx: int, ny: int, xMin: floa
     fac = math.pow(float(n), -1.0 / 6.0)
     bx = sdX * fac
     by = sdY * fac
-    norm = 1.0 / (float(n) * 6.283185307179586 * bx * by)
+    norm = 1.0 / (float(n) * 2.0 * math.pi() * bx * by)
     for r in range(gy) {
         yv = yMin + (yMax - yMin) * float(r) / float(gy - 1)
         for c in range(gx) {

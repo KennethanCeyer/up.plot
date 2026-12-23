@@ -2,6 +2,7 @@
 
 import bytes
 import compress
+import encoding
 import { Rgba } from theme
 
 ## Encode arbitrary Bytes into standard RFC 4648 Base64 text (used by Kitty Graphics Protocol).
@@ -9,26 +10,7 @@ import { Rgba } from theme
 ## @param data Raw binary payload.
 ## @return Base64-encoded ASCII string.
 func plotBase64Encode(data: Bytes) -> str {
-    alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-    n = data.len()
-    sb = StrBuf()
-    i = 0
-    while i < n {
-        b0 = data.get(i)
-        b1 = 0
-        b2 = 0
-        has1 = i + 1 < n
-        has2 = i + 2 < n
-        if has1 { b1 = data.get(i + 1) }
-        if has2 { b2 = data.get(i + 2) }
-        triple = (b0 << 16) | (b1 << 8) | b2
-        sb.appendByte(alpha.byteAt((triple >> 18) & 63))
-        sb.appendByte(alpha.byteAt((triple >> 12) & 63))
-        if has1 { sb.appendByte(alpha.byteAt((triple >> 6) & 63)) } else { sb.appendByte(61) }
-        if has2 { sb.appendByte(alpha.byteAt(triple & 63)) } else { sb.appendByte(61) }
-        i += 3
-    }
-    return sb.str()
+    return encoding.base64EncodeBytes(data)
 }
 
 ## Pack an Rgba color into a 32-bit little-endian RGBA integer for single-call framebuffer writes.

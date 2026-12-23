@@ -808,7 +808,7 @@ Returns: 4-digit string (for example "2026").
 func epochToCivil(epochSec: float) -> List<int>
 ```
 
-Convert a Unix epoch timestamp (seconds since 1970-01-01T00:00:00Z) into UTC calendar fields [year, month, day, hour, minute, second]. Uses Howard Hinnant's exact civil-from-days Gregorian calendar algorithm with zero external dependencies.
+Convert a Unix epoch timestamp (seconds since 1970-01-01T00:00:00Z) into UTC calendar fields [year, month, day, hour, minute, second]. Uses the native date.fromUnix UTC Gregorian calendar conversion.
 
 Parameters:
 - `epochSec`: Unix timestamp in seconds.
@@ -1007,7 +1007,7 @@ Returns: AxisTicks record.
 func plotSortFloats(vals: List<float>) -> List<float>
 ```
 
-Sort a float64 list ascending using iterative merge sort (filtering non-finite values to the end).
+Sort a float64 list ascending using native List.sort (filtering non-finite values to the end).
 
 Parameters:
 - `vals`: Input float64 list.

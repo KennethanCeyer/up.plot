@@ -11,7 +11,7 @@ export const GETTING_STARTED_CHAPTERS = [
             {
                 id: "install",
                 heading: "1. Install via upkg",
-                body: "`up.plot` targets the `up` v0.4.2+ toolchain and compiles natively through LLVM 18 with zero external C libraries (no Cairo, FreeType, Chrome/Kaleido, or Python runtime required).",
+                body: "`up.plot` targets the `up` v0.5.0+ toolchain and compiles natively through LLVM 18 with zero external C libraries (no Cairo, FreeType, Chrome/Kaleido, or Python runtime required).",
                 codeTitle: "shell",
                 codeLang: "bash",
                 code: `up pkg add up.plot
@@ -28,7 +28,7 @@ name = "telemetry-report"
 version = "0.1.0"
 
 [toolchain]
-up = "0.4.2"
+up = "0.5.0"
 
 [dependencies]
 up.plot = "^0.2.0"`

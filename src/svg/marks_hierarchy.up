@@ -78,15 +78,11 @@ func renderSvgTreemap(fig: Figure, sb: StrBuf) {
     if n == 0 { return }
     idxs = listFill(n, 0)
     for i in range(n) { idxs[i] = i }
-    for i in range(1, n) {
-        key = idxs[i]
-        j = i - 1
-        while j >= 0 && s.ys[idxs[j]] < s.ys[key] {
-            idxs[j + 1] = idxs[j]
-            j -= 1
-        }
-        idxs[j + 1] = key
-    }
+    idxs.sort((a, b) => {
+        if s.ys[a] > s.ys[b] { return -1 }
+        if s.ys[a] < s.ys[b] { return 1 }
+        return 0
+    })
     ml = 24.0; mt = 64.0
     if len(fig.subtitle) > 0 { mt = 80.0 }
     advRenderTreemapRange(fig, idxs, 0, n, ml, mt, max(120.0, float(fig.width) - 48.0), max(90.0, float(fig.height) - mt - 24.0), sb)
@@ -419,7 +415,7 @@ func renderSvgGauge(fig: Figure, sb: StrBuf) {
     cx = float(fig.width) * 0.5
     cy = float(fig.height) * 0.72
     rad = min(float(fig.width) * 0.34, float(fig.height) * 0.50)
-    pi = 3.141592653589793
+    pi = math.pi()
     sb.append("  <path d=\"M" + svgNum(cx - rad) + "," + svgNum(cy) + " A" + svgNum(rad) + "," + svgNum(rad) + " 0 0 1 " + svgNum(cx + rad) + "," + svgNum(cy) + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n")
     aEnd = pi * (1.0 - frac)
     ex = cx + rad * math.cos(aEnd); ey = cy - rad * math.sin(aEnd)
@@ -453,19 +449,21 @@ func renderSvgRadar(fig: Figure, sb: StrBuf) {
     rad = min(availH * 0.40, float(fig.width) * 0.28)
     cx = float(fig.width) * 0.5
     cy = mt + availH * 0.5
-    pi2 = 6.283185307179586
+    pi = math.pi()
+    pi2 = 2.0 * pi
+    halfPi = 0.5 * pi
     for ring in range(1, 5) {
         rr = rad * (float(ring) / 4.0)
         pts = StrBuf()
         for a in range(nAxes) {
-            ang = -1.5707963267948966 + pi2 * float(a) / float(nAxes)
+            ang = -halfPi + pi2 * float(a) / float(nAxes)
             if a > 0 { pts.append(" ") }
             pts.append(svgNum(cx + rr * math.cos(ang)) + "," + svgNum(cy + rr * math.sin(ang)))
         }
         sb.append("  <polygon points=\"" + pts.str() + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
     }
     for a in range(nAxes) {
-        ang = -1.5707963267948966 + pi2 * float(a) / float(nAxes)
+        ang = -halfPi + pi2 * float(a) / float(nAxes)
         ex = cx + rad * math.cos(ang); ey = cy + rad * math.sin(ang)
         lx = cx + (rad + 18.0) * math.cos(ang); ly = cy + (rad + 18.0) * math.sin(ang) + 4.0
         sb.append("  <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(cy) + "\" x2=\"" + svgNum(ex) + "\" y2=\"" + svgNum(ey) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
@@ -478,7 +476,7 @@ func renderSvgRadar(fig: Figure, sb: StrBuf) {
             v = 0.0
             if a < len(s.ys) { v = max(0.0, s.ys[a]) }
             rr = (v / maxV) * rad
-            ang = -1.5707963267948966 + pi2 * float(a) / float(nAxes)
+            ang = -halfPi + pi2 * float(a) / float(nAxes)
             if a > 0 { pts.append(" ") }
             pts.append(svgNum(cx + rr * math.cos(ang)) + "," + svgNum(cy + rr * math.sin(ang)))
         }

@@ -5,6 +5,7 @@ import file
 import os
 import path
 import bytes
+import json
 import { hexToRgba } from theme
 import { isFiniteFloat } from scale
 import { IndexedCanvas, RasterCanvas, encodeKittyGraphics, encodeOsc1337Image, pngEncodeCanvas, pngEncodeIndexed, renderBraillePlot } from raster
@@ -296,7 +297,8 @@ func savePngDpi(outPath: str, fig: Figure, scale: int) {
 ## @param s Raw text.
 ## @return JSON-escaped inner string.
 func plotJsonEscape(s: str) -> str {
-    return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+    q = json.quote(s)
+    return q.slice(1, len(q) - 1)
 }
 
 ## Serialize Figure series metadata and finite coordinates as compact JSON for interactive HTML viewers.

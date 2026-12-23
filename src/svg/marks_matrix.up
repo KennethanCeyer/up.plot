@@ -130,8 +130,9 @@ func renderSvgPie(fig: Figure, sb: StrBuf) {
     cx = float(fig.width) * 0.36
     cy = mt + availH * 0.5
     inR = rad * max(0.0, min(0.82, fig.donutRatio))
-    ang = -1.5707963267948966
-    pi2 = 6.283185307179586
+    pi = math.pi()
+    ang = -0.5 * pi
+    pi2 = 2.0 * pi
     for i in range(n) {
         v = max(0.0, s.ys[i])
         if !isFiniteFloat(v) || v <= 0.0 { continue }
@@ -141,7 +142,7 @@ func renderSvgPie(fig: Figure, sb: StrBuf) {
         if sweep >= pi2 - 0.001 { a1 = a0 + pi2 - 0.002 }
         ang += sweep
         large = 0
-        if a1 - a0 > 3.141592653589793 { large = 1 }
+        if a1 - a0 > pi { large = 1 }
         col = th.seriesColor(i)
         x0 = cx + rad * math.cos(a0); y0 = cy + rad * math.sin(a0)
         x1 = cx + rad * math.cos(a1); y1 = cy + rad * math.sin(a1)

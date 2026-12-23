@@ -2,6 +2,7 @@
 
 import file
 import bytes
+import strings
 import { hexToRgba } from theme
 import { isFiniteFloat, plotFormatTick } from scale
 import { Figure } from chart.builders
@@ -30,11 +31,7 @@ func pdfEscapeText(s: str) -> str {
 ## @param n Byte offset.
 ## @return 10-character zero-padded decimal string.
 func pdfPad10(n: int) -> str {
-    s = str(max(0, n))
-    sb = StrBuf()
-    for i in range(max(0, 10 - len(s))) { sb.appendByte(48) }
-    sb.append(s)
-    return sb.str()
+    return strings.padLeft(str(max(0, n)), 10, "0")
 }
 
 ## Emit a vector PDF text command at top-left canvas coordinates (x, y) flipped to PDF bottom-left space.

@@ -55,7 +55,7 @@ func advRenderTreemapRange(fig: Figure, indices: List<int>, start: int, end: int
         mid = i + 1
         if acc >= tot * 0.48 { break }
     }
-    frac = max(0.05, min(0.95, acc / tot))
+    frac = math.clamp(acc / tot, 0.05, 0.95)
     if rw >= rh {
         w1 = rw * frac
         advRenderTreemapRange(fig, indices, start, mid, rx, ry, w1, rh, sb)
@@ -141,8 +141,8 @@ func renderSvgTree(fig: Figure, sb: StrBuf) {
     for i in range(n) {
         lbl = svgTruncateLabel(s.categories[i], 14)
         bw = max(56.0, float(len(lbl)) * 6.5 + 18.0)
-        bx = max(6.0, min(float(fig.width) - bw - 6.0, nx[i] - bw * 0.5))
-        by = max(mt - 12.0, min(float(fig.height) - 28.0, ny[i] - 12.0))
+        bx = math.clamp(nx[i] - bw * 0.5, 6.0, float(fig.width) - bw - 6.0)
+        by = math.clamp(ny[i] - 12.0, mt - 12.0, float(fig.height) - 28.0)
         fillC = th.panelBg
         txtC = th.fg
         if depths[i] == 0 { fillC = th.fg; txtC = th.bg }
@@ -169,8 +169,8 @@ func renderSvgGraph(fig: Figure, sb: StrBuf) {
     ph = max(90.0, float(fig.height) - mt - mb)
     px = listFill(n, 0.0); py = listFill(n, 0.0)
     for i in range(n) {
-        px[i] = ml + max(0.0, min(1.0, s.xs[i])) * pw
-        py[i] = mt + max(0.0, min(1.0, s.ys[i])) * ph
+        px[i] = ml + math.clamp(s.xs[i], 0.0, 1.0) * pw
+        py[i] = mt + math.clamp(s.ys[i], 0.0, 1.0) * ph
     }
     sb.append("  <defs><marker id=\"upArrow\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M 0,1 L 7,4 L 0,7 Z\" fill=\"" + th.muted + "\"/></marker></defs>\n")
     ne = min(len(s.extraA), len(s.extraB))
@@ -184,8 +184,8 @@ func renderSvgGraph(fig: Figure, sb: StrBuf) {
     for i in range(n) {
         lbl = svgTruncateLabel(s.categories[i], 14)
         bw = max(56.0, float(len(lbl)) * 6.6 + 18.0)
-        bx = max(6.0, min(float(fig.width) - bw - 6.0, px[i] - bw * 0.5))
-        by = max(mt - 12.0, min(float(fig.height) - 28.0, py[i] - 12.0))
+        bx = math.clamp(px[i] - bw * 0.5, 6.0, float(fig.width) - bw - 6.0)
+        by = math.clamp(py[i] - 12.0, mt - 12.0, float(fig.height) - 28.0)
         fillC = th.panelBg; txtC = th.fg
         if i == 0 || i == n - 1 { fillC = th.fg; txtC = th.bg }
         sb.append("  <rect class=\"up-mark\" data-series=\"Graph\" data-label=\"" + svgEscape(s.categories[i]) + "\" data-value=\"node " + str(i) + "\" x=\"" + svgNum(bx) + "\" y=\"" + svgNum(by) + "\" width=\"" + svgNum(bw) + "\" height=\"24\" rx=\"12\" fill=\"" + fillC + "\" stroke=\"" + th.axis + "\" stroke-width=\"1.2\"/>\n")
@@ -328,8 +328,8 @@ func renderSvgTable(fig: Figure, sb: StrBuf) {
             if isNum { tx = ml + float(c + 1) * colW - 10.0; anch = "end"; ff = th.monoFamily }
             col = th.fg
             tr = cell.trim()
-            if len(tr) > 1 && tr.byteAt(0) == 43 { col = th.positive }
-            else if len(tr) > 1 && tr.byteAt(0) == 45 && isNum { col = th.negative }
+            if len(tr) > 1 && tr.byteAt(0) == b'+' { col = th.positive }
+            else if len(tr) > 1 && tr.byteAt(0) == b'-' && isNum { col = th.negative }
             sb.append("    <text class=\"up-mark\" data-series=\"Table\" data-label=\"r" + str(r) + "c" + str(c) + "\" data-value=\"" + svgEscape(cell) + "\" x=\"" + svgNum(tx) + "\" y=\"" + svgNum(ry + rowH * 0.62) + "\" text-anchor=\"" + anch + "\" font-family=\"" + ff + "\" font-size=\"10.5\" fill=\"" + col + "\">" + svgEscape(svgTruncateLabel(cell, 18)) + "</text>\n")
         }
         sb.append("  </g>\n")
@@ -410,8 +410,8 @@ func renderSvgGauge(fig: Figure, sb: StrBuf) {
     if len(s.xs) >= 3 { minV = s.xs[0]; maxV = s.xs[1]; target = s.xs[2] }
     if len(s.ys) >= 1 { val = s.ys[0] }
     span = max(1e-9, maxV - minV)
-    frac = max(0.0, min(1.0, (val - minV) / span))
-    tFrac = max(0.0, min(1.0, (target - minV) / span))
+    frac = math.clamp((val - minV) / span, 0.0, 1.0)
+    tFrac = math.clamp((target - minV) / span, 0.0, 1.0)
     cx = float(fig.width) * 0.5
     cy = float(fig.height) * 0.72
     rad = min(float(fig.width) * 0.34, float(fig.height) * 0.50)

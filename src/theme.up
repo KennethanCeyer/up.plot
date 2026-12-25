@@ -1,5 +1,7 @@
 # up.plot: Flat, monochrome-anchored Light/Dark themes, curated editorial palettes, perceptual colormaps, and color utilities
 
+import math
+
 ## RGBA color record with 0..255 channel values.
 class Rgba {
     r: int
@@ -26,9 +28,9 @@ class Rgba {
 ## @param b ASCII byte code.
 ## @return Integer value in [0, 15].
 func plotHexNibble(b: int) -> int {
-    if b >= 48 && b <= 57 { return b - 48 }
-    if b >= 65 && b <= 70 { return b - 55 }
-    if b >= 97 && b <= 102 { return b - 87 }
+    if b >= b'0' && b <= b'9' { return b - b'0' }
+    if b >= b'A' && b <= b'F' { return b - b'A' + 10 }
+    if b >= b'a' && b <= b'f' { return b - b'a' + 10 }
     return 0
 }
 
@@ -39,7 +41,7 @@ func plotHexNibble(b: int) -> int {
 func hexToRgba(hex: str) -> Rgba {
     s = hex.trim()
     off = 0
-    if len(s) > 0 && s.byteAt(0) == 35 { off = 1 }
+    if len(s) > 0 && s.byteAt(0) == b'#' { off = 1 }
     if len(s) - off < 6 { return Rgba(128, 128, 128, 255) }
     r = plotHexNibble(s.byteAt(off)) * 16 + plotHexNibble(s.byteAt(off + 1))
     g = plotHexNibble(s.byteAt(off + 2)) * 16 + plotHexNibble(s.byteAt(off + 3))
@@ -71,8 +73,8 @@ func contrastTextColor(bgHex: str) -> str {
 ## @return ASCII byte value.
 func plotHexDigitByte(n: int) -> int {
     v = n & 15
-    if v < 10 { return 48 + v }
-    return 87 + v
+    if v < 10 { return b'0' + v }
+    return b'a' + (v - 10)
 }
 
 ## Format RGB channel integers (0..255) into a lowercase "#rrggbb" hex string without slice allocations.
@@ -83,7 +85,7 @@ func plotHexDigitByte(n: int) -> int {
 ## @return 7-character "#rrggbb" hex color string.
 func rgbToHex(r: int, g: int, b: int) -> str {
     sb = StrBuf()
-    sb.appendByte(35)
+    sb.appendByte(b'#')
     sb.appendByte(plotHexDigitByte((r >> 4) & 15))
     sb.appendByte(plotHexDigitByte(r & 15))
     sb.appendByte(plotHexDigitByte((g >> 4) & 15))
@@ -100,9 +102,7 @@ func rgbToHex(r: int, g: int, b: int) -> str {
 ## @param t Interpolation fraction clamped to [0, 1].
 ## @return Interpolated "#RRGGBB" string.
 func lerpHexColor(c0: str, c1: str, t: float) -> str {
-    u = t
-    if u < 0.0 { u = 0.0 }
-    if u > 1.0 { u = 1.0 }
+    u = math.clamp(t, 0.0, 1.0)
     a = hexToRgba(c0)
     b = hexToRgba(c1)
     r = int(float(a.r) + (float(b.r) - float(a.r)) * u)
@@ -120,9 +120,7 @@ func sampleColorRamp(stops: List<str>, t: float) -> str {
     n = len(stops)
     if n == 0 { return "#71717a" }
     if n == 1 { return stops[0] }
-    u = t
-    if u < 0.0 { u = 0.0 }
-    if u > 1.0 { u = 1.0 }
+    u = math.clamp(t, 0.0, 1.0)
     scaled = u * float(n - 1)
     idx = int(scaled)
     if idx >= n - 1 { return stops[n - 1] }

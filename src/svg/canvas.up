@@ -14,7 +14,7 @@ func svgEscape(s: str) -> str {
     clean = true
     for i in range(n) {
         b = s.byteAt(i)
-        if b == 38 || b == 60 || b == 62 || b == 34 || b == 39 {
+        if b == b'&' || b == b'<' || b == b'>' || b == b'"' || b == b'\'' {
             clean = false
             break
         }
@@ -23,11 +23,11 @@ func svgEscape(s: str) -> str {
     sb = StrBuf()
     for i in range(n) {
         b = s.byteAt(i)
-        if b == 38 { sb.append("&amp;") }
-        else if b == 60 { sb.append("&lt;") }
-        else if b == 62 { sb.append("&gt;") }
-        else if b == 34 { sb.append("&quot;") }
-        else if b == 39 { sb.append("&#39;") }
+        if b == b'&' { sb.append("&amp;") }
+        else if b == b'<' { sb.append("&lt;") }
+        else if b == b'>' { sb.append("&gt;") }
+        else if b == b'"' { sb.append("&quot;") }
+        else if b == b'\'' { sb.append("&#39;") }
         else { sb.appendByte(b) }
     }
     return sb.str()
@@ -76,11 +76,11 @@ func svgIsNumericCell(cell: str) -> bool {
     t = cell.trim()
     if len(t) == 0 { return false }
     b0 = t.byteAt(0)
-    if b0 >= 48 && b0 <= 57 { return true }
-    if b0 == 36 || b0 == 43 || b0 == 45 {
+    if b0 >= b'0' && b0 <= b'9' { return true }
+    if b0 == b'$' || b0 == b'+' || b0 == b'-' {
         if len(t) > 1 {
             b1 = t.byteAt(1)
-            if (b1 >= 48 && b1 <= 57) || b1 == 36 { return true }
+            if (b1 >= b'0' && b1 <= b'9') || b1 == b'$' { return true }
         }
     }
     return false
@@ -91,26 +91,26 @@ func svgIsNumericCell(cell: str) -> bool {
 ## @param sb Destination StrBuf.
 ## @param v Signed integer value.
 func svgAppendInt(sb: StrBuf, v: int) {
-    if v == 0 { sb.appendByte(48); return }
+    if v == 0 { sb.appendByte(b'0'); return }
     u = v
-    if u < 0 { sb.appendByte(45); u = -u }
-    if u < 10 { sb.appendByte(48 + u); return }
+    if u < 0 { sb.appendByte(b'-'); u = -u }
+    if u < 10 { sb.appendByte(b'0' + u); return }
     if u < 100 {
-        sb.appendByte(48 + u / 10)
-        sb.appendByte(48 + (u % 10))
+        sb.appendByte(b'0' + u / 10)
+        sb.appendByte(b'0' + (u % 10))
         return
     }
     if u < 1000 {
-        sb.appendByte(48 + u / 100)
-        sb.appendByte(48 + ((u / 10) % 10))
-        sb.appendByte(48 + (u % 10))
+        sb.appendByte(b'0' + u / 100)
+        sb.appendByte(b'0' + ((u / 10) % 10))
+        sb.appendByte(b'0' + (u % 10))
         return
     }
     if u < 10000 {
-        sb.appendByte(48 + u / 1000)
-        sb.appendByte(48 + ((u / 100) % 10))
-        sb.appendByte(48 + ((u / 10) % 10))
-        sb.appendByte(48 + (u % 10))
+        sb.appendByte(b'0' + u / 1000)
+        sb.appendByte(b'0' + ((u / 100) % 10))
+        sb.appendByte(b'0' + ((u / 10) % 10))
+        sb.appendByte(b'0' + (u % 10))
         return
     }
     sb.append(str(u))
@@ -125,16 +125,16 @@ func svgAppendNum(sb: StrBuf, v: float) {
     if v < 0.0 {
         scaled = int((-v) * 10.0 + 0.5)
         if scaled == 0 { sb.append("0.0"); return }
-        sb.appendByte(45)
+        sb.appendByte(b'-')
         svgAppendInt(sb, scaled / 10)
-        sb.appendByte(46)
-        sb.appendByte(48 + (scaled % 10))
+        sb.appendByte(b'.')
+        sb.appendByte(b'0' + (scaled % 10))
         return
     }
     scaled = int(v * 10.0 + 0.5)
     svgAppendInt(sb, scaled / 10)
-    sb.appendByte(46)
-    sb.appendByte(48 + (scaled % 10))
+    sb.appendByte(b'.')
+    sb.appendByte(b'0' + (scaled % 10))
 }
 
 ## Append a float formatted to 2 decimal places directly to a StrBuf without intermediate allocations.
@@ -146,20 +146,20 @@ func svgAppendNum2(sb: StrBuf, v: float) {
     if v < 0.0 {
         scaled = int((-v) * 100.0 + 0.5)
         if scaled == 0 { sb.append("0.00"); return }
-        sb.appendByte(45)
+        sb.appendByte(b'-')
         svgAppendInt(sb, scaled / 100)
-        sb.appendByte(46)
+        sb.appendByte(b'.')
         rem = scaled % 100
-        sb.appendByte(48 + rem / 10)
-        sb.appendByte(48 + (rem % 10))
+        sb.appendByte(b'0' + rem / 10)
+        sb.appendByte(b'0' + (rem % 10))
         return
     }
     scaled = int(v * 100.0 + 0.5)
     svgAppendInt(sb, scaled / 100)
-    sb.appendByte(46)
+    sb.appendByte(b'.')
     rem = scaled % 100
-    sb.appendByte(48 + rem / 10)
-    sb.appendByte(48 + (rem % 10))
+    sb.appendByte(b'0' + rem / 10)
+    sb.appendByte(b'0' + (rem % 10))
 }
 
 ## Append a compact formatted tick value directly to a StrBuf without intermediate allocations.
@@ -167,33 +167,33 @@ func svgAppendNum2(sb: StrBuf, v: float) {
 ## @param sb Destination StrBuf.
 ## @param v Numeric value.
 func svgAppendTick(sb: StrBuf, v: float) {
-    if !isFiniteFloat(v) { sb.appendByte(48); return }
+    if !isFiniteFloat(v) { sb.appendByte(b'0'); return }
     av = abs(v)
-    if av < 1e-12 { sb.appendByte(48); return }
+    if av < 1e-12 { sb.appendByte(b'0'); return }
     if av >= 1000000.0 {
         svgAppendNum(sb, v / 1000000.0)
-        sb.appendByte(77)
+        sb.appendByte(b'M')
         return
     }
     if av >= 10000.0 {
         svgAppendNum(sb, v / 1000.0)
-        sb.appendByte(107)
+        sb.appendByte(b'k')
         return
     }
-    if v < 0.0 { sb.appendByte(45) }
+    if v < 0.0 { sb.appendByte(b'-') }
     scaled = int(av * 1000.0 + 0.5)
     whole = scaled / 1000
     frac = scaled % 1000
     svgAppendInt(sb, whole)
     if frac == 0 { return }
-    sb.appendByte(46)
+    sb.appendByte(b'.')
     d1 = frac / 100
     d2 = (frac / 10) % 10
     d3 = frac % 10
-    sb.appendByte(48 + d1)
+    sb.appendByte(b'0' + d1)
     if d2 != 0 || d3 != 0 {
-        sb.appendByte(48 + d2)
-        if d3 != 0 { sb.appendByte(48 + d3) }
+        sb.appendByte(b'0' + d2)
+        if d3 != 0 { sb.appendByte(b'0' + d3) }
     }
 }
 

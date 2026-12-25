@@ -637,7 +637,7 @@ func renderBraillePlot(xs: List<float>, ys: List<float>, cols: int, rows: int) -
             sb.appendByte(128 | ((cp >> 6) & 63))
             sb.appendByte(128 | (cp & 63))
         }
-        sb.appendByte(10)
+        sb.appendByte(b'\n')
     }
     return sb.str()
 }

@@ -7,22 +7,22 @@ import { Figure, facetWrap, figure, figureSize, renderFacetSvg, renderSubplotsSv
 func parseFloatAt(s: str, start: int) -> float {
     n = len(s)
     idx = start
-    while idx < n && s.byteAt(idx) == 32 { idx += 1 }
+    while idx < n && s.byteAt(idx) == b' ' { idx += 1 }
     if idx >= n { return 0.0 }
     neg = false
-    if s.byteAt(idx) == 45 { neg = true; idx += 1 }
-    else if s.byteAt(idx) == 43 { idx += 1 }
+    if s.byteAt(idx) == b'-' { neg = true; idx += 1 }
+    else if s.byteAt(idx) == b'+' { idx += 1 }
     whole = 0.0
     frac = 0.0
     div = 1.0
     inFrac = false
     while idx < n {
         b = s.byteAt(idx)
-        if b >= 48 && b <= 57 {
-            d = float(b - 48)
+        if b >= b'0' && b <= b'9' {
+            d = float(b - b'0')
             if !inFrac { whole = whole * 10.0 + d }
             else { div *= 10.0; frac += d / div }
-        } else if b == 46 && !inFrac {
+        } else if b == b'.' && !inFrac {
             inFrac = true
         } else {
             break
@@ -39,7 +39,7 @@ func extractTagToken(svg: str, start: int, end: int) -> str {
     sb = StrBuf()
     for k in range(start, end) {
         ch = svg.byteAt(k)
-        if ch == 32 || ch == 9 || ch == 10 || ch == 47 { break }
+        if ch == b' ' || ch == b'\t' || ch == b'\n' || ch == b'/' { break }
         sb.appendByte(ch)
     }
     return sb.str()
@@ -55,25 +55,25 @@ func validateSvgXml(svg: str) -> bool {
     stack = List<str>()
     i = 0
     while i < n {
-        if svg.byteAt(i) == 60 {
+        if svg.byteAt(i) == b'<' {
             inQ = false
             j = i + 1
             while j < n {
                 b = svg.byteAt(j)
-                if b == 34 { inQ = !inQ }
-                else if b == 62 && !inQ { break }
+                if b == b'"' { inQ = !inQ }
+                else if b == b'>' && !inQ { break }
                 j += 1
             }
             if j >= n || inQ { return false }
             t0 = i + 1
-            while t0 < j && svg.byteAt(t0) == 32 { t0 += 1 }
+            while t0 < j && svg.byteAt(t0) == b' ' { t0 += 1 }
             tEnd = j - 1
-            while tEnd > t0 && svg.byteAt(tEnd) == 32 { tEnd -= 1 }
+            while tEnd > t0 && svg.byteAt(tEnd) == b' ' { tEnd -= 1 }
             if t0 > tEnd { return false }
             b0 = svg.byteAt(t0)
-            if b0 == 33 || b0 == 63 { i = j + 1; continue }
-            isClose = b0 == 47
-            isSelf = svg.byteAt(tEnd) == 47
+            if b0 == b'!' || b0 == b'?' { i = j + 1; continue }
+            isClose = b0 == b'/'
+            isSelf = svg.byteAt(tEnd) == b'/'
             if isClose { t0 += 1 }
             tag = extractTagToken(svg, t0, tEnd + 1)
             if len(tag) == 0 { return false }

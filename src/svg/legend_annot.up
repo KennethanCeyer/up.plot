@@ -182,8 +182,8 @@ func renderSvgAnnotations(fig: Figure, frame: PlotFrame, sb: StrBuf) {
     rawBoxes = List<LabelBox>()
     for i in range(n) {
         ann = fig.annotations[i]
-        px = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, ann.x)))
-        py = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, ann.y)))
+        px = math.clamp(frameMapX(frame, fig, ann.x), frame.ml, frame.ml + frame.pw)
+        py = math.clamp(frameMapY(frame, fig, ann.y), frame.mt, frame.mt + frame.ph)
         ax[i] = px
         ay[i] = py
         bw = float(len(ann.text)) * 6.4 + 14.0
@@ -258,7 +258,7 @@ func renderSvgStatGuidesY(fig: Figure, vals: List<float>, yLo: float, yHi: float
     boxes = List<LabelBox>()
     lineYs = listFill(n, 0.0)
     for i in range(n) {
-        py = max(mt, min(mt + ph, mt + ph - ((ys[i] - yLo) / span) * ph))
+        py = math.clamp(mt + ph - ((ys[i] - yLo) / span) * ph, mt, mt + ph)
         lineYs[i] = py
         bw = float(len(labels[i])) * 6.0 + 10.0
         bx = ml + pw - bw - 4.0
@@ -310,7 +310,7 @@ func renderSvgStatGuidesX(fig: Figure, vals: List<float>, xLo: float, xHi: float
     boxes = List<LabelBox>()
     lineXs = listFill(n, 0.0)
     for i in range(n) {
-        px = max(ml, min(ml + pw, ml + ((xs[i] - xLo) / span) * pw))
+        px = math.clamp(ml + ((xs[i] - xLo) / span) * pw, ml, ml + pw)
         lineXs[i] = px
         bw = float(len(labels[i])) * 6.0 + 10.0
         by = mt + 4.0
@@ -348,11 +348,11 @@ func renderSvgTrendline(fig: Figure, xs: List<float>, ys: List<float>, frame: Pl
             sb.append("  <polygon class=\"up-ci-band\" points=\"")
             for i in range(nb) {
                 if i > 0 { sb.append(" ") }
-                sb.append(svgNum(max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, gx[i])))) + "," + svgNum(max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, yu[i])))))
+                sb.append(svgNum(math.clamp(frameMapX(frame, fig, gx[i]), frame.ml, frame.ml + frame.pw)) + "," + svgNum(math.clamp(frameMapY(frame, fig, yu[i]), frame.mt, frame.mt + frame.ph)))
             }
             k = nb - 1
             while k >= 0 {
-                sb.append(" " + svgNum(max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, gx[k])))) + "," + svgNum(max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, yl[k])))))
+                sb.append(" " + svgNum(math.clamp(frameMapX(frame, fig, gx[k]), frame.ml, frame.ml + frame.pw)) + "," + svgNum(math.clamp(frameMapY(frame, fig, yl[k]), frame.mt, frame.mt + frame.ph)))
                 k -= 1
             }
             sb.append("\" fill=\"" + th.seriesColor(2) + "\" opacity=\"0.16\"/>\n")
@@ -362,10 +362,10 @@ func renderSvgTrendline(fig: Figure, xs: List<float>, ys: List<float>, frame: Pl
     x1 = frame.xMax
     y0 = slope * x0 + intercept
     y1 = slope * x1 + intercept
-    px0 = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, x0)))
-    px1 = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, x1)))
-    py0 = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, y0)))
-    py1 = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, y1)))
+    px0 = math.clamp(frameMapX(frame, fig, x0), frame.ml, frame.ml + frame.pw)
+    px1 = math.clamp(frameMapX(frame, fig, x1), frame.ml, frame.ml + frame.pw)
+    py0 = math.clamp(frameMapY(frame, fig, y0), frame.mt, frame.mt + frame.ph)
+    py1 = math.clamp(frameMapY(frame, fig, y1), frame.mt, frame.mt + frame.ph)
     sb.append("  <line class=\"up-trendline\" x1=\"" + svgNum(px0) + "\" y1=\"" + svgNum(py0) + "\" x2=\"" + svgNum(px1) + "\" y2=\"" + svgNum(py1) + "\" stroke=\"" + th.fg + "\" stroke-width=\"1.6\" stroke-dasharray=\"6 4\"/>\n")
     badge = "trend R²=" + formatFloat(r2, 2)
     bw = float(len(badge)) * 6.0 + 12.0

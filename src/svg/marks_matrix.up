@@ -74,9 +74,7 @@ func renderSvgHeatmap(fig: Figure, sb: StrBuf) {
             idx = r * cols + c
             v = 0.0
             if idx < len(s.ys) && isFiniteFloat(s.ys[idx]) { v = s.ys[idx] }
-            ci = int(((v - lo) / span) * 255.0 + 0.5)
-            if ci < 0 { ci = 0 }
-            if ci > 255 { ci = 255 }
+            ci = clamp(int(((v - lo) / span) * 255.0 + 0.5), 0, 255)
             col = lut[ci]
             rx = ml + float(c) * cw
             sb.append("    <rect class=\"up-mark\" x=\"")
@@ -129,7 +127,7 @@ func renderSvgPie(fig: Figure, sb: StrBuf) {
     rad = min(availH * 0.44, float(fig.width) * 0.24)
     cx = float(fig.width) * 0.36
     cy = mt + availH * 0.5
-    inR = rad * max(0.0, min(0.82, fig.donutRatio))
+    inR = rad * math.clamp(fig.donutRatio, 0.0, 0.82)
     pi = math.pi()
     ang = -0.5 * pi
     pi2 = 2.0 * pi
@@ -184,7 +182,7 @@ func renderSvgHBar(fig: Figure, sb: StrBuf) {
     isStacked = fig.series[0].kind == KIND_STACKED_BAR
     maxCatLen = 6
     for i in range(len(fig.categories)) { if len(fig.categories[i]) > maxCatLen { maxCatLen = len(fig.categories[i]) } }
-    ml = min(168.0, max(92.0, float(min(maxCatLen, 20)) * 6.8 + 20.0))
+    ml = math.clamp(float(min(maxCatLen, 20)) * 6.8 + 20.0, 92.0, 168.0)
     mr = 62.0; mt = 64.0; mb = 44.0
     if len(fig.subtitle) > 0 { mt = 78.0 }
     pw = max(100.0, float(fig.width) - ml - mr)

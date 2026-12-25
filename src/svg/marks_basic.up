@@ -40,12 +40,12 @@ func renderSvgLineDenseFast(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: St
         ix = int(xOff + s.xs[i] * invX + 0.5)
         iy = int(yOff - s.ys[i] * invY + 0.5)
         if i == 0 {
-            svgAppendInt(sb, ix); sb.appendByte(44); svgAppendInt(sb, iy)
+            svgAppendInt(sb, ix); sb.appendByte(b','); svgAppendInt(sb, iy)
         } else if ix >= 0 && ix < wMax && iy >= 0 && iy < hMax {
             sb.append(xLut[ix])
             sb.append(yLut[iy])
         } else {
-            sb.append(" L "); svgAppendInt(sb, ix); sb.appendByte(44); svgAppendInt(sb, iy)
+            sb.append(" L "); svgAppendInt(sb, ix); sb.appendByte(b','); svgAppendInt(sb, iy)
         }
     }
     sb.append("\"/>\n")
@@ -258,7 +258,7 @@ func renderSvgVerticalBars(fig: Figure, frame: PlotFrame, sb: StrBuf) {
     }
     nb = len(barIdxs)
     if nb == 0 { return }
-    baseY = frameMapY(frame, fig, max(frame.yMin, min(frame.yMax, 0.0)))
+    baseY = frameMapY(frame, fig, math.clamp(0.0, frame.yMin, frame.yMax))
     if isStacked {
         acc = listFill(nc, 0.0)
         bw = max(6.0, slotW * 0.56)

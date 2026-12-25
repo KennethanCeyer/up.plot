@@ -175,9 +175,7 @@ func computeHistogram(vals: List<float>, bins: int, density: bool) -> HistogramB
     for b in range(nb + 1) { edges[b] = lo + width * float(b) }
     for b in range(nb) { centers[b] = lo + width * (float(b) + 0.5) }
     for i in range(n) {
-        idx = int(math.floor((clean[i] - lo) / width))
-        if idx < 0 { idx = 0 }
-        if idx >= nb { idx = nb - 1 }
+        idx = clamp(int(math.floor((clean[i] - lo) / width)), 0, nb - 1)
         counts[idx] = counts[idx] + 1.0
     }
     if density {

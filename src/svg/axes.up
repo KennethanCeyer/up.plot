@@ -327,7 +327,7 @@ func computePlotFrame(fig: Figure) -> PlotFrame {
             }
             if float(maxCatLen) * 6.4 > slotW - 4.0 && nc > 2 {
                 rotateX = true
-                xMaxChars = max(8, min(18, int((h * 0.22) / 4.2)))
+                xMaxChars = clamp(int((h * 0.22) / 4.2), 8, 18)
                 mb += min(38.0, float(min(maxCatLen, xMaxChars)) * 2.8 + 10.0)
             }
             if slotW < 22.0 { xStep = max(2, int(math.ceil(24.0 / max(1.0, slotW)))) }
@@ -371,8 +371,8 @@ func renderSvgSpans(fig: Figure, frame: PlotFrame, sb: StrBuf) {
         col = sp.color
         if len(col) == 0 { col = th.seriesColor(2) }
         if sp.isVertical {
-            x0 = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, sp.startVal)))
-            x1 = max(frame.ml, min(frame.ml + frame.pw, frameMapX(frame, fig, sp.endVal)))
+            x0 = math.clamp(frameMapX(frame, fig, sp.startVal), frame.ml, frame.ml + frame.pw)
+            x1 = math.clamp(frameMapX(frame, fig, sp.endVal), frame.ml, frame.ml + frame.pw)
             lx = min(x0, x1)
             sw = max(1.0, abs(x1 - x0))
             sb.append("  <rect class=\"up-span\" x=\"" + svgNum(lx) + "\" y=\"" + svgNum(frame.mt) + "\" width=\"" + svgNum(sw) + "\" height=\"" + svgNum(frame.ph) + "\" fill=\"" + col + "\" opacity=\"" + formatFloat(sp.opacity, 2) + "\"/>\n")
@@ -380,8 +380,8 @@ func renderSvgSpans(fig: Figure, frame: PlotFrame, sb: StrBuf) {
                 sb.append("  <text x=\"" + svgNum(lx + sw * 0.5) + "\" y=\"" + svgNum(frame.mt + 13.0) + "\" text-anchor=\"middle\" font-family=\"" + th.monoFamily + "\" font-size=\"9.5\" font-weight=\"600\" fill=\"" + col + "\">" + svgEscape(sp.label) + "</text>\n")
             }
         } else {
-            y0 = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, sp.startVal)))
-            y1 = max(frame.mt, min(frame.mt + frame.ph, frameMapY(frame, fig, sp.endVal)))
+            y0 = math.clamp(frameMapY(frame, fig, sp.startVal), frame.mt, frame.mt + frame.ph)
+            y1 = math.clamp(frameMapY(frame, fig, sp.endVal), frame.mt, frame.mt + frame.ph)
             ty = min(y0, y1)
             sh = max(1.0, abs(y1 - y0))
             sb.append("  <rect class=\"up-span\" x=\"" + svgNum(frame.ml) + "\" y=\"" + svgNum(ty) + "\" width=\"" + svgNum(frame.pw) + "\" height=\"" + svgNum(sh) + "\" fill=\"" + col + "\" opacity=\"" + formatFloat(sp.opacity, 2) + "\"/>\n")

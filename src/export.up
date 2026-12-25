@@ -71,7 +71,7 @@ func pngComputeBounds(fig: Figure) -> List<float> {
 ## @param scale Integer DPI scale multiplier clamped to [1, 4].
 ## @return Valid PNG image bytes with scaled dimensions (width*scale x height*scale).
 func renderPngDpi(fig: Figure, scale: int) -> Bytes {
-    sc = max(1, min(4, scale))
+    sc = clamp(scale, 1, 4)
     th = fig.theme
     w = fig.width * sc
     h = fig.height * sc

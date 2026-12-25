@@ -2,6 +2,7 @@
 
 import file
 import bytes
+import math
 import strings
 import { hexToRgba } from theme
 import { isFiniteFloat, plotFormatTick } from scale
@@ -88,7 +89,7 @@ func buildPdfContentStream(fig: Figure) -> str {
             sb.append(pdfRgbStr(s.color) + " rg\n")
             slotW = pw / float(max(1, n))
             bw = max(3.0, slotW * 0.56)
-            baseY = frameMapY(frame, fig, max(frame.yMin, min(frame.yMax, 0.0)))
+            baseY = frameMapY(frame, fig, math.clamp(0.0, frame.yMin, frame.yMax))
             for i in range(n) {
                 if !isFiniteFloat(s.ys[i]) { continue }
                 bx = ml + (float(i) + 0.5) * slotW - bw * 0.5

@@ -93,9 +93,7 @@ func renderSvgContour(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) 
         for r in range(rows - 1) {
             for c in range(cols - 1) {
                 avg = 0.25 * (s.extraA[r * cols + c] + s.extraA[r * cols + c + 1] + s.extraA[(r + 1) * cols + c] + s.extraA[(r + 1) * cols + c + 1])
-                ci = int(((avg - zMin) / zSpan) * 255.0 + 0.5)
-                if ci < 0 { ci = 0 }
-                if ci > 255 { ci = 255 }
+                ci = clamp(int(((avg - zMin) / zSpan) * 255.0 + 0.5), 0, 255)
                 rx = frame.ml + float(c) * cw
                 ry = frame.mt + frame.ph - float(r + 1) * ch
                 sb.append("    <rect x=\"" + svgNum(rx) + "\" y=\"" + svgNum(ry) + "\" width=\"" + svgNum(cw + 0.6) + "\" height=\"" + svgNum(ch + 0.6) + "\" fill=\"" + lut[ci] + "\" opacity=\"0.88\"/>\n")
@@ -145,14 +143,12 @@ func renderSvgHexbin(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
         cx = frameMapX(frame, fig, b.cx)
         cy = frameMapY(frame, fig, b.cy)
         if cx < frame.ml || cx > frame.ml + frame.pw || cy < frame.mt || cy > frame.mt + frame.ph { continue }
-        ci = int((float(b.count) / float(maxC)) * 255.0 + 0.5)
-        if ci < 0 { ci = 0 }
-        if ci > 255 { ci = 255 }
+        ci = clamp(int((float(b.count) / float(maxC)) * 255.0 + 0.5), 0, 255)
         pts = StrBuf()
         for v in range(6) {
             ang = 1.0471975511965976 * float(v) + 0.5235987755982988
-            hx = max(frame.ml, min(frame.ml + frame.pw, cx + radPx * math.cos(ang)))
-            hy = max(frame.mt, min(frame.mt + frame.ph, cy + radPy * math.sin(ang)))
+            hx = math.clamp(cx + radPx * math.cos(ang), frame.ml, frame.ml + frame.pw)
+            hy = math.clamp(cy + radPy * math.sin(ang), frame.mt, frame.mt + frame.ph)
             if v > 0 { pts.append(" ") }
             pts.append(svgNum(hx) + "," + svgNum(hy))
         }
@@ -169,7 +165,7 @@ func renderSvgHexbin(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
 ## @param frame Computed PlotFrame.
 ## @param sb Output StrBuf.
 func renderSvgKde2d(fig: Figure, s: PlotSeries, frame: PlotFrame, sb: StrBuf) {
-    gs = max(8, min(28, s.gridSize))
+    gs = clamp(s.gridSize, 8, 28)
     grid = computeKde2d(s.xs, s.ys, gs, gs, frame.xMin, frame.xMax, frame.yMin, frame.yMax)
     tmp = PlotSeries(KIND_CONTOURF, s.label, List<float>(), List<float>(), s.color)
     tmp.extraA = grid

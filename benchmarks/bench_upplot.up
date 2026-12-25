@@ -35,8 +35,8 @@ func verifySvg(s: str, minBytes: int) -> bool {
 func verifyPng(b: Bytes, expW: int, expH: int) -> bool {
     n = b.len()
     if n < 1000 { return false }
-    if b.get(0) != 137 || b.get(1) != 80 || b.get(2) != 78 || b.get(3) != 71 { return false }
-    if b.get(4) != 13 || b.get(5) != 10 || b.get(6) != 26 || b.get(7) != 10 { return false }
+    if b.get(0) != 137 || b.get(1) != b'P' || b.get(2) != b'N' || b.get(3) != b'G' { return false }
+    if b.get(4) != b'\r' || b.get(5) != b'\n' || b.get(6) != 26 || b.get(7) != b'\n' { return false }
     # IHDR width at offset 16, height at offset 20
     w = b.readU32Be(16)
     h = b.readU32Be(20)

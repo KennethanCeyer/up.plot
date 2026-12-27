@@ -310,7 +310,7 @@ func plotSeriesDataJson(fig: Figure) -> str {
     for si in range(len(fig.series)) {
         if si > 0 { sb.append(",") }
         s = fig.series[si]
-        sb.append("{\"label\":\"" + plotJsonEscape(s.label) + "\",\"kind\":" + str(s.kind) + ",\"color\":\"" + plotJsonEscape(s.color) + "\",\"xs\":[")
+        sb.append("{\"label\":" + json.quote(s.label) + ",\"kind\":" + str(s.kind) + ",\"color\":" + json.quote(s.color) + ",\"xs\":[")
         for i in range(len(s.xs)) {
             if i > 0 { sb.append(",") }
             if isFiniteFloat(s.xs[i]) { sb.append(formatFloat(s.xs[i], 4)) }
@@ -599,7 +599,7 @@ func toUpnotePlotJson(fig: Figure) -> str {
     svgMarkup = renderSvg(fig)
     embedMarkup = renderEmbed(fig)
     dataJson = plotSeriesDataJson(fig)
-    return "{\"mime\":\"application/vnd.up.plot+json\",\"interactive\":true,\"title\":\"" + plotJsonEscape(fig.title) + "\",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":\"" + plotJsonEscape(fig.theme.name) + "\",\"series\":" + dataJson + ",\"svg\":\"" + plotJsonEscape(svgMarkup) + "\",\"embedHtml\":\"" + plotJsonEscape(embedMarkup) + "\"}"
+    return "{\"mime\":\"application/vnd.up.plot+json\",\"interactive\":true,\"title\":" + json.quote(fig.title) + ",\"width\":" + str(fig.width) + ",\"height\":" + str(fig.height) + ",\"theme\":" + json.quote(fig.theme.name) + ",\"series\":" + dataJson + ",\"svg\":" + json.quote(svgMarkup) + ",\"embedHtml\":" + json.quote(embedMarkup) + "}"
 }
 
 ## Encode a Figure as an upterm OSC 7770 rich-output protocol sequence.

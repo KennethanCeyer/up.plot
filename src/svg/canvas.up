@@ -1,5 +1,6 @@
 # up.plot: SVG canvas primitives, XML escaping, fast zero-alloc StrBuf formatters, accessibility metadata, empty state, and NaN-safe curve builders
 
+import encoding
 import math
 import { isFiniteFloat, plotFormatTick } from scale
 import { Figure } from chart.builders
@@ -10,27 +11,7 @@ import { KIND_BOX, KIND_CONTOUR, KIND_CONTOURF, KIND_DIFF, KIND_GAUGE, KIND_GRAP
 ## @param s Raw text string.
 ## @return XML-escaped string.
 func svgEscape(s: str) -> str {
-    n = len(s)
-    clean = true
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == b'&' || b == b'<' || b == b'>' || b == b'"' || b == b'\'' {
-            clean = false
-            break
-        }
-    }
-    if clean { return s }
-    sb = StrBuf()
-    for i in range(n) {
-        b = s.byteAt(i)
-        if b == b'&' { sb.append("&amp;") }
-        else if b == b'<' { sb.append("&lt;") }
-        else if b == b'>' { sb.append("&gt;") }
-        else if b == b'"' { sb.append("&quot;") }
-        else if b == b'\'' { sb.append("&#39;") }
-        else { sb.appendByte(b) }
-    }
-    return sb.str()
+    return encoding.htmlEscape(s)
 }
 
 ## Truncate a long axis or category label cleanly with an ASCII ellipsis so SVG text stays within bounds.

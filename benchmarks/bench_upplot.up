@@ -5,10 +5,9 @@ import os
 import time
 import { figureSize, renderPng, renderSubplotsSvg, renderSvg, subplots } from mod
 
-## Return a sorted ascending copy of a float64 list using native List.sort().
+## Return a sorted ascending copy of a float64 list using native List.clone() and List.sort().
 func sortFloats(vals: List<float>) -> List<float> {
-    out = listFill(len(vals), 0.0)
-    for i in range(len(vals)) { out[i] = vals[i] }
+    out = vals.clone()
     out.sort()
     return out
 }

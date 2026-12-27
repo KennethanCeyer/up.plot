@@ -231,7 +231,7 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
                 <div className="doc-live-meta">
                     <i className={runResult ? "ri-flashlight-line" : "ri-check-double-line"} aria-hidden="true" />
                     <span>{runResult ? (runResult.ok ? "Live Run Output" : "Execution Error") : (hasNative ? "Native up.plot Output" : "Verified Output")}</span>
-                    <span className="code-output-time tnum">{runResult ? (runResult.elapsedMs + " ms") : "verified with up 0.5.8"}</span>
+                    <span className="code-output-time tnum">{runResult ? (runResult.elapsedMs + " ms") : "verified with up 0.5.10"}</span>
                 </div>
                 <div className="doc-fig-controls">
                     <div className="doc-seg" role="group" aria-label="Output theme">

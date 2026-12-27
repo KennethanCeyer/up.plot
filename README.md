@@ -21,7 +21,7 @@
 
 ## Install
 
-Requires `up` v0.5.8 or newer (see [uplang.dev](https://uplang.dev)):
+Requires `up` v0.5.10 or newer (see [uplang.dev](https://uplang.dev)):
 
 ```bash
 up pkg add up.plot
@@ -31,7 +31,7 @@ Or declare it in `upkg.toml` and run `up pkg install`:
 
 ```toml
 [toolchain]
-up = "0.5.8"
+up = "0.5.10"
 
 [dependencies]
 "up.plot" = "0.2.0"

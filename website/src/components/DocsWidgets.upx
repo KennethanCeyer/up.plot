@@ -300,9 +300,9 @@ export func DocsLivePlot({ widget, theme, onOpenCodeInEditor }) {
 export func DocsRelatedGrid({ widget, chapters, navigate }) {
     const slugs = widget.slugs || []
     const items = []
-    for (let i = 0; i < slugs.length; i = i + 1) {
+    for (let i = 0; i < slugs.length; i += 1) {
         const s = slugs[i]
-        for (let j = 0; j < chapters.length; j = j + 1) {
+        for (let j = 0; j < chapters.length; j += 1) {
             if chapters[j].slug === s {
                 items.push(chapters[j])
                 break

@@ -79,11 +79,11 @@ func computeStats(vals) {
     if n === 0 { return { min: 0, max: 0, mean: 0, median: 0, std: 0, count: 0 } }
     const sorted = clean.slice().sort((a, b) => a - b)
     let sum = 0
-    for (let i = 0; i < n; i = i + 1) { sum = sum + sorted[i] }
+    for (let i = 0; i < n; i += 1) { sum = sum + sorted[i] }
     const mean = sum / n
     const median = n % 2 === 1 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) * 0.5
     let sq = 0
-    for (let i = 0; i < n; i = i + 1) {
+    for (let i = 0; i < n; i += 1) {
         const d = sorted[i] - mean
         sq = sq + d * d
     }
@@ -102,13 +102,13 @@ func computeLinearFit(xs, ys) {
     if n < 2 { return { slope: 0, intercept: 0, r2: 0 } }
     let mx = 0
     let my = 0
-    for (let i = 0; i < n; i = i + 1) { mx = mx + xs[i]; my = my + ys[i] }
+    for (let i = 0; i < n; i += 1) { mx = mx + xs[i]; my = my + ys[i] }
     mx = mx / n
     my = my / n
     let sxx = 0
     let sxy = 0
     let syy = 0
-    for (let i = 0; i < n; i = i + 1) {
+    for (let i = 0; i < n; i += 1) {
         const dx = xs[i] - mx
         const dy = ys[i] - my
         sxx = sxx + dx * dx
@@ -192,11 +192,11 @@ func cmapColor(name, t, isDark) {
 func stripComments(code) {
     const lines = code.split("\n")
     const out = []
-    for (let i = 0; i < lines.length; i = i + 1) {
+    for (let i = 0; i < lines.length; i += 1) {
         const ln = lines[i]
         let inStr = false
         let cut = ln.length
-        for (let j = 0; j < ln.length; j = j + 1) {
+        for (let j = 0; j < ln.length; j += 1) {
             const ch = ln[j]
             if ch === "\"" && (j === 0 || ln[j - 1] !== "\\") { inStr = !inStr } else if !inStr && ch === "#" { cut = j; break } else if !inStr && ch === "/" && j + 1 < ln.length && ln[j + 1] === "/" { cut = j; break }
         }
@@ -210,13 +210,13 @@ func splitTopArgs(str) {
     let cur = ""
     let depth = 0
     let inStr = false
-    for (let i = 0; i < str.length; i = i + 1) {
+    for (let i = 0; i < str.length; i += 1) {
         const ch = str[i]
         if ch === "\"" && (i === 0 || str[i - 1] !== "\\") {
             inStr = !inStr
             cur = cur + ch
         } else if !inStr && (ch === "[" || ch === "(" || ch === "{") {
-            depth = depth + 1
+            depth += 1
             cur = cur + ch
         } else if !inStr && (ch === "]" || ch === ")" || ch === "}") {
             depth = depth - 1
@@ -254,7 +254,7 @@ func evalExpr(raw, env) {
     // Check if entire expression is a single quoted string literal (no unquoted quotes inside)
     if s.startsWith("\"") && s.endsWith("\"") && s.length >= 2 {
         let closedEarly = false
-        for (let qi = 1; qi < s.length - 1; qi = qi + 1) {
+        for (let qi = 1; qi < s.length - 1; qi += 1) {
             if s[qi] === "\"" && s[qi - 1] !== "\\" { closedEarly = true; break }
         }
         if !closedEarly {
@@ -319,7 +319,7 @@ func evalExpr(raw, env) {
         let cur = ""
         let d = 0
         let inS = false
-        for (let i = 0; i < s.length; i = i + 1) {
+        for (let i = 0; i < s.length; i += 1) {
             const ch = s[i]
             if ch === "\"" && (i === 0 || s[i - 1] !== "\\") { inS = !inS; cur = cur + ch } else if !inS && (ch === "(" || ch === "[") { d = d + 1; cur = cur + ch } else if !inS && (ch === ")" || ch === "]") { d = d - 1; cur = cur + ch } else if !inS && d === 0 && s.slice(i, i + 3) === " + " {
                 parts.push(cur.trim()); cur = ""; i = i + 2
@@ -366,7 +366,7 @@ func renderStatGuidesYSvg(fig, vals, yLo, yHi, ml, mt, pw, ph, th) {
 
     let lastRightY = -100
     let lastLeftY = -100
-    for (let i = 0; i < items.length; i = i + 1) {
+    for (let i = 0; i < items.length; i += 1) {
         const it = items[i]
         if it.v < yLo || it.v > yHi { continue }
         const py = mt + ph - ((it.v - yLo) / (yHi - yLo)) * ph
@@ -406,7 +406,7 @@ func renderStatGuidesXSvg(fig, vals, xLo, xHi, ml, mt, pw, ph, th) {
 
     let lastTopX = -1000
     let lastBotX = -1000
-    for (let i = 0; i < items.length; i = i + 1) {
+    for (let i = 0; i < items.length; i += 1) {
         const it = items[i]
         if it.v < xLo || it.v > xHi { continue }
         const px = ml + ((it.v - xLo) / (xHi - xLo)) * pw
@@ -430,7 +430,7 @@ func buildCurvePath(pts, smooth) {
         return pts.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ")
     }
     let d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1)
-    for (let i = 0; i < pts.length - 1; i = i + 1) {
+    for (let i = 0; i < pts.length - 1; i += 1) {
         const p0 = pts[Math.max(0, i - 1)]
         const p1 = pts[i]
         const p2 = pts[i + 1]
@@ -462,7 +462,7 @@ func renderFigureToSvg(fig) {
     // CustomMarks-only canvas (e.g. KPI Bullet Chart recipe)
     if !first && fig.customMarks.length > 0 {
         const ml = 48; const mt = 66; const pw = W - 96; const ph = H - 96
-        for (let i = 0; i < fig.customMarks.length; i = i + 1) {
+        for (let i = 0; i < fig.customMarks.length; i += 1) {
             const m = fig.customMarks[i]
             if m.kind === "rect" {
                 const x = ml + m.x * pw; const y = mt + m.y * ph; const w = m.w * pw; const h = m.h * ph
@@ -493,14 +493,14 @@ func renderFigureToSvg(fig) {
         const colW = pw / nCols
         const rowH = Math.min(40, (H - mt - 24) / (rows.length + 1.2))
         body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${(rowH * (rows.length + 1)).toFixed(1)}" rx="10" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />\n`
-        for (let c = 0; c < nCols; c = c + 1) {
+        for (let c = 0; c < nCols; c += 1) {
             body = body + `<text x="${(ml + c * colW + 14).toFixed(1)}" y="${(mt + rowH * 0.62).toFixed(1)}" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11" font-weight="600">${escXml(headers[c])}</text>\n`
         }
         body = body + `<line x1="${ml}" y1="${(mt + rowH).toFixed(1)}" x2="${ml + pw}" y2="${(mt + rowH).toFixed(1)}" stroke="${th.border}" stroke-width="1" />\n`
-        for (let r = 0; r < rows.length; r = r + 1) {
+        for (let r = 0; r < rows.length; r += 1) {
             const ry = mt + (r + 1) * rowH
             if r > 0 { body = body + `<line x1="${ml}" y1="${ry.toFixed(1)}" x2="${ml + pw}" y2="${ry.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n` }
-            for (let c = 0; c < nCols; c = c + 1) {
+            for (let c = 0; c < nCols; c += 1) {
                 const cell = String((rows[r] && rows[r][c]) != null ? rows[r][c] : "")
                 const col = cell.startsWith("+") ? th.positive : (cell.startsWith("-") ? th.negative : (c === 0 ? th.fg : th.muted))
                 body = body + `<text x="${(ml + c * colW + 14).toFixed(1)}" y="${(ry + rowH * 0.64).toFixed(1)}" fill="${col}" font-family="${c === 0 ? "Gilroy, sans-serif" : "Roboto Mono, monospace"}" font-size="12" font-weight="${c === 0 || cell.startsWith("+") || cell.startsWith("-") ? "600" : "400"}">${escXml(cell)}</text>\n`
@@ -515,7 +515,7 @@ func renderFigureToSvg(fig) {
         const vals = first.ys || []
         const mapByCode = {}
         let lo = Infinity; let hi = -Infinity
-        for (let i = 0; i < Math.min(codes.length, vals.length); i = i + 1) {
+        for (let i = 0; i < Math.min(codes.length, vals.length); i += 1) {
             const code = String(codes[i]).toUpperCase()
             mapByCode[code] = vals[i]
             if vals[i] < lo { lo = vals[i] }
@@ -526,15 +526,15 @@ func renderFigureToSvg(fig) {
         const sx = W / 820; const sy = H / 460
         body = body + `<g transform="scale(${sx.toFixed(4)},${sy.toFixed(4)})">\n`
         body = body + `<path d="${WORLD_GLOBE_D}" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />\n`
-        for (let i = 0; i < WORLD_MERIDIANS.length; i = i + 1) {
+        for (let i = 0; i < WORLD_MERIDIANS.length; i += 1) {
             body = body + `<path d="${WORLD_MERIDIANS[i]}" fill="none" stroke="${th.grid}" stroke-width="0.8" />\n`
         }
-        for (let i = 0; i < WORLD_PARALLELS.length; i = i + 1) {
+        for (let i = 0; i < WORLD_PARALLELS.length; i += 1) {
             const pr = WORLD_PARALLELS[i]
             body = body + `<line x1="${pr.x1}" y1="${pr.y}" x2="${pr.x2}" y2="${pr.y}" stroke="${th.grid}" stroke-width="${pr.equator ? "1" : "0.75"}" />\n`
         }
         const isCont = codes.some((c) => ["NA", "SA", "EU", "AF", "AS", "OC"].indexOf(String(c).toUpperCase()) >= 0)
-        for (let i = 0; i < WORLD_COUNTRIES.length; i = i + 1) {
+        for (let i = 0; i < WORLD_COUNTRIES.length; i += 1) {
             const c = WORLD_COUNTRIES[i]
             const val = isCont ? mapByCode[c.region] : mapByCode[c.iso]
             const hasVal = val != null
@@ -542,7 +542,7 @@ func renderFigureToSvg(fig) {
             body = body + `<path d="${c.d}" fill="${fill}" stroke="${th.bg}" stroke-width="0.65"><title>${escXml(c.name + (hasVal ? ": " + fmtTick(val) : ""))}</title></path>\n`
         }
         if isCont {
-            for (let i = 0; i < WORLD_REGIONS.length; i = i + 1) {
+            for (let i = 0; i < WORLD_REGIONS.length; i += 1) {
                 const reg = WORLD_REGIONS[i]
                 if mapByCode[reg.code] == null { continue }
                 const lbl = reg.code + " " + fmtTick(mapByCode[reg.code])
@@ -564,7 +564,7 @@ func renderFigureToSvg(fig) {
         const ml = 34; const mt = 82; const pw = W - 68; const ph = H - 126
         const colW = (pw - (n - 1) * 20) / Math.max(1, n)
         const baseY = mt + ph
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             const bx = ml + i * (colW + 20)
             const bh = Math.max(10, (vals[i] / vMax) * (ph - 44))
             const by = baseY - bh
@@ -590,7 +590,7 @@ func renderFigureToSvg(fig) {
         const cx = W * 0.4; const cy = H * 0.54; const r = Math.min(W, H) * 0.32
         const ir = r * (fig.donutRatio || 0)
         let ang = -Math.PI * 0.5
-        for (let i = 0; i < vals.length; i = i + 1) {
+        for (let i = 0; i < vals.length; i += 1) {
             const frac = Math.max(0, vals[i]) / tot
             const end = ang + frac * Math.PI * 2
             const large = frac > 0.5 ? 1 : 0
@@ -623,31 +623,31 @@ func renderFigureToSvg(fig) {
         const n = axes.length
         const cx = W * 0.5; const cy = H * 0.55; const rad = Math.min(W, H) * 0.31
         let vMax = 1
-        for (let si = 0; si < fig.series.length; si = si + 1) {
-            for (let i = 0; i < fig.series[si].ys.length; i = i + 1) {
+        for (let si = 0; si < fig.series.length; si += 1) {
+            for (let i = 0; i < fig.series[si].ys.length; i += 1) {
                 if fig.series[si].ys[i] > vMax { vMax = fig.series[si].ys[i] }
             }
         }
-        for (let ring = 1; ring <= 4; ring = ring + 1) {
+        for (let ring = 1; ring <= 4; ring += 1) {
             const rr = rad * (ring / 4)
             const pts = []
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const a = -Math.PI * 0.5 + (i / n) * Math.PI * 2
                 pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1))
             }
             body = body + `<polygon points="${pts.join(" ")}" fill="none" stroke="${th.grid}" stroke-width="1" />\n`
         }
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             const a = -Math.PI * 0.5 + (i / n) * Math.PI * 2
             const lx = cx + Math.cos(a) * (rad + 22); const ly = cy + Math.sin(a) * (rad + 22)
             body = body + `<line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + Math.cos(a) * rad).toFixed(1)}" y2="${(cy + Math.sin(a) * rad).toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n`
             body = body + `<text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(axes[i])}</text>\n`
         }
-        for (let si = 0; si < fig.series.length; si = si + 1) {
+        for (let si = 0; si < fig.series.length; si += 1) {
             const s = fig.series[si]
             const col = s.color || th.palette[si % th.palette.length]
             const pts = []
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const a = -Math.PI * 0.5 + (i / n) * Math.PI * 2
                 const rr = rad * ((s.ys[i] || 0) / vMax)
                 pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr).toFixed(1))
@@ -670,7 +670,7 @@ func renderFigureToSvg(fig) {
         const pw = W - ml - mr; const ph = H - mt - mb
         const priceH = ph * 0.70; const volTop = mt + priceH + 14; const volH = ph - priceH - 14
         let lo = Infinity; let hi = -Infinity; let maxV = 1
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             if lows[i] < lo { lo = lows[i] }
             if highs[i] > hi { hi = highs[i] }
             if (vols[i] || 0) > maxV { maxV = vols[i] }
@@ -678,14 +678,14 @@ func renderFigureToSvg(fig) {
         const nt = niceTicks(lo, hi, 5)
         const yP = (v) => mt + priceH - ((v - nt.min) / Math.max(1e-9, nt.max - nt.min)) * priceH
         body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="6" fill="${th.panelBg}" />\n`
-        for (let t = 0; t < nt.ticks.length; t = t + 1) {
+        for (let t = 0; t < nt.ticks.length; t += 1) {
             const yy = yP(nt.ticks[t])
             body = body + `<line x1="${ml}" y1="${yy.toFixed(1)}" x2="${ml + pw}" y2="${yy.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n`
             body = body + `<text x="${ml - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="10.5">${fmtTick(nt.ticks[t])}</text>\n`
         }
         const stepX = pw / Math.max(1, n)
         const cw = Math.max(5, Math.min(22, stepX * 0.56))
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             const cx = ml + (i + 0.5) * stepX
             const isBull = closes[i] >= opens[i]
             const col = isBull ? th.positive : th.negative
@@ -711,20 +711,20 @@ func renderFigureToSvg(fig) {
         const ml = 62; const mr = 28; const mt = 66; const mb = 46
         const pw = W - ml - mr; const ph = H - mt - mb
         const allVals = []
-        for (let g = 0; g < groups.length; g = g + 1) {
-            for (let i = 0; i < groups[g].ys.length; i = i + 1) { allVals.push(groups[g].ys[i]) }
+        for (let g = 0; g < groups.length; g += 1) {
+            for (let i = 0; i < groups[g].ys.length; i += 1) { allVals.push(groups[g].ys[i]) }
         }
         const stAll = computeStats(allVals)
         const nt = niceTicks(stAll.min - stAll.std * 0.4, stAll.max + stAll.std * 0.4, 5)
         const yP = (v) => mt + ph - ((v - nt.min) / Math.max(1e-9, nt.max - nt.min)) * ph
         body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="6" fill="${th.panelBg}" />\n`
-        for (let t = 0; t < nt.ticks.length; t = t + 1) {
+        for (let t = 0; t < nt.ticks.length; t += 1) {
             const yy = yP(nt.ticks[t])
             body = body + `<line x1="${ml}" y1="${yy.toFixed(1)}" x2="${ml + pw}" y2="${yy.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />\n`
             body = body + `<text x="${ml - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="10.5">${fmtTick(nt.ticks[t])}</text>\n`
         }
         const colW = pw / Math.max(1, groups.length)
-        for (let g = 0; g < groups.length; g = g + 1) {
+        for (let g = 0; g < groups.length; g += 1) {
             const grp = groups[g]
             const cx = ml + (g + 0.5) * colW
             const sorted = grp.ys.slice().sort((a, b) => a - b)
@@ -740,10 +740,10 @@ func renderFigureToSvg(fig) {
                 const steps = 18
                 const dens = []
                 let maxD = 1e-9
-                for (let k = 0; k <= steps; k = k + 1) {
+                for (let k = 0; k <= steps; k += 1) {
                     const yv = sorted[0] + (sorted[n - 1] - sorted[0]) * (k / steps)
                     let d = 0
-                    for (let i = 0; i < n; i = i + 1) {
+                    for (let i = 0; i < n; i += 1) {
                         const u = (yv - sorted[i]) / bw
                         d = d + Math.exp(-0.5 * u * u)
                     }
@@ -758,7 +758,7 @@ func renderFigureToSvg(fig) {
             body = body + `<rect x="${(cx - 5).toFixed(1)}" y="${yP(q3).toFixed(1)}" width="10" height="${Math.max(2, yP(q1) - yP(q3)).toFixed(1)}" rx="2" fill="${grp.color}" />\n`
             body = body + `<circle cx="${cx.toFixed(1)}" cy="${yP(med).toFixed(1)}" r="3.4" fill="${th.bg}" stroke="${grp.color}" stroke-width="1.8" />\n`
             if grp.swarm {
-                for (let i = 0; i < n; i = i + 1) {
+                for (let i = 0; i < n; i += 1) {
                     const jitter = ((i % 5) - 2) * (halfW * 0.16)
                     body = body + `<circle cx="${(cx + jitter).toFixed(1)}" cy="${yP(sorted[i]).toFixed(1)}" r="2.2" fill="${th.fg}" fill-opacity="0.82" />\n`
                 }
@@ -776,13 +776,13 @@ func renderFigureToSvg(fig) {
         const cw = pw / nx; const ch = ph / ny
         let lo = Infinity; let hi = -Infinity
         const z = first.ys || []
-        for (let i = 0; i < z.length; i = i + 1) {
+        for (let i = 0; i < z.length; i += 1) {
             if z[i] < lo { lo = z[i] }
             if z[i] > hi { hi = z[i] }
         }
         const span = Math.max(1e-9, hi - lo)
-        for (let r = 0; r < ny; r = r + 1) {
-            for (let c = 0; c < nx; c = c + 1) {
+        for (let r = 0; r < ny; r += 1) {
+            for (let c = 0; c < nx; c += 1) {
                 const v = z[r * nx + c] || 0
                 const t = (v - lo) / span
                 const q = Math.floor(t * 7) / 6
@@ -817,15 +817,15 @@ func renderFigureToSvg(fig) {
         const pad = 16; const ml = 28; const mt = 68; const pw = W - 56; const ph = H - mt - 24
         const cw = (pw - (cols - 1) * pad) / cols
         const ch = (ph - (rows - 1) * pad) / rows
-        for (let r = 0; r < rows; r = r + 1) {
-            for (let c = 0; c < cols; c = c + 1) {
+        for (let r = 0; r < rows; r += 1) {
+            for (let c = 0; c < cols; c += 1) {
                 const idx = r * cols + c
                 const px = ml + c * (cw + pad); const py = mt + r * (ch + pad)
                 const col = th.palette[idx % th.palette.length]
                 body = body + `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${cw.toFixed(1)}" height="${ch.toFixed(1)}" rx="8" fill="${th.panelBg}" stroke="${th.border}" stroke-width="1" />\n`
                 body = body + `<text x="${(px + 12).toFixed(1)}" y="${(py + 22).toFixed(1)}" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="11.5" font-weight="600">${escXml(labels[idx] || ("Panel " + (idx + 1)))}</text>\n`
                 const pts = []
-                for (let k = 0; k < 6; k = k + 1) {
+                for (let k = 0; k < 6; k += 1) {
                     const gx = px + 16 + (k / 5) * (cw - 32)
                     const gy = py + ch - 20 - (0.25 + 0.55 * ((Math.sin(k * 0.9 + idx * 1.1) + 1) * 0.5)) * (ch - 52)
                     pts.push(`${gx.toFixed(1)},${gy.toFixed(1)}`)
@@ -844,7 +844,7 @@ func renderFigureToSvg(fig) {
         const nR = Math.max(1, rows.length)
         const nC = Math.max(1, cols.length)
         let lo = Infinity; let hi = -Infinity
-        for (let i = 0; i < vals.length; i = i + 1) {
+        for (let i = 0; i < vals.length; i += 1) {
             if vals[i] < lo { lo = vals[i] }
             if vals[i] > hi { hi = vals[i] }
         }
@@ -853,9 +853,9 @@ func renderFigureToSvg(fig) {
         const ml = 92; const mr = 32; const mt = 76; const mb = 56
         const pw = W - ml - mr; const ph = H - mt - mb
         const cw = pw / nC; const ch = ph / nR
-        for (let r = 0; r < nR; r = r + 1) {
+        for (let r = 0; r < nR; r += 1) {
             body = body + `<text x="${ml - 10}" y="${(mt + (r + 0.56) * ch).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(rows[r])}</text>\n`
-            for (let c = 0; c < nC; c = c + 1) {
+            for (let c = 0; c < nC; c += 1) {
                 const v = vals[r * nC + c] != null ? vals[r * nC + c] : 0
                 const t = (v - lo) / (hi - lo)
                 const fill = cmapColor(fig.colormap || "diverging", t, th.isDark)
@@ -868,7 +868,7 @@ func renderFigureToSvg(fig) {
                 }
             }
         }
-        for (let c = 0; c < nC; c = c + 1) {
+        for (let c = 0; c < nC; c += 1) {
             body = body + `<text x="${(ml + (c + 0.5) * cw).toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(cols[c])}</text>\n`
         }
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${body}</svg>`
@@ -881,7 +881,7 @@ func renderFigureToSvg(fig) {
         const n = Math.min(cats.length, deltas.length)
         const starts = []; const ends = []
         let cur = 0; let lo = 0; let hi = 0
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             const isTotal = i === 0 || i === n - 1
             const s0 = isTotal ? 0 : cur
             const s1 = isTotal ? deltas[i] : cur + deltas[i]
@@ -894,13 +894,13 @@ func renderFigureToSvg(fig) {
         const ml = 64; const mr = 32; const mt = 78; const mb = 56
         const pw = W - ml - mr; const ph = H - mt - mb
         body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
-        for (let i = 0; i < tks.ticks.length; i = i + 1) {
+        for (let i = 0; i < tks.ticks.length; i += 1) {
             const tv = tks.ticks[i]; const ty = mt + ph - ((tv - tks.min) / (tks.max - tks.min)) * ph
             if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
             body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
         }
         const colW = pw / Math.max(1, n); const bw = Math.min(54, colW * 0.56)
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             const cx = ml + (i + 0.5) * colW
             const y0 = mt + ph - ((starts[i] - tks.min) / (tks.max - tks.min)) * ph
             const y1 = mt + ph - ((ends[i] - tks.min) / (tks.max - tks.min)) * ph
@@ -920,7 +920,7 @@ func renderFigureToSvg(fig) {
         const deltas = first.extraA || first.ys || []
         const n = Math.min(cats.length, deltas.length)
         let dMin = 0; let dMax = 0; let net = 0
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             net = net + deltas[i]
             if deltas[i] < dMin { dMin = deltas[i] }
             if deltas[i] > dMax { dMax = deltas[i] }
@@ -939,7 +939,7 @@ func renderFigureToSvg(fig) {
             const pw = W - ml - mr; const ph = H - mt - mb
             const zX = ml + ((0 - tks.min) / (tks.max - tks.min)) * pw
             body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
-            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+            for (let i = 0; i < tks.ticks.length; i += 1) {
                 const tv = tks.ticks[i]
                 const tx = ml + ((tv - tks.min) / (tks.max - tks.min)) * pw
                 if fig.showGrid { body = body + `<line x1="${tx.toFixed(1)}" y1="${mt}" x2="${tx.toFixed(1)}" y2="${mt + ph}" stroke="${th.grid}" stroke-width="1" />` }
@@ -949,7 +949,7 @@ func renderFigureToSvg(fig) {
             body = body + renderStatGuidesXSvg(fig, deltas, tks.min, tks.max, ml, mt, pw, ph, th)
             const rowH = ph / Math.max(1, n)
             const bh = Math.min(26, rowH * 0.54)
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const d = deltas[i]; const cy = mt + (i + 0.5) * rowH
                 const vx = ml + ((d - tks.min) / (tks.max - tks.min)) * pw
                 const bx = d >= 0 ? zX : vx; const bw = Math.max(2, Math.abs(vx - zX))
@@ -964,7 +964,7 @@ func renderFigureToSvg(fig) {
             const pw = W - ml - mr; const ph = H - mt - mb
             const zY = mt + ph - ((0 - tks.min) / (tks.max - tks.min)) * ph
             body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
-            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+            for (let i = 0; i < tks.ticks.length; i += 1) {
                 const tv = tks.ticks[i]
                 const ty = mt + ph - ((tv - tks.min) / (tks.max - tks.min)) * ph
                 if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
@@ -974,7 +974,7 @@ func renderFigureToSvg(fig) {
             body = body + renderStatGuidesYSvg(fig, deltas, tks.min, tks.max, ml, mt, pw, ph, th)
             const colW = pw / Math.max(1, n)
             const bw = Math.min(44, colW * 0.56)
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const d = deltas[i]; const cx = ml + (i + 0.5) * colW
                 const vy = mt + ph - ((d - tks.min) / (tks.max - tks.min)) * ph
                 const by = d >= 0 ? vy : zY; const bh = Math.max(2, Math.abs(vy - zY))
@@ -998,7 +998,7 @@ func renderFigureToSvg(fig) {
         const allV = lows.concat(highs)
         const tks = niceTicks(Math.min(...allV), Math.max(...allV), 5)
         let focal = 0; let bestSp = -1
-        for (let i = 0; i < n; i = i + 1) {
+        for (let i = 0; i < n; i += 1) {
             const sp = Math.abs(highs[i] - lows[i])
             if sp > bestSp { bestSp = sp; focal = i }
         }
@@ -1006,14 +1006,14 @@ func renderFigureToSvg(fig) {
             const ml = 64; const mr = 32; const mt = 82; const mb = 58
             const pw = W - ml - mr; const ph = H - mt - mb
             body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
-            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+            for (let i = 0; i < tks.ticks.length; i += 1) {
                 const tv = tks.ticks[i]; const ty = mt + ph - ((tv - tks.min) / (tks.max - tks.min)) * ph
                 if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
                 body = body + `<text x="${ml - 10}" y="${(ty + 4).toFixed(1)}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
             }
             body = body + renderStatGuidesYSvg(fig, allV, tks.min, tks.max, ml, mt, pw, ph, th)
             const colW = pw / Math.max(1, n)
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const cx = ml + (i + 0.5) * colW
                 const y0 = mt + ph - ((lows[i] - tks.min) / (tks.max - tks.min)) * ph
                 const y1 = mt + ph - ((highs[i] - tks.min) / (tks.max - tks.min)) * ph
@@ -1029,14 +1029,14 @@ func renderFigureToSvg(fig) {
             const pw = W - ml - mr; const ph = H - mt - mb
             body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
             body = body + `<text x="${W - 24}" y="${mt - 8}" text-anchor="end" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="9.5" font-weight="600">SPREAD</text>\n`
-            for (let i = 0; i < tks.ticks.length; i = i + 1) {
+            for (let i = 0; i < tks.ticks.length; i += 1) {
                 const tv = tks.ticks[i]; const tx = ml + ((tv - tks.min) / (tks.max - tks.min)) * pw
                 if fig.showGrid { body = body + `<line x1="${tx.toFixed(1)}" y1="${mt}" x2="${tx.toFixed(1)}" y2="${mt + ph}" stroke="${th.grid}" stroke-width="1" />` }
                 body = body + `<text x="${tx.toFixed(1)}" y="${mt + ph + 19}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
             }
             body = body + renderStatGuidesXSvg(fig, allV, tks.min, tks.max, ml, mt, pw, ph, th)
             const rowH = ph / Math.max(1, n)
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const cy = mt + (i + 0.5) * rowH
                 const x0 = ml + ((lows[i] - tks.min) / (tks.max - tks.min)) * pw
                 const x1 = ml + ((highs[i] - tks.min) / (tks.max - tks.min)) * pw
@@ -1058,8 +1058,8 @@ func renderFigureToSvg(fig) {
         const n = cats.length
         const allY = []
         let vMax = 1
-        for (let si = 0; si < fig.series.length; si = si + 1) {
-            for (let i = 0; i < fig.series[si].ys.length; i = i + 1) {
+        for (let si = 0; si < fig.series.length; si += 1) {
+            for (let i = 0; i < fig.series[si].ys.length; i += 1) {
                 allY.push(fig.series[si].ys[i])
                 if fig.series[si].ys[i] > vMax { vMax = fig.series[si].ys[i] }
             }
@@ -1068,7 +1068,7 @@ func renderFigureToSvg(fig) {
         const ml = 140; const mr = 58; const mt = 78; const mb = 52
         const pw = W - ml - mr; const ph = H - mt - mb
         body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
-        for (let i = 0; i < tks.ticks.length; i = i + 1) {
+        for (let i = 0; i < tks.ticks.length; i += 1) {
             const tv = tks.ticks[i]; const tx = ml + (tv / tks.max) * pw
             if fig.showGrid { body = body + `<line x1="${tx.toFixed(1)}" y1="${mt}" x2="${tx.toFixed(1)}" y2="${mt + ph}" stroke="${th.grid}" stroke-width="1" />` }
             body = body + `<text x="${tx.toFixed(1)}" y="${mt + ph + 19}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
@@ -1078,10 +1078,10 @@ func renderFigureToSvg(fig) {
         const groupH = ph / Math.max(1, n)
         const ns = fig.series.length
         const barH = (groupH * 0.62) / Math.max(1, ns)
-        for (let ci = 0; ci < n; ci = ci + 1) {
+        for (let ci = 0; ci < n; ci += 1) {
             const gy = mt + ci * groupH + groupH * 0.19
             body = body + `<text x="${ml - 12}" y="${(mt + (ci + 0.56) * groupH).toFixed(1)}" text-anchor="end" fill="${th.fg}" font-family="Gilroy, sans-serif" font-size="12" font-weight="500">${escXml(cats[ci])}</text>`
-            for (let si = 0; si < ns; si = si + 1) {
+            for (let si = 0; si < ns; si += 1) {
                 const s = fig.series[si]
                 const v = s.ys[ci] || 0
                 const bw = (v / tks.max) * pw
@@ -1102,9 +1102,9 @@ func renderFigureToSvg(fig) {
     if isStacked {
         const nC = Math.max(1, (first.ys || []).length)
         xMin = -0.5; xMax = nC - 0.5; yMin = 0; yMax = 1
-        for (let ci = 0; ci < nC; ci = ci + 1) {
+        for (let ci = 0; ci < nC; ci += 1) {
             let sum = 0
-            for (let si = 0; si < fig.series.length; si = si + 1) {
+            for (let si = 0; si < fig.series.length; si += 1) {
                 const v = Number(fig.series[si].ys[ci] || 0)
                 sum = sum + v
                 allYs.push(v)
@@ -1112,10 +1112,10 @@ func renderFigureToSvg(fig) {
             if sum > yMax { yMax = sum }
         }
     } else {
-        for (let si = 0; si < fig.series.length; si = si + 1) {
+        for (let si = 0; si < fig.series.length; si += 1) {
             const s = fig.series[si]
             if s.useRightAxis { continue }
-            for (let i = 0; i < s.ys.length; i = i + 1) {
+            for (let i = 0; i < s.ys.length; i += 1) {
                 const xv = s.xs && s.xs[i] != null ? s.xs[i] : i
                 const yv = s.ys[i]
                 allYs.push(yv); trendXs.push(xv); trendYs.push(yv)
@@ -1148,7 +1148,7 @@ func renderFigureToSvg(fig) {
 
     body = body + `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" rx="10" fill="${th.panelBg}" />\n`
     // Span highlights (axvspan / axhspan)
-    for (let spi = 0; spi < fig.spans.length; spi = spi + 1) {
+    for (let spi = 0; spi < fig.spans.length; spi += 1) {
         const sp = fig.spans[spi]
         const col = sp.color || th.muted
         if sp.vertical {
@@ -1167,7 +1167,7 @@ func renderFigureToSvg(fig) {
             }
         }
     }
-    for (let i = 0; i < yt.ticks.length; i = i + 1) {
+    for (let i = 0; i < yt.ticks.length; i += 1) {
         const tv = yt.ticks[i]; const ty = mt + ph - ((tv - yt.min) / (yt.max - yt.min)) * ph
         if fig.showGrid { body = body + `<line x1="${ml}" y1="${ty.toFixed(1)}" x2="${ml + pw}" y2="${ty.toFixed(1)}" stroke="${th.grid}" stroke-width="1" />` }
         const tStr = fig.yFormat === "percent" ? (tv * 100).toFixed(0) + "%" : (fig.yFormat === "currency" ? (fig.currency || "$") + fmtTick(tv) : fmtTick(tv))
@@ -1178,19 +1178,19 @@ func renderFigureToSvg(fig) {
 
     if isCat {
         const cats = first.categories || fig.categories || []
-        for (let i = 0; i < cats.length; i = i + 1) {
+        for (let i = 0; i < cats.length; i += 1) {
             const px = ml + ((i - xt.min) / (xt.max - xt.min)) * pw
             body = body + `<text x="${px.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(cats[i])}</text>\n`
         }
     } else {
-        for (let i = 0; i < xt.ticks.length; i = i + 1) {
+        for (let i = 0; i < xt.ticks.length; i += 1) {
             const tv = xt.ticks[i]; const px = ml + ((tv - xt.min) / (xt.max - xt.min)) * pw
             body = body + `<text x="${px.toFixed(1)}" y="${mt + ph + 20}" text-anchor="middle" fill="${th.muted}" font-family="Roboto Mono, monospace" font-size="11">${escXml(fmtTick(tv))}</text>\n`
         }
     }
 
     // Reference lines (horizontal & vertical)
-    for (let ri = 0; ri < fig.refLines.length; ri = ri + 1) {
+    for (let ri = 0; ri < fig.refLines.length; ri += 1) {
         const rl = fig.refLines[ri]
         const col = rl.color || th.muted
         if rl.vertical {
@@ -1239,14 +1239,14 @@ func renderFigureToSvg(fig) {
     const nBars = fig.series.filter((s) => s.kind === "bar" || s.kind === "hbar").length
     let bIdx = 0
     const stackAccum = isStacked ? new Array((first.ys || []).length).fill(0) : []
-    for (let si = 0; si < fig.series.length; si = si + 1) {
+    for (let si = 0; si < fig.series.length; si += 1) {
         const s = fig.series[si]
         const col = s.color || th.palette[si % th.palette.length]
         if s.kind === "stacked_bar" {
             const n = s.ys.length
             const slotW = pw / Math.max(1, n)
             const bw = Math.min(54, slotW * 0.56)
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const v = Math.max(0, s.ys[i] || 0)
                 const loV = stackAccum[i] || 0
                 const hiV = loV + v
@@ -1263,7 +1263,7 @@ func renderFigureToSvg(fig) {
             const n = s.ys.length
             const barW = (pw / Math.max(1, n)) * 0.86
             const baseY = mt + ph
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const cx = ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw
                 const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
                 body = body + `<rect x="${(cx - barW * 0.5).toFixed(1)}" y="${py.toFixed(1)}" width="${Math.max(4, barW).toFixed(1)}" height="${Math.max(2, baseY - py).toFixed(1)}" rx="3" fill="${col}" fill-opacity="0.32" stroke="${col}" stroke-width="1.2" />\n`
@@ -1276,7 +1276,7 @@ func renderFigureToSvg(fig) {
         } else if s.kind === "errorbar" {
             const pts = s.ys.map((yv, i) => [ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw, mt + ph - ((yv - yt.min) / (yt.max - yt.min)) * ph])
             body = body + `<path d="${buildCurvePath(pts, false)}" fill="none" stroke="${col}" stroke-width="2" />\n`
-            for (let i = 0; i < s.ys.length; i = i + 1) {
+            for (let i = 0; i < s.ys.length; i += 1) {
                 const px = pts[i][0]; const py = pts[i][1]
                 const el = (s.extraA && s.extraA[i]) || 0
                 const eh = (s.extraB && s.extraB[i]) || el
@@ -1292,7 +1292,7 @@ func renderFigureToSvg(fig) {
             const slotW = pw / Math.max(1, n)
             const bw = (slotW * 0.64) / Math.max(1, nBars)
             const baseY = mt + ph - ((0 - yt.min) / (yt.max - yt.min)) * ph
-            for (let i = 0; i < n; i = i + 1) {
+            for (let i = 0; i < n; i += 1) {
                 const cx = ml + ((i - xt.min) / (xt.max - xt.min)) * pw
                 const bx = cx - slotW * 0.32 + bIdx * bw
                 const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
@@ -1302,10 +1302,10 @@ func renderFigureToSvg(fig) {
                     body = body + `<text x="${(bx + bw * 0.5).toFixed(1)}" y="${(Math.min(py, baseY) - 6).toFixed(1)}" text-anchor="middle" fill="${th.fg}" font-family="Roboto Mono, monospace" font-size="10">${escXml(fmtTick(s.ys[i]))}</text>\n`
                 }
             }
-            bIdx = bIdx + 1
+            bIdx += 1
         } else if s.kind === "scatter" || s.kind === "bubble" {
             const maxSz = s.extraA && s.extraA.length ? Math.max(...s.extraA) : 1
-            for (let i = 0; i < s.ys.length; i = i + 1) {
+            for (let i = 0; i < s.ys.length; i += 1) {
                 const px = ml + ((s.xs[i] - xt.min) / (xt.max - xt.min)) * pw
                 const py = mt + ph - ((s.ys[i] - yt.min) / (yt.max - yt.min)) * ph
                 const r = s.kind === "bubble" && s.extraA && s.extraA[i] != null ? 6 + Math.sqrt(s.extraA[i] / maxSz) * 18 : 5
@@ -1327,7 +1327,7 @@ func renderFigureToSvg(fig) {
             }
             body = body + `<path d="${pathD}" fill="none" stroke="${col}" stroke-width="2.2" ${s.dashed ? 'stroke-dasharray="5 4"' : ""} stroke-linecap="round" />\n`
             if fig.showPoints {
-                for (let i = 0; i < pts.length; i = i + 1) {
+                for (let i = 0; i < pts.length; i += 1) {
                     body = body + `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="3.6" fill="${col}" stroke="${th.panelBg}" stroke-width="1.6"><title>${escXml(s.label + ": " + fmtTick(s.ys[i]))}</title></circle>\n`
                 }
             }
@@ -1335,7 +1335,7 @@ func renderFigureToSvg(fig) {
     }
 
     // Annotations & arrowed callouts
-    for (let ai = 0; ai < fig.annotations.length; ai = ai + 1) {
+    for (let ai = 0; ai < fig.annotations.length; ai += 1) {
         const an = fig.annotations[ai]
         const tx = ml + ((an.x - xt.min) / (xt.max - xt.min)) * pw
         const ty = mt + ph - ((an.y - yt.min) / (yt.max - yt.min)) * ph
@@ -1402,10 +1402,10 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 while cPos < searchArea.length && cDepth > 0 {
                     const ch = searchArea[cPos]
                     if ch === "\"" && searchArea[cPos - 1] !== "\\" { cInStr = !cInStr } else if !cInStr && ch === "(" { cDepth = cDepth + 1 } else if !cInStr && ch === ")" { cDepth = cDepth - 1 }
-                    cPos = cPos + 1
+                    cPos += 1
                 }
                 const callVals = splitTopArgs(searchArea.slice(argStart, cPos - 1)).map((a) => evalExpr(a, env))
-                for (let pi = 0; pi < Math.min(paramNames.length, callVals.length); pi = pi + 1) {
+                for (let pi = 0; pi < Math.min(paramNames.length, callVals.length); pi += 1) {
                     const v = callVals[pi]
                     if v && v.__theme {
                         env[paramNames[pi]] = THEMES[v.__theme] || defaultTh
@@ -1435,7 +1435,7 @@ export func runUpPlotCode(code, fallbackThemeName) {
             while endPos < clean.length {
                 const ch = clean[endPos]
                 if ch === "\"" && (endPos === 0 || clean[endPos - 1] !== "\\") { inStr = !inStr } else if !inStr && (ch === "[" || ch === "(" || ch === "{") { depth = depth + 1 } else if !inStr && (ch === "]" || ch === ")" || ch === "}") { depth = depth - 1 } else if !inStr && depth === 0 && (ch === "\n" || ch === ";") { break }
-                endPos = endPos + 1
+                endPos += 1
             }
             const rhs = clean.slice(pos, endPos).trim()
             if !rhs.startsWith("figure") && !rhs.startsWith("subplots") && !rhs.startsWith("facetGrid") && !rhs.startsWith("facetWrap") {
@@ -1487,7 +1487,7 @@ export func runUpPlotCode(code, fallbackThemeName) {
             while pos < clean.length && depth > 0 {
                 const ch = clean[pos]
                 if ch === "\"" && clean[pos - 1] !== "\\" { inStr = !inStr } else if !inStr && ch === "(" { depth = depth + 1 } else if !inStr && ch === ")" { depth = depth - 1 }
-                pos = pos + 1
+                pos += 1
             }
             const rawArgs = clean.slice(cm.index + cm[0].length, pos - 1)
             const args = splitTopArgs(rawArgs).map((a) => evalExpr(a, env))
@@ -1534,8 +1534,8 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 const step = Math.max(1e-6, (hiH - loH) / bins)
                 const counts = new Array(bins).fill(0)
                 const centers = []
-                for (let bi = 0; bi < bins; bi = bi + 1) { centers.push(loH + (bi + 0.5) * step) }
-                for (let ri = 0; ri < raw.length; ri = ri + 1) {
+                for (let bi = 0; bi < bins; bi += 1) { centers.push(loH + (bi + 0.5) * step) }
+                for (let ri = 0; ri < raw.length; ri += 1) {
                     const b = Math.min(bins - 1, Math.max(0, Math.floor((raw[ri] - loH) / step)))
                     counts[b] = counts[b] + 1
                 }
@@ -1549,10 +1549,10 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 const bw = Math.max(0.1, 1.06 * (stK.std || 1) * Math.pow(Math.max(1, raw.length), -0.2))
                 const loK = stK.min - bw; const hiK = stK.max + bw
                 const xsK = []; const ysK = []
-                for (let ki = 0; ki < ptsN; ki = ki + 1) {
+                for (let ki = 0; ki < ptsN; ki += 1) {
                     const x = loK + (hiK - loK) * (ki / (ptsN - 1))
                     let d = 0
-                    for (let ri = 0; ri < raw.length; ri = ri + 1) {
+                    for (let ri = 0; ri < raw.length; ri += 1) {
                         const u = (x - raw[ri]) / bw
                         d = d + Math.exp(-0.5 * u * u) / Math.sqrt(2 * Math.PI)
                     }
@@ -1570,8 +1570,8 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 const nyC = Array.isArray(args[1]) && args[1].length > 1 ? args[1].length : 10
                 let zVals = Array.isArray(args[2]) && args[2].length === nxC * nyC ? args[2].map(Number) : []
                 if zVals.length === 0 {
-                    for (let ry = 0; ry < nyC; ry = ry + 1) {
-                        for (let cx = 0; cx < nxC; cx = cx + 1) {
+                    for (let ry = 0; ry < nyC; ry += 1) {
+                        for (let cx = 0; cx < nxC; cx += 1) {
                             const x = -2.0 + 4.0 * (cx / Math.max(1, nxC - 1))
                             const y = -1.6 + 3.2 * (ry / Math.max(1, nyC - 1))
                             zVals.push(Math.exp(-(x * x + y * y) * 0.7) + 0.55 * Math.exp(-((x - 1.1) * (x - 1.1) + (y + 0.7) * (y + 0.7)) * 1.4))
@@ -1639,8 +1639,8 @@ export func runUpPlotCode(code, fallbackThemeName) {
             const colsG = isFacet ? (Array.isArray(gArgs[1]) ? gArgs[1].length : 2) : Math.max(1, Number(gArgs[1] || 2))
             const panelTitles = []
             if isFacet && Array.isArray(gArgs[0]) && Array.isArray(gArgs[1]) {
-                for (let r = 0; r < gArgs[0].length; r = r + 1) {
-                    for (let c = 0; c < gArgs[1].length; c = c + 1) {
+                for (let r = 0; r < gArgs[0].length; r += 1) {
+                    for (let c = 0; c < gArgs[1].length; c += 1) {
                         panelTitles.push(`${gArgs[0][r]} | ${gArgs[1][c]}`)
                     }
                 }
@@ -1651,11 +1651,11 @@ export func runUpPlotCode(code, fallbackThemeName) {
         const svg = renderFigureToSvg(fig)
         const logs = []
         const numVals = []
-        for (let si = 0; si < fig.series.length; si = si + 1) {
+        for (let si = 0; si < fig.series.length; si += 1) {
             const s = fig.series[si]
             const arr = s.kind === "diff" ? s.extraA : s.ys
             if Array.isArray(arr) {
-                for (let i = 0; i < arr.length; i = i + 1) {
+                for (let i = 0; i < arr.length; i += 1) {
                     if Number.isFinite(arr[i]) { numVals.push(arr[i]) }
                 }
             }

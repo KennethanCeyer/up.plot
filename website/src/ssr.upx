@@ -12,7 +12,7 @@ export func getPrerenderRoutes() {
         getRouteMeta("/guide"),
         getRouteMeta("/reference")
     ]
-    for (let i = 0; i < DOC_CHAPTERS.length; i = i + 1) {
+    for (let i = 0; i < DOC_CHAPTERS.length; i += 1) {
         routes.push(getRouteMeta("/docs/" + DOC_CHAPTERS[i].slug))
     }
     return routes

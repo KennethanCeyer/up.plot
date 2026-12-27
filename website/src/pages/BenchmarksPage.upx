@@ -21,7 +21,7 @@ func fmtCell(val, unit) {
 }
 
 func findRow(rows, prefix) {
-    for (let i = 0; i < rows.length; i = i + 1) {
+    for (let i = 0; i < rows.length; i += 1) {
         if rows[i].lang.indexOf(prefix) === 0 { return rows[i].value }
     }
     return 0

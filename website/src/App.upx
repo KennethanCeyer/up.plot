@@ -52,7 +52,7 @@ const HIGHLIGHTS = [
     },
     {
         "title": "Matplotlib & C3.js Precision",
-        "desc": "Clean axis spines and outward ticks, smooth Catmull-Rom curves, Natural Earth Robinson world coastlines, WCAG auto-contrast labels, and wrapup v0.2.18 Light/Dark/Editorial/Monochrome tokens."
+        "desc": "Clean axis spines and outward ticks, smooth Catmull-Rom curves, Natural Earth Robinson world coastlines, WCAG auto-contrast labels, and wrapup v0.2.21 Light/Dark/Editorial/Monochrome tokens."
     },
     {
         "title": "Interactive show(), Web & upnote",
@@ -419,7 +419,7 @@ export func App({ initialPath = "/" }) {
 
                         <div className="guide-block">
                             <HeadingAnchor id="palettes-colormaps" as="h2">1. Design-System Palettes and Colormaps</HeadingAnchor>
-                            <p className="sec-sub">Built natively on wrapup v0.2.18 tokens with WCAG automatic text contrast.</p>
+                            <p className="sec-sub">Built natively on wrapup v0.2.21 tokens with WCAG automatic text contrast.</p>
                             <img className="guide-img" src={`/assets/custom_palettes_${suffix}.svg`} alt="Design-system color palettes and colormaps" />
                             <div className="table-scroll">
                                 <table className="nb-tbl">

@@ -219,7 +219,7 @@ func splitTopArgs(str) {
             depth += 1
             cur = cur + ch
         } else if !inStr && (ch === "]" || ch === ")" || ch === "}") {
-            depth = depth - 1
+            depth -= 1
             cur = cur + ch
         } else if !inStr && depth === 0 && ch === "," {
             if cur.trim().length > 0 { args.push(cur.trim()) }
@@ -321,7 +321,7 @@ func evalExpr(raw, env) {
         let inS = false
         for (let i = 0; i < s.length; i += 1) {
             const ch = s[i]
-            if ch === "\"" && (i === 0 || s[i - 1] !== "\\") { inS = !inS; cur = cur + ch } else if !inS && (ch === "(" || ch === "[") { d = d + 1; cur = cur + ch } else if !inS && (ch === ")" || ch === "]") { d = d - 1; cur = cur + ch } else if !inS && d === 0 && s.slice(i, i + 3) === " + " {
+            if ch === "\"" && (i === 0 || s[i - 1] !== "\\") { inS = !inS; cur = cur + ch } else if !inS && (ch === "(" || ch === "[") { d += 1; cur = cur + ch } else if !inS && (ch === ")" || ch === "]") { d -= 1; cur = cur + ch } else if !inS && d === 0 && s.slice(i, i + 3) === " + " {
                 parts.push(cur.trim()); cur = ""; i = i + 2
             } else { cur = cur + ch }
         }
@@ -1353,7 +1353,7 @@ func renderFigureToSvg(fig) {
     // Legend
     if fig.showLegend && fig.series.length > 0 {
         let lx = W - 28
-        for (let i = fig.series.length - 1; i >= 0; i = i - 1) {
+        for (let i = fig.series.length - 1; i >= 0; i -= 1) {
             const s = fig.series[i]
             if !s.label { continue }
             const ew = s.label.length * 6.8 + 24
@@ -1401,7 +1401,7 @@ export func runUpPlotCode(code, fallbackThemeName) {
                 const argStart = cPos
                 while cPos < searchArea.length && cDepth > 0 {
                     const ch = searchArea[cPos]
-                    if ch === "\"" && searchArea[cPos - 1] !== "\\" { cInStr = !cInStr } else if !cInStr && ch === "(" { cDepth = cDepth + 1 } else if !cInStr && ch === ")" { cDepth = cDepth - 1 }
+                    if ch === "\"" && searchArea[cPos - 1] !== "\\" { cInStr = !cInStr } else if !cInStr && ch === "(" { cDepth += 1 } else if !cInStr && ch === ")" { cDepth -= 1 }
                     cPos += 1
                 }
                 const callVals = splitTopArgs(searchArea.slice(argStart, cPos - 1)).map((a) => evalExpr(a, env))
@@ -1434,7 +1434,7 @@ export func runUpPlotCode(code, fallbackThemeName) {
             let endPos = pos
             while endPos < clean.length {
                 const ch = clean[endPos]
-                if ch === "\"" && (endPos === 0 || clean[endPos - 1] !== "\\") { inStr = !inStr } else if !inStr && (ch === "[" || ch === "(" || ch === "{") { depth = depth + 1 } else if !inStr && (ch === "]" || ch === ")" || ch === "}") { depth = depth - 1 } else if !inStr && depth === 0 && (ch === "\n" || ch === ";") { break }
+                if ch === "\"" && (endPos === 0 || clean[endPos - 1] !== "\\") { inStr = !inStr } else if !inStr && (ch === "[" || ch === "(" || ch === "{") { depth += 1 } else if !inStr && (ch === "]" || ch === ")" || ch === "}") { depth -= 1 } else if !inStr && depth === 0 && (ch === "\n" || ch === ";") { break }
                 endPos += 1
             }
             const rhs = clean.slice(pos, endPos).trim()
@@ -1486,7 +1486,7 @@ export func runUpPlotCode(code, fallbackThemeName) {
             let inStr = false
             while pos < clean.length && depth > 0 {
                 const ch = clean[pos]
-                if ch === "\"" && clean[pos - 1] !== "\\" { inStr = !inStr } else if !inStr && ch === "(" { depth = depth + 1 } else if !inStr && ch === ")" { depth = depth - 1 }
+                if ch === "\"" && clean[pos - 1] !== "\\" { inStr = !inStr } else if !inStr && ch === "(" { depth += 1 } else if !inStr && ch === ")" { depth -= 1 }
                 pos += 1
             }
             const rawArgs = clean.slice(cm.index + cm[0].length, pos - 1)

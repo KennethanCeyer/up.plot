@@ -105,9 +105,9 @@ func lerpHexColor(c0: str, c1: str, t: float) -> str {
     u = math.clamp(t, 0.0, 1.0)
     a = hexToRgba(c0)
     b = hexToRgba(c1)
-    r = int(float(a.r) + (float(b.r) - float(a.r)) * u)
-    g = int(float(a.g) + (float(b.g) - float(a.g)) * u)
-    bl = int(float(a.b) + (float(b.b) - float(a.b)) * u)
+    r = int(math.lerp(float(a.r), float(b.r), u))
+    g = int(math.lerp(float(a.g), float(b.g), u))
+    bl = int(math.lerp(float(a.b), float(b.b), u))
     return rgbToHex(r, g, bl)
 }
 
@@ -287,7 +287,7 @@ class PlotTheme {
     }
 }
 
-## Return the default dark theme locked to wrapup v0.2.18 and blog.sungmin.me flat monochrome-first aesthetics.
+## Return the default dark theme locked to wrapup v0.2.24 and blog.sungmin.me flat monochrome-first aesthetics.
 ##
 ## @return Dark PlotTheme with pure black canvas, soft dark plot surface, focal white ink, and calm slate/editorial tones.
 ## Example:
@@ -314,7 +314,7 @@ func themeDark() -> PlotTheme {
     )
 }
 
-## Return the default light theme locked to wrapup v0.2.18 and blog.sungmin.me flat editorial aesthetics.
+## Return the default light theme locked to wrapup v0.2.24 and blog.sungmin.me flat editorial aesthetics.
 ##
 ## @return Light PlotTheme with pure white canvas, #f6f7f9 plot surface, #101216 focal ink, and restrained cool slate tones.
 func themeLight() -> PlotTheme {

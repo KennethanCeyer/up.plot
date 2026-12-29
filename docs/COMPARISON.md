@@ -13,7 +13,7 @@ This page compares `up.plot` (`-O3`) against **Rust `plotters` (`--release`)**, 
 | Interactive viewer | Standalone HTML & drop-in `renderEmbed()` (hover tooltips, crosshair, vector `viewBox` pan/zoom, legend toggle, animation replay, SVG/PNG download), `show()` | Static by default | GUI backends (`TkAgg`, `Qt`) | Via Matplotlib | Full WebGL/JS interactivity |
 | Notebook and terminal integration | Native `upnote` MIME (`svg` + `embedHtml` + `series`) + `upterm` `OSC 7770` + Kitty + Braille | External image viewer | Jupyter inline PNG | Jupyter inline PNG | Jupyter HTML/JS |
 | Custom chart authoring | `CustomMark` normalized primitives + composable `Figure` functions | Custom `DrawingBackend` | `Patch`, `Artist` subclasses | Matplotlib artists | Shapes and layout annotations |
-| Design system alignment | Locked to `wrapup` v0.2.18 Light/Dark/Monochrome/Editorial tokens with 5 calibrated colormaps | Unstyled primitives | Classic scientific defaults | Statistical themes | Saturated web defaults |
+| Design system alignment | Locked to `wrapup` v0.2.24 Light/Dark/Monochrome/Editorial tokens with 5 calibrated colormaps | Unstyled primitives | Classic scientific defaults | Statistical themes | Saturated web defaults |
 
 ## GCP `n2-standard-8` Fair Benchmark Results
 

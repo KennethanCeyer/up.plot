@@ -26,7 +26,7 @@ test "log10, log2, loge, symlog, sqrt, and power forward/inverse transforms are 
 
     # LogE round-trip
     se = scaleLogE()
-    eVal = 2.718281828459045
+    eVal = math.e()
     assert(abs(scaleTransform(eVal * eVal, se) - 2.0) < 1e-9)
     assert(abs(scaleInverse(3.0, se) - math.exp(3.0)) < 1e-9)
     assert(isFiniteFloat(scaleTransform(0.0, se)))

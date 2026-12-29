@@ -292,14 +292,6 @@ func savePngDpi(outPath: str, fig: Figure, scale: int) {
     _ = file.writeBytes(outPath, renderPngDpi(fig, scale))
 }
 
-## Escape a string for JSON embedding.
-##
-## @param s Raw text.
-## @return JSON-escaped inner string.
-func plotJsonEscape(s: str) -> str {
-    return json.escape(s)
-}
-
 ## Serialize Figure series metadata and finite coordinates as compact JSON for interactive HTML viewers.
 ##
 ## @param fig Figure instance.

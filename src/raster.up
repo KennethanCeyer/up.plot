@@ -437,17 +437,13 @@ class IndexedCanvas {
 func pngWriteChunk(out: Bytes, offset: int, chunkType: str, payload: Bytes) -> int {
     plen = payload.len()
     _ = out.writeU32Be(offset, plen)
-    crcBuf = bytes.alloc(4 + plen)
     for i in range(4) {
-        b = chunkType.byteAt(i)
-        out.set(offset + 4 + i, b)
-        crcBuf.set(i, b)
+        _ = out.set(offset + 4 + i, chunkType.byteAt(i))
     }
     if plen > 0 {
         _ = out.copyFrom(offset + 8, payload, 0, plen)
-        _ = crcBuf.copyFrom(4, payload, 0, plen)
     }
-    crc = compress.crc32(crcBuf)
+    crc = compress.crc32Slice(out, offset + 4, 4 + plen)
     _ = out.writeU32Be(offset + 8 + plen, crc)
     return offset + 12 + plen
 }

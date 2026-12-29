@@ -1,6 +1,6 @@
 # up.plot API Reference
 
-Complete API reference for `up.plot` covering 432 exported symbols across 23 modules.
+Complete API reference for `up.plot` covering 431 exported symbols across 23 modules.
 
 ## Modules
 
@@ -28,7 +28,7 @@ Complete API reference for `up.plot` covering 432 exported symbols across 23 mod
 | [Hierarchical, Flow & Executive Marks](#svg-marks-hierarchy) | `src/svg/marks_hierarchy.up` | 9 | Vector renderers for Treemap, Tree, Graph, Sankey/Alluvial flow diagrams, Styled Table, Funnel, Gauge, and Radar charts. |
 | [Geographic & Financial Marks](#svg-marks-geo-fin) | `src/svg/marks_geo_fin.up` | 5 | Vector renderers for Natural Earth 50m Robinson WorldMap, OHLC Candlestick, Stock+Volume, and Waterfall charts. |
 | [Advanced Renderer Facade](#advanced) | `src/advanced.up` | 4 | Backward-compatible facade re-exporting scientific, hierarchical, geographic, financial, and annotation SVG renderers. |
-| [Exporters & Interactive Embeds](#export) | `src/export.up` | 23 | Disk SVG/PNG/High-DPI PNG/PDF/HTML/Embed exporters, interactive zoom/pan/crosshair/keyboard-nav embeds, show(), upterm OSC 7770, and upnote JSON. |
+| [Exporters & Interactive Embeds](#export) | `src/export.up` | 22 | Disk SVG/PNG/High-DPI PNG/PDF/HTML/Embed exporters, interactive zoom/pan/crosshair/keyboard-nav embeds, show(), upterm OSC 7770, and upnote JSON. |
 
 <a id="mod"></a>
 ## Package Entry Point
@@ -305,7 +305,7 @@ Returns: True for dark themes.
 func themeDark() -> PlotTheme
 ```
 
-Return the default dark theme locked to wrapup v0.2.18 and blog.sungmin.me flat monochrome-first aesthetics.
+Return the default dark theme locked to wrapup v0.2.24 and blog.sungmin.me flat monochrome-first aesthetics.
 
 Returns: Dark PlotTheme with pure black canvas, soft dark plot surface, focal white ink, and calm slate/editorial tones.
 
@@ -323,7 +323,7 @@ func main() {
 func themeLight() -> PlotTheme
 ```
 
-Return the default light theme locked to wrapup v0.2.18 and blog.sungmin.me flat editorial aesthetics.
+Return the default light theme locked to wrapup v0.2.24 and blog.sungmin.me flat editorial aesthetics.
 
 Returns: Light PlotTheme with pure white canvas, #f6f7f9 plot surface, #101216 focal ink, and restrained cool slate tones.
 
@@ -5701,19 +5701,6 @@ func main() {
     savePngDpi("chart_2x.png", fig, 2)
 }
 ```
-
-### `plotJsonEscape`
-
-```up
-func plotJsonEscape(s: str) -> str
-```
-
-Escape a string for JSON embedding.
-
-Parameters:
-- `s`: Raw text.
-
-Returns: JSON-escaped inner string.
 
 ### `plotSeriesDataJson`
 

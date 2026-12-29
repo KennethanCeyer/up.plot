@@ -200,10 +200,9 @@ func renderSvgPolarOrWindRose(fig: Figure, isWindRose: bool, sb: StrBuf) {
         sb.append("    <circle cx=\"" + svgNum(cx) + "\" cy=\"" + svgNum(cy) + "\" r=\"" + svgNum(rr) + "\" fill=\"none\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
         sb.append("    <text x=\"" + svgNum(cx + 4.0) + "\" y=\"" + svgNum(cy - rr + 10.0) + "\" font-family=\"" + th.monoFamily + "\" font-size=\"9\" fill=\"" + th.muted + "\">" + plotFormatTick(maxR * float(ring) / 4.0) + "</text>\n")
     }
-    degToRad = math.pi() / 180.0
     compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
     for c in range(8) {
-        a = (float(c) * 45.0 - 90.0) * degToRad
+        a = math.degToRad(float(c) * 45.0 - 90.0)
         ex = cx + rad * math.cos(a); ey = cy + rad * math.sin(a)
         lx = cx + (rad + 14.0) * math.cos(a); ly = cy + (rad + 14.0) * math.sin(a) + 3.5
         sb.append("    <line x1=\"" + svgNum(cx) + "\" y1=\"" + svgNum(cy) + "\" x2=\"" + svgNum(ex) + "\" y2=\"" + svgNum(ey) + "\" stroke=\"" + th.grid + "\" stroke-width=\"1\"/>\n")
@@ -216,11 +215,11 @@ func renderSvgPolarOrWindRose(fig: Figure, isWindRose: bool, sb: StrBuf) {
         if n == 0 { continue }
         escLbl = svgEscape(s.label)
         if isWindRose {
-            halfArc = (180.0 / float(max(4, n))) * 0.72 * degToRad
+            halfArc = math.degToRad((180.0 / float(max(4, n))) * 0.72)
             for i in range(n) {
                 rLen = (max(0.0, s.ys[i]) / maxR) * rad
                 if rLen < 1.0 { continue }
-                aMid = (s.xs[i] - 90.0) * degToRad
+                aMid = math.degToRad(s.xs[i] - 90.0)
                 a0 = aMid - halfArc; a1 = aMid + halfArc
                 x0 = cx + rLen * math.cos(a0); y0 = cy + rLen * math.sin(a0)
                 x1 = cx + rLen * math.cos(a1); y1 = cy + rLen * math.sin(a1)
@@ -230,7 +229,7 @@ func renderSvgPolarOrWindRose(fig: Figure, isWindRose: bool, sb: StrBuf) {
         } else {
             pts = StrBuf()
             for i in range(n) {
-                a = (s.xs[i] - 90.0) * degToRad
+                a = math.degToRad(s.xs[i] - 90.0)
                 rLen = (max(0.0, s.ys[i]) / maxR) * rad
                 if i > 0 { pts.append(" ") }
                 pts.append(svgNum(cx + rLen * math.cos(a)) + "," + svgNum(cy + rLen * math.sin(a)))

@@ -305,7 +305,7 @@ Returns: True for dark themes.
 func themeDark() -> PlotTheme
 ```
 
-Return the default dark theme locked to wrapup v0.2.24 and blog.sungmin.me flat monochrome-first aesthetics.
+Return the default dark theme locked to wrapup v0.2.26 and blog.sungmin.me flat monochrome-first aesthetics.
 
 Returns: Dark PlotTheme with pure black canvas, soft dark plot surface, focal white ink, and calm slate/editorial tones.
 
@@ -323,7 +323,7 @@ func main() {
 func themeLight() -> PlotTheme
 ```
 
-Return the default light theme locked to wrapup v0.2.24 and blog.sungmin.me flat editorial aesthetics.
+Return the default light theme locked to wrapup v0.2.26 and blog.sungmin.me flat editorial aesthetics.
 
 Returns: Light PlotTheme with pure white canvas, #f6f7f9 plot surface, #101216 focal ink, and restrained cool slate tones.
 
